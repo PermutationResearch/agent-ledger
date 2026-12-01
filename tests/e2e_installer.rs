@@ -260,7 +260,7 @@ fn e2e_installer_version_resolution_explicit() {
 
     // Help output should mention agl installer
     assert!(
-        stdout.contains("agl installer") || stdout.contains("install") || stderr.contains("br"),
+        stdout.contains("agl installer") || stdout.contains("install") || stderr.contains("agl"),
         "Help output should mention agl installer"
     );
 }
@@ -462,7 +462,7 @@ fn e2e_installer_checksum_mismatch_fails() {
         "stderr should not fall back to source build after verification failure; stdout={stdout}, stderr={stderr}"
     );
 
-    let binary_path = temp.path().join("bin").join("br");
+    let binary_path = temp.path().join("bin").join("agl");
     assert!(
         !binary_path.exists(),
         "checksum mismatch must not install a binary"
@@ -485,7 +485,7 @@ fn e2e_installer_idempotent_runs_twice() {
     fs::create_dir_all(&dest).expect("create dest");
 
     // Create a fake "br" binary to simulate existing installation
-    let fake_binary = dest.join("br");
+    let fake_binary = dest.join("agl");
     fs::write(&fake_binary, "#!/bin/sh\necho 'br 0.0.1'").expect("write fake");
     #[cfg(unix)]
     {
@@ -582,7 +582,7 @@ fn e2e_installer_uninstall_removes_binary() {
     fs::create_dir_all(&dest).expect("create dest");
 
     // Create a fake binary
-    let binary_path = dest.join("br");
+    let binary_path = dest.join("agl");
     fs::write(&binary_path, "#!/bin/sh\necho 'br 0.0.1'").expect("write fake");
     #[cfg(unix)]
     {
@@ -731,7 +731,7 @@ fn e2e_installer_full_install_and_verify() {
 
     if output.status.success() {
         // Verify binary exists and works
-        let binary_path = dest.join("br");
+        let binary_path = dest.join("agl");
         assert!(binary_path.exists(), "Binary should exist after install");
 
         // Run the installed binary
@@ -748,7 +748,7 @@ fn e2e_installer_full_install_and_verify() {
 
         let version_str = String::from_utf8_lossy(&version_output.stdout);
         assert!(
-            version_str.contains("br") || version_str.contains("0."),
+            version_str.contains("agl") || version_str.contains("0."),
             "Should report version: {version_str}"
         );
     } else {
@@ -921,7 +921,7 @@ fn plugin_marketplace_publishes_only_the_br_skill() {
         );
         let skill_dir = root.join(declared.trim_start_matches("./"));
         assert!(
-            skill_dir.join("br").join("SKILL.md").is_file(),
+            skill_dir.join("agl").join("SKILL.md").is_file(),
             "declared skill directory {} must contain br/SKILL.md",
             skill_dir.display()
         );

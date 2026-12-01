@@ -59,7 +59,7 @@ pub fn deduplicated_br_path() -> std::ffi::OsString {
     let mut seen_br_dir = false;
     let kept: Vec<std::path::PathBuf> = std::env::split_paths(&path)
         .filter(|dir| {
-            let has_br = dir.join("br").is_file();
+            let has_br = dir.join("agl").is_file();
             if !has_br {
                 return true;
             }

@@ -7141,7 +7141,7 @@ fn br_binaries_in_path_str(path_var: &str) -> Vec<PathBuf> {
     let mut found = Vec::new();
     let mut seen = std::collections::HashSet::new();
     for dir in std::env::split_paths(path_var) {
-        let candidate = dir.join("br");
+        let candidate = dir.join("agl");
         let canonical = candidate.canonicalize().ok();
         // Dedupe by canonical path so a/PATH/br and b/PATH/br both
         // pointing to the same file via symlinks count once.
@@ -19797,8 +19797,8 @@ mod tests {
         let dir_b = temp.path().join("b");
         fs::create_dir_all(&dir_a).unwrap();
         fs::create_dir_all(&dir_b).unwrap();
-        let br_a = dir_a.join("br");
-        let br_b = dir_b.join("br");
+        let br_a = dir_a.join("agl");
+        let br_b = dir_b.join("agl");
         fs::write(&br_a, b"#!/bin/sh\n").unwrap();
         fs::write(&br_b, b"#!/bin/sh\n").unwrap();
         let mut perms = fs::metadata(&br_a).unwrap().permissions();
@@ -19819,9 +19819,9 @@ mod tests {
         let temp = TempDir::new().unwrap();
         let dir = temp.path().join("d");
         fs::create_dir_all(&dir).unwrap();
-        let br = dir.join("br");
+        let br = dir.join("agl");
         fs::write(&br, b"not a binary").unwrap();
-        let mut perms = fs::metadata(&agl).unwrap().permissions();
+        let mut perms = fs::metadata(&br).unwrap().permissions();
         perms.set_mode(0o644);
         fs::set_permissions(&br, perms).unwrap();
 
@@ -19840,9 +19840,9 @@ mod tests {
         let temp = TempDir::new().unwrap();
         let real_dir = temp.path().join("real");
         fs::create_dir_all(&real_dir).unwrap();
-        let br = real_dir.join("br");
+        let br = real_dir.join("agl");
         fs::write(&br, b"#!/bin/sh\n").unwrap();
-        let mut perms = fs::metadata(&agl).unwrap().permissions();
+        let mut perms = fs::metadata(&br).unwrap().permissions();
         perms.set_mode(0o755);
         fs::set_permissions(&br, perms).unwrap();
         let link_dir = temp.path().join("link");

@@ -274,7 +274,7 @@ fn compare_json_with_diff(br: &Value, bd: &Value, path: &str, result: &mut DiffR
             if br != bd {
                 // Check if this is a close_reason with equivalent values
                 let is_equivalent_close_reason = path.ends_with("close_reason")
-                    && agl
+                    && br
                         .as_str()
                         .zip(bd.as_str())
                         .is_some_and(|(br_str, bd_str)| {
@@ -296,7 +296,7 @@ fn compare_json_with_diff(br: &Value, bd: &Value, path: &str, result: &mut DiffR
                     if is_structural || !path.contains("NORMALIZED") {
                         result.structural_diffs.push(FieldDiff {
                             path: path.to_string(),
-                            br_value: format!("{:?}", agl),
+                            br_value: format!("{:?}", br),
                             bd_value: format!("{:?}", bd),
                             explanation: if is_structural {
                                 "Structural field mismatch".to_string()
@@ -318,7 +318,7 @@ fn compare_jsonl_files(br_path: &Path, bd_path: &Path) -> DiffResult {
         read_comparison_jsonl(br_path),
         read_comparison_jsonl(bd_path),
     ) {
-        (Ok(agl), Ok(bd)) => (br, bd),
+        (Ok(br), Ok(bd)) => (br, bd),
         (br, bd) => {
             result
                 .input_errors

@@ -371,7 +371,7 @@ fn command_detail_for_path(path: &str) -> Result<CommandDetail> {
 
 fn command_path_segments(path: &str) -> Result<Vec<&str>> {
     let mut segments = path.split_whitespace().collect::<Vec<_>>();
-    if segments.first().is_some_and(|segment| *segment == "br") {
+    if segments.first().is_some_and(|segment| *segment == "agl") {
         segments.remove(0);
     }
     if segments.is_empty() {

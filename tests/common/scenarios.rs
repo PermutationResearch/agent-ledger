@@ -1965,7 +1965,7 @@ fn compare_outputs(
         }
 
         CompareMode::ExactJson => {
-            let (Ok(agl), Ok(bd)) = (br_json, bd_json) else {
+            let (Ok(br), Ok(bd)) = (br_json, bd_json) else {
                 return (
                     ComparisonResult {
                         matched: false,
@@ -1980,7 +1980,7 @@ fn compare_outputs(
             (
                 ComparisonResult {
                     matched,
-                    br_json: Some(agl),
+                    br_json: Some(br),
                     bd_json: Some(bd),
                     diff_description: if matched {
                         None
@@ -1993,7 +1993,7 @@ fn compare_outputs(
         }
 
         CompareMode::NormalizedJson => {
-            let (Ok(mut agl), Ok(mut bd)) = (br_json, bd_json) else {
+            let (Ok(mut br), Ok(mut bd)) = (br_json, bd_json) else {
                 return (
                     ComparisonResult {
                         matched: false,
@@ -2012,7 +2012,7 @@ fn compare_outputs(
             }
 
             // Apply normalization
-            let br_log = normalization.apply(&mut agl);
+            let br_log = normalization.apply(&mut br);
             let bd_log = normalization.apply(&mut bd);
             normalization_log.extend(br_log.into_iter().map(|s| format!("br: {s}")));
             normalization_log.extend(bd_log.into_iter().map(|s| format!("bd: {s}")));
@@ -2024,7 +2024,7 @@ fn compare_outputs(
             (
                 ComparisonResult {
                     matched,
-                    br_json: Some(agl),
+                    br_json: Some(br),
                     bd_json: Some(bd),
                     diff_description: if matched {
                         // Log tolerance info even on match for debugging visibility
@@ -2045,7 +2045,7 @@ fn compare_outputs(
         }
 
         CompareMode::ContainsFields(fields) => {
-            let (Ok(agl), Ok(bd)) = (br_json, bd_json) else {
+            let (Ok(br), Ok(bd)) = (br_json, bd_json) else {
                 return (
                     ComparisonResult {
                         matched: false,
@@ -2070,7 +2070,7 @@ fn compare_outputs(
             (
                 ComparisonResult {
                     matched,
-                    br_json: Some(agl),
+                    br_json: Some(br),
                     bd_json: Some(bd),
                     diff_description: if matched {
                         None
@@ -2083,7 +2083,7 @@ fn compare_outputs(
         }
 
         CompareMode::ArrayUnordered => {
-            let (Ok(mut agl), Ok(mut bd)) = (br_json, bd_json) else {
+            let (Ok(mut br), Ok(mut bd)) = (br_json, bd_json) else {
                 return (
                     ComparisonResult {
                         matched: false,
@@ -2094,15 +2094,15 @@ fn compare_outputs(
                     normalization_log,
                 );
             };
-            let _ = normalization.apply(&mut agl);
+            let _ = normalization.apply(&mut br);
             let _ = normalization.apply(&mut bd);
-            sort_arrays_recursively(&mut agl);
+            sort_arrays_recursively(&mut br);
             sort_arrays_recursively(&mut bd);
             let matched = br == bd;
             (
                 ComparisonResult {
                     matched,
-                    br_json: Some(agl),
+                    br_json: Some(br),
                     bd_json: Some(bd),
                     diff_description: if matched {
                         None
@@ -2115,7 +2115,7 @@ fn compare_outputs(
         }
 
         CompareMode::FieldsExcluded(fields) => {
-            let (Ok(mut agl), Ok(mut bd)) = (br_json, bd_json) else {
+            let (Ok(mut br), Ok(mut bd)) = (br_json, bd_json) else {
                 return (
                     ComparisonResult {
                         matched: false,
@@ -2134,7 +2134,7 @@ fn compare_outputs(
             (
                 ComparisonResult {
                     matched,
-                    br_json: Some(agl),
+                    br_json: Some(br),
                     bd_json: Some(bd),
                     diff_description: if matched {
                         None
@@ -2147,7 +2147,7 @@ fn compare_outputs(
         }
 
         CompareMode::StructureOnly => {
-            let (Ok(agl), Ok(bd)) = (br_json, bd_json) else {
+            let (Ok(br), Ok(bd)) = (br_json, bd_json) else {
                 return (
                     ComparisonResult {
                         matched: false,
@@ -2158,7 +2158,7 @@ fn compare_outputs(
                     normalization_log,
                 );
             };
-            let br_shape = structure_only(&agl);
+            let br_shape = structure_only(&br);
             let bd_shape = structure_only(&bd);
             let matched = br_shape == bd_shape;
             (

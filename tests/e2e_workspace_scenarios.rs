@@ -417,7 +417,7 @@ fn scenario_version_text() {
 
     // Should contain version info
     assert!(
-        version.stdout.contains("br") || version.stdout.contains("version"),
+        version.stdout.contains("agl") || version.stdout.contains("version"),
         "version should show version info: {}",
         version.stdout
     );
@@ -451,7 +451,7 @@ fn scenario_version_no_workspace_required() {
     let version = ws.run_br(["version"], "version");
     version.assert_success();
     assert!(
-        version.stdout.contains("br") || version.stdout.contains("version"),
+        version.stdout.contains("agl") || version.stdout.contains("version"),
         "version should work without a workspace and show version info: {}",
         version.stdout
     );

@@ -421,7 +421,7 @@ fn compare_versions(a: &str, b: &str) -> std::cmp::Ordering {
     let av = parse(a);
     let bv = parse(b);
 
-    av.cmp(&aglv)
+    av.cmp(&bv)
 }
 
 #[cfg(test)]

@@ -28,7 +28,7 @@ fn init_workspace(workspace: &BrWorkspace) {
 fn assert_contains_dynamic_markers(output: &str, shell_name: &str) {
     // All dynamic completion scripts must reference the binary name
     assert!(
-        output.contains("br"),
+        output.contains("agl"),
         "{shell_name} completions should reference 'br' binary"
     );
     // All dynamic completion scripts set a COMPLETE env var
@@ -59,8 +59,8 @@ fn e2e_completions_bash_generates_valid_script() {
 
     // Dynamic bash completions register via clap_complete::env::Shells
     assert!(
-        completions.stdout.contains("_clap_complete_br"),
-        "bash completions should define _clap_complete_br dynamic function"
+        completions.stdout.contains("_clap_complete_agl"),
+        "bash completions should define _clap_complete_agl dynamic function"
     );
     assert!(
         completions.stdout.contains("complete -o"),
@@ -411,7 +411,7 @@ fn e2e_completions_all_shells_have_help() {
         );
         // Dynamic completions produce registration stubs referencing the binary name
         assert!(
-            completions.stdout.contains("br"),
+            completions.stdout.contains("agl"),
             "completions for {shell} should reference the binary name"
         );
     }
@@ -451,8 +451,8 @@ fn e2e_completions_bash_file_output() {
     // Verify file content
     let file_content = fs::read_to_string(&output_file).expect("read completion file");
     assert!(
-        file_content.contains("_clap_complete_br"),
-        "bash completions file should define _clap_complete_br dynamic function"
+        file_content.contains("_clap_complete_agl"),
+        "bash completions file should define _clap_complete_agl dynamic function"
     );
     assert!(
         file_content.contains("complete -o"),
@@ -627,7 +627,7 @@ fn e2e_completions_file_output_overwrites_existing() {
         "file should be overwritten, not appended"
     );
     assert!(
-        file_content.contains("_clap_complete_br"),
+        file_content.contains("_clap_complete_agl"),
         "file should contain new completion script"
     );
     info!("e2e_completions_file_output_overwrites_existing: done");

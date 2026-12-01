@@ -46,8 +46,39 @@ sub in_scope {
 my @held;
 sub hold { push @held, $_[0]; return "\x{1}H" . $#held . "\x{2}"; }
 
+# What may follow a command name that ends a clause.
+my $CLAUSE_END = qr/[ \t]+[<\[]|[ \t]*$|[ \t]*[)|;&>`]/m;
+
+# A Rust file that binds a variable named `br` or `bv`: `let br`, `(br, bd)`,
+# `Some(br)`, `|br|`, `br: RunMetrics`.
+my $RUST_BINDS_NAME = qr/\blet (?:mut )?b[rv]\b|[(,]\s*(?:mut |&(?:mut )?)?b[rv]\s*[,):]|\|\s*b[rv]\s*[|,]/;
+
+# True when the text before a match on one Rust line ends inside a string
+# literal (an odd number of unescaped quotes) or follows a `//` comment marker.
+sub in_rust_text {
+    my ($before) = @_;
+    return 1 if $before =~ m{//};
+    my $quotes = () = $before =~ /(?<!\\)"/g;
+    return $quotes % 2;
+}
+
+# In a file that binds the name, a bare `br` may be the variable. It is the
+# command when a flag or `'s` follows, when it sits in a string or comment,
+# or when a word follows that Rust syntax could not put after a variable.
+sub rust_line {
+    my ($line) = @_;
+    $line =~ s{(?<![\w./<:=#-])(br|bv)(?=([ \t]+--?[a-z]|'s\b)|([ \t]+[a-z])|$CLAUSE_END)}{
+        my ($word, $sure, $word_follows, $before, $after) = ($1, $2, $3, $`, $');
+        my $command = defined $sure
+            || in_rust_text($before)
+            || (defined $word_follows && $after !~ /^[ \t]+(?:as|in|if|else)\b/);
+        $command ? ($word eq 'br' ? 'agl' : 'aglv') : $word;
+    }ge;
+    return $line;
+}
+
 sub rebrand {
-    my ($text, $is_prose) = @_;
+    my ($text, $is_prose, $is_rust) = @_;
     local $_ = $text;
     @held = ();
 
@@ -82,6 +113,16 @@ sub rebrand {
     s{(#\[command\(name = )"br"}{$1"agl"}g;
     s{(const BIN_NAME: &str = )"br"}{$1"agl"}g;
     s{(\btool: )"br"}{$1"agl"}g;
+    # Places the program rebuilds or recognises its own command line from a
+    # quoted name: "re-run this" hints, the leading word of a command path,
+    # executables looked up on PATH, and generated shell completions. A bare
+    # "br" elsewhere is the default issue-id prefix and stays.
+    s{(vec!\[)"br"(\.to_string\(\)|\])}{$1"agl"$2}g;
+    s{(walk\(&cmd, )"br"}{$1"agl"}g;
+    s{(\b(?:segment|word) == )"br"}{$1"agl"}g;
+    s{(\.(?:contains|join)\()"br"\)}{$1"agl")}g;
+    s{(_clap_(?:dynamic_completer|complete)_)br\b}{$1agl}g;
+    s{(#compdef )br\b}{$1agl}g;
     # release archives: br-1.2.3-linux_amd64.tar.gz, br-{VERSION}-..., br-${VERSION}-...
     s{\bbr-(?=v?\d+\.\d+\.\d+|\$?\{)}{agl-}g;
 
@@ -90,9 +131,14 @@ sub rebrand {
     s{((?:\[|vec!\[)\s*)"br"(\s*,)}{$1"agl"$2}g;
     s{`br`}{`agl`}g;
     s{`bv`}{`aglv`}g;
-    # `br <subcommand>`, `br --flag`, or `br` ending a line, clause or shell word
-    s{(?<![\w./<:=#-])br(?=[ \t]+(?:[a-z<\[]|--?[a-z])|[ \t]*$|[ \t]*[)|;&>`]|'s\b)}{agl}mg;
-    s{(?<![\w./<:=#-])bv(?=[ \t]+(?:[a-z<\[]|--?[a-z])|[ \t]*$|[ \t]*[)|;&>`]|'s\b)}{aglv}mg;
+    if ($is_rust && $text =~ $RUST_BINDS_NAME) {
+        $_ = join "\n", map { rust_line($_) } split /\n/, $_, -1;
+    } else {
+        # `br <subcommand>`, `br --flag`, `br's`, `br <id>`, `(br)`, `br | jq`,
+        # or `br` ending a line
+        s{(?<![\w./<:=#-])br(?=[ \t]+(?:[a-z]|--?[a-z])|'s\b|$CLAUSE_END)}{agl}mg;
+        s{(?<![\w./<:=#-])bv(?=[ \t]+(?:[a-z]|--?[a-z])|'s\b|$CLAUSE_END)}{aglv}mg;
+    }
     s{\bbr\.exe\b}{agl.exe}g;
     if ($is_prose) {
         # Docs, shell and config files have no identifiers named `br`, so any
@@ -118,7 +164,7 @@ for my $f (@files) {
     close $in;
     next if $old =~ /\0/;    # binary
     my $is_prose = $f =~ m{(\.(md|sh|bash|ps1|ya?ml|toml|nix|txt)|(^|/)(Makefile|Dockerfile))$} ? 1 : 0;
-    my $new = rebrand($old, $is_prose);
+    my $new = rebrand($old, $is_prose, $f =~ /\.rs$/ ? 1 : 0);
     next if $new eq $old;
     push @changed, $f;
     next if $check;

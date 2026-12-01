@@ -1415,7 +1415,7 @@ mod tests {
             for json in [false, true] {
                 for robot in [false, true] {
                     for no_color in [false, true] {
-                        let mut argv = vec!["br"];
+                        let mut argv = vec!["agl"];
                         if quiet {
                             argv.push("--quiet");
                         }

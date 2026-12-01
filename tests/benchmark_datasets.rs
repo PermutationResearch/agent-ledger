@@ -1086,7 +1086,7 @@ fn workload_ratio(br_stats: &TimingStats, bd_stats: &TimingStats) -> f64 {
 
 fn workload_rss_ratio(br_rss_kb: Option<u64>, bd_rss_kb: Option<u64>) -> Option<f64> {
     match (br_rss_kb, bd_rss_kb) {
-        (Some(agl), Some(bd)) if bd > 0 => Some(agl as f64 / bd as f64),
+        (Some(br), Some(bd)) if bd > 0 => Some(br as f64 / bd as f64),
         _ => None,
     }
 }

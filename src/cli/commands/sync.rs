@@ -3383,7 +3383,7 @@ fn auto_rebuild_semantic_flag_conflict_reason(
         return None;
     }
 
-    let mut rerun = vec!["br".to_string()];
+    let mut rerun = vec!["agl".to_string()];
     if let Some(path) = db_path {
         rerun.push("--db".to_string());
         rerun.push(shell_quote(&path.display().to_string()));

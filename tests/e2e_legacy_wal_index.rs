@@ -423,7 +423,7 @@ fn repeated_bv_robot_reads_do_not_trigger_br_recovery_gh555() {
     };
     for index in 0..12 {
         let before = protected();
-        let read = std::process::Command::new(&aglv)
+        let read = std::process::Command::new(&bv)
             .args(["--db", db.to_str().unwrap(), "--robot-next"])
             .current_dir(&workspace.root)
             .env("BEADS_DIR", workspace.root.join(".beads"))

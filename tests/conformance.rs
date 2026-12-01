@@ -1201,7 +1201,7 @@ fn collect_diffs(br: &Value, bd: &Value, path: &str, diffs: &mut Vec<(String, St
             if br != bd {
                 diffs.push((
                     path.to_string(),
-                    format_value_short(agl),
+                    format_value_short(br),
                     format_value_short(bd),
                 ));
             }
@@ -13284,7 +13284,7 @@ fn conformance_sync_base_snapshot_content_matches() {
     let bd_content = fs::read_to_string(&bd_base).ok();
 
     match (br_content, bd_content) {
-        (Some(agl), Some(bd)) => {
+        (Some(br), Some(bd)) => {
             // Both created base snapshot - validate line count matches
             let br_lines: Vec<&str> = br.lines().filter(|l| !l.trim().is_empty()).collect();
             let bd_lines: Vec<&str> = bd.lines().filter(|l| !l.trim().is_empty()).collect();
@@ -13815,7 +13815,7 @@ fn id_normalization_makes_matching_prefixes_compare_equal() {
     // ids that normalize to the same value despite different hashes.
     let mut br = serde_json::json!({ "id": "bd-aaaaaa", "content_hash": "deadbeef" });
     let mut bd = serde_json::json!({ "id": "bd-zzzzzz", "content_hash": "cafebabe" });
-    normalize_value(&mut agl);
+    normalize_value(&mut br);
     normalize_value(&mut bd);
     assert_eq!(br, bd);
 

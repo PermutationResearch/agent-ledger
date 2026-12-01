@@ -3915,7 +3915,7 @@ mod tests {
 
         let cmd = Cli::command();
         let mut offenders = Vec::new();
-        walk(&cmd, "br", &mut offenders);
+        walk(&cmd, "agl", &mut offenders);
         assert!(
             offenders.is_empty(),
             "help text leaks internal code notes:\n{}",

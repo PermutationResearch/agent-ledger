@@ -364,7 +364,7 @@ fn readme_bash_examples_exit_as_documented() {
             let mut seen_br = false;
             for word in &words {
                 if !seen_br {
-                    if word == "br" {
+                    if word == "agl" {
                         seen_br = true;
                     } else if let Some((key, value)) = word.split_once('=') {
                         env.push((key.to_string(), value.to_string()));
