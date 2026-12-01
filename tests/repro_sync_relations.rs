@@ -1,8 +1,8 @@
 mod common;
 
-use beads_rust::model::{Dependency, DependencyType, Issue};
-use beads_rust::storage::SqliteStorage;
-use beads_rust::sync::{ExportConfig, ImportConfig, export_to_jsonl, import_from_jsonl};
+use agent_ledger::model::{Dependency, DependencyType, Issue};
+use agent_ledger::storage::SqliteStorage;
+use agent_ledger::sync::{ExportConfig, ImportConfig, export_to_jsonl, import_from_jsonl};
 use common::fixtures;
 use tempfile::TempDir;
 

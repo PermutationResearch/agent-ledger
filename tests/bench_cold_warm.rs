@@ -25,7 +25,7 @@
 //! # Run cold/warm benchmarks (requires bd installed)
 //! cargo test --test bench_cold_warm -- --ignored --nocapture
 //!
-//! # Quick run on beads_rust dataset only
+//! # Quick run on agent_ledger dataset only
 //! cargo test --test bench_cold_warm cold_warm_quick -- --ignored --nocapture
 //!
 //! # With filesystem cache drop (requires sudo)
@@ -190,17 +190,17 @@ pub struct ColdWarmComparison {
     pub warm_measurements: Vec<Measurement>,
 }
 
-/// Comparison between br and bd for cold/warm behavior.
+/// Comparison between agl and bd for cold/warm behavior.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BinaryComparison {
     pub command: String,
     pub br_cold_warm: ColdWarmComparison,
     pub bd_cold_warm: Option<ColdWarmComparison>,
-    /// br cold / bd cold ratio (< 1 means br cold start is faster)
+    /// agl cold / bd cold ratio (< 1 means agl cold start is faster)
     pub cold_ratio: Option<f64>,
-    /// br warm / bd warm ratio (< 1 means br warm start is faster)
+    /// agl warm / bd warm ratio (< 1 means agl warm start is faster)
     pub warm_ratio: Option<f64>,
-    /// br overhead / bd overhead ratio
+    /// agl overhead / bd overhead ratio
     pub overhead_ratio: Option<f64>,
 }
 
@@ -218,7 +218,7 @@ pub struct ColdWarmBenchmark {
 /// Summary statistics across all commands.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ColdWarmSummary {
-    /// Average cold/warm ratio for br
+    /// Average cold/warm ratio for agl
     pub br_avg_cold_warm_ratio: f64,
     /// Average cold/warm ratio for bd
     pub bd_avg_cold_warm_ratio: Option<f64>,
@@ -226,9 +226,9 @@ pub struct ColdWarmSummary {
     pub br_avg_overhead_ms: f64,
     /// Average startup overhead for bd (ms)
     pub bd_avg_overhead_ms: Option<f64>,
-    /// Commands where br has lower cold start overhead
+    /// Commands where agl has lower cold start overhead
     pub br_faster_cold_count: usize,
-    /// Commands where br has lower warm performance
+    /// Commands where agl has lower warm performance
     pub br_faster_warm_count: usize,
     /// Total commands benchmarked
     pub total_commands: usize,
@@ -455,7 +455,7 @@ fn benchmark_dataset(
     for (label, args) in BENCHMARK_COMMANDS {
         print!("  {label} ... ");
 
-        // Measure br
+        // Measure agl
         let br_cold_warm =
             measure_cold_warm(&binaries.br.path, args, workspace, label, "br", config);
 
@@ -619,7 +619,7 @@ fn print_results(benchmark: &ColdWarmBenchmark) {
 
     println!(
         "\n{:<15} {:>10} {:>10} {:>10} {:>10} {:>10} {:>10}",
-        "Command", "br cold", "br warm", "br ratio", "bd cold", "bd warm", "bd ratio"
+        "Command", "agl cold", "agl warm", "agl ratio", "bd cold", "bd warm", "bd ratio"
     );
     println!("{dash}");
 
@@ -654,7 +654,7 @@ fn print_results(benchmark: &ColdWarmBenchmark) {
     // Summary
     println!("\nSUMMARY:");
     println!(
-        "  br avg cold/warm ratio: {:.2}x, avg overhead: {:.1}ms",
+        "  agl avg cold/warm ratio: {:.2}x, avg overhead: {:.1}ms",
         benchmark.summary.br_avg_cold_warm_ratio, benchmark.summary.br_avg_overhead_ms
     );
     if let (Some(bd_ratio), Some(bd_overhead)) = (
@@ -663,7 +663,7 @@ fn print_results(benchmark: &ColdWarmBenchmark) {
     ) {
         println!("  bd avg cold/warm ratio: {bd_ratio:.2}x, avg overhead: {bd_overhead:.1}ms");
         println!(
-            "  br faster on cold: {}/{}, br faster on warm: {}/{}",
+            "  agl faster on cold: {}/{}, agl faster on warm: {}/{}",
             benchmark.summary.br_faster_cold_count,
             benchmark.summary.total_commands,
             benchmark.summary.br_faster_warm_count,
@@ -697,7 +697,7 @@ fn cold_warm_full() {
         Ok(b) => b,
         Err(e) => {
             eprintln!("Binary discovery failed: {e}");
-            panic!("Cannot run benchmarks without br binary");
+            panic!("Cannot run benchmarks without agl binary");
         }
     };
 
@@ -709,7 +709,7 @@ fn cold_warm_full() {
     if let Some(ref bd) = binaries.bd {
         println!("bd: {} ({})", bd.path.display(), bd.version);
     } else {
-        println!("bd: NOT FOUND - will benchmark br only");
+        println!("bd: NOT FOUND - will benchmark agl only");
     }
 
     let config = ColdWarmConfig::default();
@@ -760,7 +760,7 @@ fn cold_warm_full() {
     }
 }
 
-/// Quick cold/warm benchmark on `beads_rust` only.
+/// Quick cold/warm benchmark on `agent_ledger` only.
 #[test]
 #[ignore = "run with: cargo test --test bench_cold_warm cold_warm_quick -- --ignored --nocapture"]
 fn cold_warm_quick() {
@@ -772,7 +772,7 @@ fn cold_warm_quick() {
         Ok(b) => b,
         Err(e) => {
             eprintln!("Binary discovery failed: {e}");
-            panic!("Cannot run benchmarks without br binary");
+            panic!("Cannot run benchmarks without agl binary");
         }
     };
 
@@ -783,12 +783,12 @@ fn cold_warm_quick() {
 
     let config = ColdWarmConfig::quick();
 
-    match benchmark_dataset(KnownDataset::BeadsRust, &binaries, &config) {
+    match benchmark_dataset(KnownDataset::AgentLedger, &binaries, &config) {
         Ok(benchmark) => {
             print_results(&benchmark);
         }
         Err(e) => {
-            panic!("Failed to benchmark beads_rust: {e}");
+            panic!("Failed to benchmark agent_ledger: {e}");
         }
     }
 }
@@ -926,8 +926,8 @@ fn test_summary_calculation() {
             cold_measurements: vec![],
             warm_measurements: vec![],
         }),
-        cold_ratio: Some(0.5), // br is faster
-        warm_ratio: Some(0.5), // br is faster
+        cold_ratio: Some(0.5), // agl is faster
+        warm_ratio: Some(0.5), // agl is faster
         overhead_ratio: Some(0.5),
     }];
 

@@ -12,8 +12,8 @@ set -euo pipefail
 # ============================================================================
 # Configuration
 # ============================================================================
-readonly BINARY_NAME="br"
-readonly PROJECT_NAME="beads_rust"
+readonly BINARY_NAME="agl"
+readonly PROJECT_NAME="agent_ledger"
 
 # Target triples for cross-compilation
 readonly TARGETS=(

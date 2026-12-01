@@ -257,7 +257,7 @@ fn execute_inner(
 
             // Surface truncation explicitly so the top-priority rows filling the
             // limit never read as "queue drained" (#91, #356). Mirrors the
-            // `br list` note and the MCP ready surface's "N total, showing top M".
+            // `agl list` note and the MCP ready surface's "N total, showing top M".
             if truncated && !quiet {
                 eprintln!(
                     "[note] Showing {} of {} ready issues. Use --limit 0 for all results.",
@@ -275,7 +275,7 @@ fn execute_inner(
 ///
 /// The ready candidate query hydrates only the columns stored directly on the
 /// `issues` row; labels live in a separate table, so JSON/TOON consumers need a
-/// single extra batched lookup to get full parity with `br list --json`.
+/// single extra batched lookup to get full parity with `agl list --json`.
 fn hydrate_ready_labels(storage: &SqliteStorage, issues: &mut [crate::model::Issue]) -> Result<()> {
     if issues.is_empty() {
         return Ok(());
@@ -323,7 +323,7 @@ fn ready_filters_are_restrictive(filters: &ReadyFilters) -> bool {
         || !default_ready_group
 }
 
-/// Choose the hydration projection for `br ready`.
+/// Choose the hydration projection for `agl ready`.
 ///
 /// Text and CSV have always used the summary projection, which reads only the
 /// columns those renderers touch. JSON and TOON hydrate the fuller command
@@ -335,7 +335,7 @@ fn ready_filters_are_restrictive(filters: &ReadyFilters) -> bool {
 /// nobody needs in order to *choose* work. `--brief` opts into the same
 /// summary projection the text path already uses, taking that payload to about
 /// 110 KB. The full record for the single issue an agent picks is one
-/// `br show <id>` away (`beads_rust-62rhw`).
+/// `agl show <id>` away (`beads_rust-62rhw`).
 fn get_ready_issues_for_output(
     storage: &SqliteStorage,
     filters: &ReadyFilters,

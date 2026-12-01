@@ -1,4 +1,4 @@
-//! Deterministic contention and replay lab for swarm-scale `br` workflows.
+//! Deterministic contention and replay lab for swarm-scale `agl` workflows.
 //!
 //! The CI profile intentionally stays small, but it emits the same trace schema
 //! as the manual 64+ worker profile. This gives future lock-combining,
@@ -15,8 +15,8 @@
 
 mod common;
 
-use beads_rust::util::hex_encode;
-use beads_rust::write_combining::{
+use agent_ledger::util::hex_encode;
+use agent_ledger::write_combining::{
     BatchLimits, CombinedOutputMode, CompatibleMutation, MutationEnvelope, plan_batch,
 };
 use serde::{Deserialize, Serialize};
@@ -549,7 +549,7 @@ fn initialize_workspace(root: &Path) -> io::Result<()> {
         Ok(())
     } else {
         Err(io::Error::other(format!(
-            "br init failed: stdout={} stderr={}",
+            "agl init failed: stdout={} stderr={}",
             String::from_utf8_lossy(&init.stdout),
             String::from_utf8_lossy(&init.stderr)
         )))
@@ -562,7 +562,7 @@ where
     S: AsRef<OsStr>,
 {
     let mut command =
-        assert_cmd::Command::cargo_bin("br").map_err(|err| io::Error::other(err.to_string()))?;
+        assert_cmd::Command::cargo_bin("agl").map_err(|err| io::Error::other(err.to_string()))?;
     command.current_dir(root);
     command.args(args);
     clear_inherited_br_env(&mut command);
@@ -593,7 +593,7 @@ fn should_clear_inherited_br_env(key: &OsStr) -> bool {
         || key.starts_with("BEADS_")
         || matches!(
             key.as_ref(),
-            "BR_OUTPUT_FORMAT" | "TOON_DEFAULT_FORMAT" | "TOON_STATS"
+            "AGL_OUTPUT_FORMAT" | "TOON_DEFAULT_FORMAT" | "TOON_STATS"
         )
 }
 
@@ -640,12 +640,12 @@ fn sync_status_is_clean(stdout: &[u8]) -> bool {
             .is_some_and(|db_newer| !db_newer)
 }
 
-/// Decide whether `br doctor --json` reports a workspace that is healthy
+/// Decide whether `agl doctor --json` reports a workspace that is healthy
 /// *enough* for the contention-replay assertion.
 ///
-/// `br doctor` intentionally exits `1` (`DoctorExitCode::FindingsPresent`)
+/// `agl doctor` intentionally exits `1` (`DoctorExitCode::FindingsPresent`)
 /// whenever **any** finding is present, including benign `warn`-level ones
-/// that are purely operator-environment conditions (duplicate `br` on
+/// that are purely operator-environment conditions (duplicate `agl` on
 /// `$PATH`, unset `RUST_LOG`, expected frankensqlite WAL/SHM sidecar shape,
 /// missing post-flush anchor, etc.). The exit-code contract is correct and
 /// must not change — but the assertion here only cares that forced write
@@ -889,12 +889,12 @@ fn replay_report_identifies_first_divergent_worker_event() {
 }
 
 #[test]
-#[ignore = "manual 64-worker profile; run with BR_CONTENTION_64=1 on 64+ core hosts"]
+#[ignore = "manual 64-worker profile; run with AGL_CONTENTION_64=1 on 64+ core hosts"]
 #[cfg(unix)]
 #[allow(clippy::incompatible_msrv)]
 fn manual_64_worker_contention_profile_records_replayable_trace() {
-    if std::env::var_os("BR_CONTENTION_64").is_none() {
-        eprintln!("Skipping manual 64-worker run; set BR_CONTENTION_64=1 to execute it.");
+    if std::env::var_os("AGL_CONTENTION_64").is_none() {
+        eprintln!("Skipping manual 64-worker run; set AGL_CONTENTION_64=1 to execute it.");
         return;
     }
 

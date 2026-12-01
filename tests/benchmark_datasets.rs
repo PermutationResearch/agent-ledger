@@ -1,14 +1,14 @@
 //! Real Dataset Benchmarks: br (Rust) vs bd (Go) Performance on Real Data
 //!
 //! This module benchmarks both implementations on actual beads datasets from
-//! real projects (beads_rust, beads_viewer, coding_agent_session_search, brenner_bot).
+//! real projects (agent_ledger, agent-ledger-viewer, coding_agent_session_search, brenner_bot).
 //!
 //! Run with: cargo test benchmark_dataset --release -- --nocapture --ignored
 //!
 //! Measures:
 //! - Read-heavy workloads (list, search, ready, stats)
 //! - Write-heavy workloads (create, update, close)
-//! - Time + RSS for br and bd
+//! - Time + RSS for agl and bd
 //! - Per-dataset comparison tables
 
 #![allow(clippy::all, clippy::pedantic, clippy::nursery)]
@@ -71,7 +71,7 @@ pub struct CmdOutput {
     pub exit_code: i32,
 }
 
-/// Workspace for dataset benchmarks - uses separate directories for br and bd
+/// Workspace for dataset benchmarks - uses separate directories for agl and bd
 /// to avoid schema compatibility issues between implementations
 pub struct DatasetBenchmarkWorkspace {
     pub temp_dir: tempfile::TempDir,
@@ -198,7 +198,7 @@ impl DatasetBenchmarkWorkspace {
         &self.metadata
     }
 
-    /// Run br command
+    /// Run agl command
     pub fn run_br<I, S>(&self, args: I) -> CmdOutput
     where
         I: IntoIterator<Item = S>,
@@ -216,7 +216,7 @@ impl DatasetBenchmarkWorkspace {
         run_cmd("bd", &self.bd_root, args)
     }
 
-    /// Time br command (returns just duration)
+    /// Time agl command (returns just duration)
     pub fn time_br<I, S>(&self, args: I) -> Duration
     where
         I: IntoIterator<Item = S>,
@@ -284,7 +284,7 @@ where
     let start = Instant::now();
 
     let output = if binary == "br" {
-        let br_bin = assert_cmd::cargo::cargo_bin!("br");
+        let br_bin = assert_cmd::cargo::cargo_bin!("agl");
         std::process::Command::new(&br_bin)
             .current_dir(cwd)
             .args(args)
@@ -384,7 +384,7 @@ fn measure_rss(binary: &str, cwd: &Path, args: &[&str]) -> MemoryStats {
     }
 
     let program = if binary == "br" {
-        assert_cmd::cargo::cargo_bin!("br").to_path_buf()
+        assert_cmd::cargo::cargo_bin!("agl").to_path_buf()
     } else {
         PathBuf::from("bd")
     };
@@ -913,11 +913,11 @@ fn benchmark_dataset(
         metadata.name, metadata.issue_count
     );
 
-    // Check if br is compatible with this dataset (some datasets have old issue ID formats)
+    // Check if agl is compatible with this dataset (some datasets have old issue ID formats)
     let br_check = workspace.run_br(["list", "--json"]);
     if !br_check.success {
         eprintln!(
-            "  [SKIP] {} - br not compatible with this dataset: {}",
+            "  [SKIP] {} - agl not compatible with this dataset: {}",
             dataset.name(),
             br_check.stderr.lines().next().unwrap_or("unknown error")
         );
@@ -1025,7 +1025,7 @@ impl DatasetBenchmarkReport {
         }
 
         println!(
-            "\nRead-heavy workloads:  br faster in {}/{} ({:.0}%)",
+            "\nRead-heavy workloads:  agl faster in {}/{} ({:.0}%)",
             br_faster_read,
             total_read,
             if total_read > 0 {
@@ -1035,7 +1035,7 @@ impl DatasetBenchmarkReport {
             }
         );
         println!(
-            "Write-heavy workloads: br faster in {}/{} ({:.0}%)",
+            "Write-heavy workloads: agl faster in {}/{} ({:.0}%)",
             br_faster_write,
             total_write,
             if total_write > 0 {
@@ -1048,7 +1048,7 @@ impl DatasetBenchmarkReport {
         let total = total_read + total_write;
         let br_faster = br_faster_read + br_faster_write;
         println!(
-            "\nOverall: br faster in {}/{} workloads ({:.0}%)",
+            "\nOverall: agl faster in {}/{} workloads ({:.0}%)",
             br_faster,
             total,
             if total > 0 {
@@ -1086,7 +1086,7 @@ fn workload_ratio(br_stats: &TimingStats, bd_stats: &TimingStats) -> f64 {
 
 fn workload_rss_ratio(br_rss_kb: Option<u64>, bd_rss_kb: Option<u64>) -> Option<f64> {
     match (br_rss_kb, bd_rss_kb) {
-        (Some(br), Some(bd)) if bd > 0 => Some(br as f64 / bd as f64),
+        (Some(agl), Some(bd)) if bd > 0 => Some(agl as f64 / bd as f64),
         _ => None,
     }
 }
@@ -1228,7 +1228,7 @@ fn benchmark_dataset_full() {
     }
 }
 
-/// Quick benchmark on beads_rust only for CI
+/// Quick benchmark on agent_ledger only for CI
 #[test]
 fn benchmark_dataset_quick() {
     init_test_logging();
@@ -1236,7 +1236,7 @@ fn benchmark_dataset_quick() {
     let registry = DatasetRegistry::new();
     match quick_benchmark_readiness(
         common::bd_available(),
-        registry.is_available(KnownDataset::BeadsRust),
+        registry.is_available(KnownDataset::AgentLedger),
     ) {
         QuickBenchmarkReadiness::Ready => {}
         QuickBenchmarkReadiness::MissingBd => {
@@ -1245,7 +1245,7 @@ fn benchmark_dataset_quick() {
         }
         QuickBenchmarkReadiness::MissingDataset => {
             eprintln!(
-                "Skipping benchmark_dataset_quick: beads_rust dataset not available \
+                "Skipping benchmark_dataset_quick: agent_ledger dataset not available \
                  (no untracked .beads/beads.db in this checkout)"
             );
             return;
@@ -1259,9 +1259,9 @@ fn benchmark_dataset_quick() {
         timed_runs: 3,
     };
 
-    // Just benchmark beads_rust as a quick sanity check
-    let result = benchmark_dataset(KnownDataset::BeadsRust, &config);
-    assert!(result.is_some(), "BeadsRust benchmark should succeed");
+    // Just benchmark agent_ledger as a quick sanity check
+    let result = benchmark_dataset(KnownDataset::AgentLedger, &config);
+    assert!(result.is_some(), "AgentLedger benchmark should succeed");
 
     let result = result.unwrap();
     assert!(
@@ -1316,11 +1316,11 @@ fn benchmark_dataset_infrastructure_works() {
     assert!(workspace.br_root.exists());
     assert!(workspace.bd_root.exists());
 
-    // Initialize br workspace
+    // Initialize agl workspace
     let br_init = workspace.run_br(["init"]);
     assert!(
         br_init.success,
-        "br init should succeed: {}",
+        "agl init should succeed: {}",
         br_init.stderr
     );
 
@@ -1336,7 +1336,7 @@ fn benchmark_dataset_infrastructure_works() {
     let br_create = workspace.run_br(["create", "Test issue br", "--type", "task"]);
     assert!(
         br_create.success,
-        "br create should succeed: {}",
+        "agl create should succeed: {}",
         br_create.stderr
     );
 
@@ -1349,7 +1349,7 @@ fn benchmark_dataset_infrastructure_works() {
 
     // Test list commands
     let br_out = workspace.run_br(["list", "--json"]);
-    assert!(br_out.success, "br list should succeed: {}", br_out.stderr);
+    assert!(br_out.success, "agl list should succeed: {}", br_out.stderr);
 
     let bd_out = workspace.run_bd(["list", "--json"]);
     assert!(bd_out.success, "bd list should succeed: {}", bd_out.stderr);

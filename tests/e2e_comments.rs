@@ -526,7 +526,7 @@ fn e2e_comments_add_json_output() {
     );
 }
 
-/// Test: Comments shorthand (br comments <id> = br comments list <id>)
+/// Test: Comments shorthand (agl comments <id> = agl comments list <id>)
 #[test]
 fn e2e_comments_shorthand() {
     let _log = common::test_log("e2e_comments_shorthand");

@@ -1,7 +1,14 @@
-# br - Beads Rust
+# Agent Ledger (agl)
+
+<!-- rebrand:keep -->
+> **Agent Ledger is a fork of [beads_rust](https://github.com/Dicklesworthstone/beads_rust) by Jeffrey Emanuel.**
+> Only names differ from upstream: the `br` command is `agl`, the `beads_rust` crate is `agent_ledger`, and `BR_*` environment variables are `AGL_*`. The on-disk format is unchanged, so existing `.beads/` workspaces work as they are.
+> The documentation below is upstream's with those names substituted; first-person passages are the upstream author's.
+> Licence: MIT with the OpenAI/Anthropic rider, unchanged. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+<!-- /rebrand:keep -->
 
 <div align="center">
-  <img src="docs/assets/br_illustration.webp" alt="br - Fast, non-invasive issue tracker for git repositories" width="600">
+  <img src="docs/assets/br_illustration.webp" alt="agl - Fast, non-invasive issue tracker for git repositories" width="600">
 </div>
 
 <div align="center">
@@ -12,7 +19,7 @@
 
 </div>
 
-A Rust port of Steve Yegge's [beads](https://github.com/steveyegge/beads), frozen at the "classic" SQLite + JSONL architecture I built my Agent Flywheel tooling around.
+A local-first task ledger for AI agents: issues, dependencies and ready-work queries stored in SQLite and JSONL next to the code. A Rust port of Steve Yegge's [beads](https://github.com/steveyegge/beads).
 
 [Quick Start](#quick-start) | [Commands](#commands) | [Configuration](#configuration) | [VCS Integration](#vcs-integration) | [FAQ](#faq)
 
@@ -20,7 +27,7 @@ A Rust port of Steve Yegge's [beads](https://github.com/steveyegge/beads), froze
 <h3>Quick Install</h3>
 
 ```bash
-curl -fsSL "https://raw.githubusercontent.com/Dicklesworthstone/beads_rust/main/install.sh?$(date +%s)" | bash
+curl -fsSL "https://raw.githubusercontent.com/PermutationResearch/agent-ledger/main/install.sh?$(date +%s)" | bash
 ```
 
 <p><em>Works on Linux, macOS, and Windows (WSL). Auto-detects your platform and downloads the right binary.</em></p>
@@ -30,7 +37,10 @@ curl -fsSL "https://raw.githubusercontent.com/Dicklesworthstone/beads_rust/main/
 
 ---
 
-## Why This Project Exists
+## Why the upstream project exists
+
+<!-- rebrand:keep -->
+_From the beads_rust README, unchanged. `br` there is `agl` here._
 
 I (Jeffrey Emanuel) LOVE [Steve Yegge's Beads project](https://github.com/steveyegge/beads). Discovering it and seeing how well it worked together with my [MCP Agent Mail](https://github.com/Dicklesworthstone/mcp_agent_mail) was a truly transformative moment in my development workflows and professional life. This quickly also led to [beads_viewer (bv)](https://github.com/Dicklesworthstone/beads_viewer), which added another layer of analysis to beads that gives swarms of agents the insight into what beads they should work on next to de-bottleneck the development process and increase velocity. I'm very grateful for finding beads when I did and to Steve for making it.
 
@@ -39,6 +49,8 @@ At this point, my [Agent Flywheel](http://agent-flywheel.com/tldr) System is bui
 Rather than ask Steve to maintain a legacy mode for my niche use case, I created this Rust port that freezes the "classic beads" architecture I depend on. The command is `br` to distinguish it from the original `bd`.
 
 **This isn't a criticism of beads**; Steve's taking it in exciting directions. It's simply that my tooling needs a stable snapshot of the architecture I built around, and maintaining my own fork is the right solution for that. Steve has given his full endorsement of this project.
+
+<!-- /rebrand:keep -->
 
 ---
 
@@ -53,20 +65,20 @@ You need to track issues for your project, but:
 
 ### The Solution
 
-**br** is a local-first issue tracker that stores issues in SQLite with JSONL export for git-friendly collaboration. It provides dependency-aware issue tracking, machine-readable output, sync/recovery tooling, and agent-friendly workflows without leaving your repository.
+**agl** is a local-first issue tracker that stores issues in SQLite with JSONL export for git-friendly collaboration. It provides dependency-aware issue tracking, machine-readable output, sync/recovery tooling, and agent-friendly workflows without leaving your repository.
 
 ```bash
-br init                              # Initialize in your repo
-br create "Fix login timeout" -p 1   # Create high-priority issue
-br ready                             # See what's actionable
-br coordination status --json        # Inspect hidden in-progress claims
-br close br-abc123                   # Close when done; JSONL auto-flushes by default
-br sync --flush-only                 # Optional final export check before git commit
+agl init                              # Initialize in your repo
+agl create "Fix login timeout" -p 1   # Create high-priority issue
+agl ready                             # See what's actionable
+agl coordination status --json        # Inspect hidden in-progress claims
+agl close br-abc123                   # Close when done; JSONL auto-flushes by default
+agl sync --flush-only                 # Optional final export check before git commit
 ```
 
-### Why br?
+### Why agl?
 
-| Feature | br | GitHub Issues | Jira | TODO comments |
+| Feature | agl | GitHub Issues | Jira | TODO comments |
 |---------|-----|---------------|------|---------------|
 | Works offline | **Yes** | No | No | Yes |
 | Lives in repo | **Yes** | No | No | Yes |
@@ -83,37 +95,37 @@ br sync --flush-only                 # Optional final export check before git co
 ## Quick Example
 
 ```bash
-# Initialize br in your project
+# Initialize agl in your project
 cd my-project
-br init
+agl init
 
 # Add agent instructions to AGENTS.md (creates file if needed)
-br agents --add --force
+agl agents --add --force
 
 # Create issues with priority (0=critical, 4=backlog)
-br create "Implement user auth" --type feature --priority 1
+agl create "Implement user auth" --type feature --priority 1
 # Created: br-7f3a2c
 
-br create "Set up database schema" --type task --priority 1
+agl create "Set up database schema" --type task --priority 1
 # Created: br-e9b1d4
 
 # Auth depends on database schema
-br dep add br-7f3a2c br-e9b1d4
+agl dep add br-7f3a2c br-e9b1d4
 
 # See what's ready to work on (not blocked)
-br ready
+agl ready
 # br-e9b1d4  P1  task     Set up database schema
 
 # Claim and complete work
-br update br-e9b1d4 --status in_progress
-br close br-e9b1d4 --reason "Schema implemented"
+agl update br-e9b1d4 --status in_progress
+agl close br-e9b1d4 --reason "Schema implemented"
 
 # Now auth is unblocked
-br ready
+agl ready
 # br-7f3a2c  P1  feature  Implement user auth
 
 # Mutations auto-flushed JSONL by default; run an idempotent final export check
-br sync --flush-only
+agl sync --flush-only
 git add .beads/ && git commit -m "Update issues"
 ```
 
@@ -123,17 +135,17 @@ git add .beads/ && git commit -m "Update issues"
 
 ### 1. Non-Invasive by Default
 
-For normal issue tracking and sync, br keeps its state in `.beads/` and leaves
+For normal issue tracking and sync, agl keeps its state in `.beads/` and leaves
 git handoff to you. It never commits, pushes, pulls, installs hooks, or runs as a
 background service.
 
 Some explicit commands intentionally step outside that default storage boundary:
-`br agents` edits requested agent-instruction files, `br doctor --repair` can fix
-the project `.gitignore`, `br config edit/set` updates config files,
-`br completions -o` writes shell completion files, `br upgrade` updates the
-installed binary, and git-reporting commands such as `br changelog`, `br
-orphans`, commit-activity `br stats`, and the explicitly requested bounded
-`br vcs-status` diagnostic inspect git state/history.
+`agl agents` edits requested agent-instruction files, `agl doctor --repair` can fix
+the project `.gitignore`, `agl config edit/set` updates config files,
+`agl completions -o` writes shell completion files, `agl upgrade` updates the
+installed binary, and git-reporting commands such as `agl changelog`, `agl
+orphans`, commit-activity `agl stats`, and the explicitly requested bounded
+`agl vcs-status` diagnostic inspect git state/history.
 
 ```bash
 # Normal issue state lives under .beads/
@@ -149,7 +161,7 @@ ls -la .beads/
 
 ```bash
 # Local: Fast queries via SQLite
-br list --priority 0-1 --status open --assignee alice
+agl list --priority 0-1 --status open --assignee alice
 
 # Collaboration: JSONL merges cleanly in git
 git diff .beads/issues.jsonl
@@ -161,35 +173,35 @@ git diff .beads/issues.jsonl
 Successful mutating commands update SQLite and auto-flush JSONL by default.
 Normal issue commands also check for changed local JSONL and import it before
 running, unless `--no-auto-import` or `sync.auto_import: false` disables that
-check. This includes JSONL changed by your own git pull or merge; `br` never
+check. This includes JSONL changed by your own git pull or merge; `agl` never
 fetches those changes, commits, pushes, or pulls for you. Git inspection is
 limited to explicitly requested reporting commands.
 
 ```bash
 # Mutations auto-flush .beads/issues.jsonl by default
-br close br-abc123 --reason "Done"
+agl close br-abc123 --reason "Done"
 
 # Re-run export after --no-auto-flush/config changes, recovery, or as a final check
-br sync --flush-only
+agl sync --flush-only
 
 # Import local JSONL explicitly when needed; normal issue commands check it automatically
-br sync --import-only
+agl sync --import-only
 
 # Merge divergent DB and JSONL edits using the saved base snapshot
-br sync --merge
+agl sync --merge
 
 # Additively pull JSONL rows the database is missing (previewable, lossless)
-br sync --reconcile --dry-run
-br sync --reconcile
+agl sync --reconcile --dry-run
+agl sync --reconcile
 # Recover JSONL-only rows without deleting SQLite-only rows.
 # Review the dry-run receipt, then bind apply to that exact plan.
-plan="$(br sync --reconcile-additive --robot)"
+plan="$(agl sync --reconcile-additive --robot)"
 plan_sha256="$(printf '%s\n' "$plan" | jq -r .plan_sha256)"
-br sync --reconcile-additive --apply \
+agl sync --reconcile-additive --apply \
   --expect-plan-sha256 "$plan_sha256" --robot
 
 # Rebuild SQLite from authoritative JSONL after recovery/corruption
-br sync --import-only --rebuild
+agl sync --import-only --rebuild
 
 # Git operations are YOUR responsibility
 git add .beads/ && git commit -m "..."
@@ -200,21 +212,21 @@ git add .beads/ && git commit -m "..."
 Every command supports `--json` for AI coding agents:
 
 ```bash
-br list --json | jq '.issues[] | select(.priority <= 1)'
-br ready --json          # Structured output for agents
-br ready --brief --json  # Same rows, without the long free-text fields
-br list --json --fields id,title,status,priority   # Same rows, only these keys
-br show br-abc123 --json
-br capabilities --format json
-br capabilities --format json --command "create"
-br robot-docs guide
+agl list --json | jq '.issues[] | select(.priority <= 1)'
+agl ready --json          # Structured output for agents
+agl ready --brief --json  # Same rows, without the long free-text fields
+agl list --json --fields id,title,status,priority   # Same rows, only these keys
+agl show br-abc123 --json
+agl capabilities --format json
+agl capabilities --format json --command "create"
+agl robot-docs guide
 ```
 
-For routine operator or agent use, prefer `RUST_LOG=error br ...` to suppress internal Rust dependency logs while preserving normal stdout/JSON output:
+For routine operator or agent use, prefer `RUST_LOG=error agl ...` to suppress internal Rust dependency logs while preserving normal stdout/JSON output:
 
 ```bash
-RUST_LOG=error br ready --json
-RUST_LOG=error br sync --flush-only
+RUST_LOG=error agl ready --json
+RUST_LOG=error agl sync --flush-only
 ```
 
 ### 5. Rich Terminal Output
@@ -223,15 +235,15 @@ Interactive terminals get enhanced visual output:
 
 ```bash
 # Rich mode (default in TTY)
-br list           # Formatted tables with colors
-br show br-abc    # Styled panels with metadata
+agl list           # Formatted tables with colors
+agl show br-abc    # Styled panels with metadata
 
 # Plain mode (piped or --no-color)
-br list | cat     # Clean text, no ANSI codes
+agl list | cat     # Clean text, no ANSI codes
 
 # JSON mode (--json on every command; some also offer --robot for automation-oriented envelopes)
-br list --json    # Structured output for tools ({issues, total, limit, offset, has_more})
-br ready --robot  # --robot exists on: close, reopen, defer, undefer, ready, blocked, orphans,
+agl list --json    # Structured output for tools ({issues, total, limit, offset, has_more})
+agl ready --robot  # --robot exists on: close, reopen, defer, undefer, ready, blocked, orphans,
                   # changelog, stats/status, vcs-status, sync, scheduler, dep import,
                   # gate report/list, capacity *, coordination status
 ```
@@ -239,13 +251,13 @@ br ready --robot  # --robot exists on: close, reopen, defer, undefer, ready, blo
 Output mode is auto-detected:
 - **Rich**: Interactive TTY with color support
 - **Plain**: Piped output, `NO_COLOR`, or `TERM=dumb`
-- **JSON**: Machine-readable (`--json` flag, or `BR_OUTPUT_FORMAT=json`)
-- **TOON**: Token-efficient structured output (`BR_OUTPUT_FORMAT=toon`, or `--format toon` where a command offers it)
+- **JSON**: Machine-readable (`--json` flag, or `AGL_OUTPUT_FORMAT=json`)
+- **TOON**: Token-efficient structured output (`AGL_OUTPUT_FORMAT=toon`, or `--format toon` where a command offers it)
 - **Quiet**: Minimal output (`--quiet` flag)
 
 ### 6. Focused Local Scope
 
-br has grown into a full CLI surface for local issue tracking: routing, recovery,
+agl has grown into a full CLI surface for local issue tracking: routing, recovery,
 TOON/JSON schemas, MCP support, conformance checks, and sync safety tools are
 all part of the current scope. The focus is still local-first operation, explicit
 git/VCS handoff, and no background services installed behind your back.
@@ -253,12 +265,12 @@ git/VCS handoff, and no background services installed behind your back.
 Agent-facing output contracts have a focused verifier:
 
 ```bash
-BR_AGENT_CONTRACT_USE_RCH=1 ./scripts/verify-agent-contracts.sh
+AGL_AGENT_CONTRACT_USE_RCH=1 ./scripts/verify-agent-contracts.sh
 ```
 
 Run it before changing schema command metadata, CLI JSON/TOON output, MCP
 resources/tools/prompts, README/docs examples, or `agent_baseline/` artifacts.
-With `BR_AGENT_CONTRACT_USE_RCH=1`, the script delegates each Cargo target to
+With `AGL_AGENT_CONTRACT_USE_RCH=1`, the script delegates each Cargo target to
 `rch exec --`. The contract tests do not run git, project network calls, live
 Agent Mail, MCP clients, or fixture update modes.
 
@@ -266,9 +278,9 @@ Agent Mail, MCP clients, or fixture update modes.
 
 ## Comparison vs Alternatives
 
-### br vs Original beads (Go)
+### agl vs Original beads (Go)
 
-| Aspect | br (Rust) | beads (Go) |
+| Aspect | agl (Rust) | beads (Go) |
 |--------|-----------|------------|
 | Git operations | **No automatic commits/pushes/pulls**; reporting commands can inspect git history | Auto-commit, hooks |
 | Storage | SQLite + JSONL | Dolt/SQLite |
@@ -288,9 +300,9 @@ statically linked; the GNU executable needs the system's glibc loader. Sizes
 vary with the target, version, and enabled features. These figures were read
 from the published v0.6.0 archives, whose `.sha256` sidecars both verified.
 
-### br vs GitHub Issues
+### agl vs GitHub Issues
 
-| Aspect | br | GitHub Issues |
+| Aspect | agl | GitHub Issues |
 |--------|-----|---------------|
 | Works offline | **Yes** | No |
 | Lives in repo | **Yes** | Separate |
@@ -299,9 +311,9 @@ from the published v0.6.0 archives, whose `.sha256` sidecars both verified.
 | Machine API | `--json` flag | REST API |
 | Cost | Free | Free (limits) |
 
-### br vs Linear/Jira
+### agl vs Linear/Jira
 
-| Aspect | br | Linear/Jira |
+| Aspect | agl | Linear/Jira |
 |--------|-----|-------------|
 | Setup time | 1 command | Account + config |
 | Cost | Free | $8-15/user/mo |
@@ -316,7 +328,7 @@ from the published v0.6.0 archives, whose `.sha256` sidecars both verified.
 ### Quick Install (Recommended)
 
 ```bash
-curl -fsSL "https://raw.githubusercontent.com/Dicklesworthstone/beads_rust/main/install.sh?$(date +%s)" | bash
+curl -fsSL "https://raw.githubusercontent.com/PermutationResearch/agent-ledger/main/install.sh?$(date +%s)" | bash
 ```
 
 ### Homebrew (macOS and Linux)
@@ -339,8 +351,8 @@ scoop install dicklesworthstone/br
 
 ```bash
 # Requires Rust nightly
-git clone https://github.com/Dicklesworthstone/beads_rust.git
-cd beads_rust
+git clone https://github.com/PermutationResearch/agent-ledger.git
+cd agent_ledger
 cargo build --release
 ./target/release/br --help
 
@@ -354,32 +366,32 @@ Install the published release from crates.io with the pinned nightly toolchain:
 
 ```bash
 rustup toolchain install nightly-2026-08-31 --profile minimal
-cargo +nightly-2026-08-31 install beads_rust --locked
+cargo +nightly-2026-08-31 install agent_ledger --locked
 ```
 
 To install the development version from GitHub:
 
 ```bash
-cargo +nightly-2026-08-31 install --git https://github.com/Dicklesworthstone/beads_rust.git beads_rust --locked
+cargo +nightly-2026-08-31 install --git https://github.com/PermutationResearch/agent-ledger.git agent_ledger --locked
 ```
 
-The explicit `beads_rust` package selector avoids ambiguity with the
+The explicit `agent_ledger` package selector avoids ambiguity with the
 repository's fuzz package. `--locked` makes Cargo use the dependency versions
 validated against the repository's pinned nightly toolchain.
 
-> **Note:** `cargo install` places binaries in `~/.cargo/bin/`, while the install script uses `~/.local/bin/`. If you have both in PATH, ensure the desired location has higher priority to avoid running an outdated version. Run `which br` to verify which binary is active.
+> **Note:** `cargo install` places binaries in `~/.cargo/bin/`, while the install script uses `~/.local/bin/`. If you have both in PATH, ensure the desired location has higher priority to avoid running an outdated version. Run `which agl` to verify which binary is active.
 
 ### Claude Code Plugin (agent instructions)
 
-The official `br` skill ships as a Claude Code plugin, so agents get the
+The official `agl` skill ships as a Claude Code plugin, so agents get the
 workflow rules without you copying `SKILL.md` around:
 
 ```bash
-/plugin marketplace add Dicklesworthstone/beads_rust
-/plugin install beads@beads-rust
+/plugin marketplace add PermutationResearch/agent-ledger
+/plugin install beads@agent-ledger
 ```
 
-The plugin installs **agent instructions only** — it does not install the `br`
+The plugin installs **agent instructions only** — it does not install the `agl`
 binary, so pair it with one of the install methods above. The optional
 `bd-to-br-migration` skill stays opt-in and is not part of the plugin; install
 it with `install.sh --with-migration-skill` if you are still migrating from
@@ -393,26 +405,26 @@ it with `install.sh --with-migration-skill` if you are still migrating from
 cargo build --release --no-default-features
 
 # Or install without it
-cargo +nightly-2026-08-31 install --git https://github.com/Dicklesworthstone/beads_rust.git beads_rust --locked --no-default-features
+cargo +nightly-2026-08-31 install --git https://github.com/PermutationResearch/agent-ledger.git agent_ledger --locked --no-default-features
 ```
 
 ### Enable MCP Server Support
 
-`br serve` is optional and is not built by the default feature set. Build with
-the `mcp` feature when you want an AI agent to talk to `br` over the Model
+`agl serve` is optional and is not built by the default feature set. Build with
+the `mcp` feature when you want an AI agent to talk to `agl` over the Model
 Context Protocol instead of shelling out to CLI commands.
 
 ```bash
 cargo build --release --features mcp
 
 # Or install globally with MCP support
-cargo +nightly-2026-08-31 install --git https://github.com/Dicklesworthstone/beads_rust.git beads_rust --locked --features mcp
+cargo +nightly-2026-08-31 install --git https://github.com/PermutationResearch/agent-ledger.git agent_ledger --locked --features mcp
 ```
 
 Run it from an initialized beads workspace:
 
 ```bash
-RUST_LOG=error br serve --actor codex
+RUST_LOG=error agl serve --actor codex
 ```
 
 The server uses MCP over stdio. It is launched by an MCP client, does not listen
@@ -422,7 +434,7 @@ git. Use shell/JSON
 commands for simple scripts; use MCP when an agent benefits from discoverable
 tools, resources, prompts, and structured recovery hints. MCP clients can read
 `beads://coordination/status` for the same `br.coordination.v1` stale-claim
-evidence shape as `br coordination status --json`; use the CLI snapshot flags
+evidence shape as `agl coordination status --json`; use the CLI snapshot flags
 when Agent Mail reservation or liveness evidence is required.
 
 The MCP tool surface is `list_issues`, `show_issue`, `create_issue`,
@@ -446,14 +458,14 @@ The resource surface is `beads://project/info`, `beads://issue/{id}`,
 ### Verify Installation
 
 ```bash
-br --version
-# br 0.7.6
+agl --version
+# agl 0.7.6
 ```
 
 ### Verify Release Signatures
 
 Release archives from v0.4.1 onward ship a `.minisig` sidecar signed with
-the current `br` release key (minisign key ID `36B847D11BA5A0D0`):
+the current `agl` release key (minisign key ID `36B847D11BA5A0D0`):
 
 ```bash
 minisign -Vm br-<version>-<platform>.tar.gz \
@@ -480,19 +492,19 @@ script verifies automatically.
 
 ```bash
 cd my-project
-br init
+agl init
 # Initialized beads workspace in .beads/
 ```
 
-For automation, `br init --json` returns an initialization receipt with the
+For automation, `agl init --json` returns an initialization receipt with the
 resolved workspace and database paths, the stored prefix, and each file's
-outcome (`created`, `updated`, or `existing`). `br schema all --format json`
+outcome (`created`, `updated`, or `existing`). `agl schema all --format json`
 includes its `InitResult` schema.
 
 ### 2. Create Your First Issue
 
 ```bash
-br create "Fix login timeout bug" \
+agl create "Fix login timeout bug" \
   --type bug \
   --priority 1 \
   --description "Users report login times out after 30 seconds"
@@ -502,32 +514,32 @@ br create "Fix login timeout bug" \
 ### 3. Add Labels
 
 ```bash
-br label add br-a1b2c3 backend auth
+agl label add br-a1b2c3 backend auth
 ```
 
 ### 4. Check Ready Work
 
 ```bash
-br ready
+agl ready
 # Shows issues that are open, not blocked, not deferred
 ```
 
 ### 5. Claim and Work
 
 ```bash
-br update br-a1b2c3 --status in_progress --assignee "$(git config user.email)"
+agl update br-a1b2c3 --status in_progress --assignee "$(git config user.email)"
 ```
 
 ### 6. Close When Done
 
 ```bash
-br close br-a1b2c3 --reason "Increased timeout to 60s, added retry logic"
+agl close br-a1b2c3 --reason "Increased timeout to 60s, added retry logic"
 ```
 
 ### 7. Sync to Git
 
 ```bash
-br sync --flush-only        # Idempotent final JSONL export check
+agl sync --flush-only        # Idempotent final JSONL export check
 git add .beads/             # Stage changes
 git commit -m "Fix: login timeout (br-a1b2c3)"
 ```
@@ -540,51 +552,51 @@ git commit -m "Fix: login timeout (br-a1b2c3)"
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `init` | Initialize workspace | `br init` |
-| `create` | Create issue | `br create "Title" -p 1 --type bug` |
-| `q` | Quick capture (ID only) | `br q "Fix typo"` |
-| `show` | Show issue details | `br show br-abc123` |
-| `update` | Update issue | `br update br-abc123 --priority 0` |
-| `close` | Close issue | `br close br-abc123 --reason "Done"` |
-| `reopen` | Reopen closed issue | `br reopen br-abc123` |
-| `delete` | Delete issue (tombstone) | `br delete br-abc123` |
-| `defer` | Schedule issue for later | `br defer br-abc123 --until tomorrow` |
-| `undefer` | Make deferred issue ready again | `br undefer br-abc123` |
+| `init` | Initialize workspace | `agl init` |
+| `create` | Create issue | `agl create "Title" -p 1 --type bug` |
+| `q` | Quick capture (ID only) | `agl q "Fix typo"` |
+| `show` | Show issue details | `agl show br-abc123` |
+| `update` | Update issue | `agl update br-abc123 --priority 0` |
+| `close` | Close issue | `agl close br-abc123 --reason "Done"` |
+| `reopen` | Reopen closed issue | `agl reopen br-abc123` |
+| `delete` | Delete issue (tombstone) | `agl delete br-abc123` |
+| `defer` | Schedule issue for later | `agl defer br-abc123 --until tomorrow` |
+| `undefer` | Make deferred issue ready again | `agl undefer br-abc123` |
 
 ### Querying
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `list` | List issues | `br list --status open --priority 0-1` |
-| `list --tree` | Group children under their parents with tree connectors | `br list --tree` |
-| `list --fields` | Select which keys appear in each JSON/TOON row (columns only, never rows) | `br list --json --fields id,title,priority` |
-| `ready` | Actionable work | `br ready` |
-| `ready --brief` | Actionable work without long free-text fields (for agents selecting work) | `br ready --brief --json` |
-| `blocked` | Blocked issues | `br blocked --json \| jq '.issues[]'` |
-| `search` | Full-text search | `br search "authentication"` |
-| `stale` | Stale issues | `br stale --days 30` |
-| `coordination status` | Hidden in-progress claim diagnosis | `br coordination status --json` |
-| `count` | Count with grouping | `br count --by status` |
-| `query save` | Save the current filter set under a name | `br query save mine --status open --assignee alice` |
-| `query run` | Run a saved query (extra filters override the saved ones) | `br query run mine --priority 0-1` |
-| `query list` / `query delete` | List or delete saved queries | `br query delete mine` |
+| `list` | List issues | `agl list --status open --priority 0-1` |
+| `list --tree` | Group children under their parents with tree connectors | `agl list --tree` |
+| `list --fields` | Select which keys appear in each JSON/TOON row (columns only, never rows) | `agl list --json --fields id,title,priority` |
+| `ready` | Actionable work | `agl ready` |
+| `ready --brief` | Actionable work without long free-text fields (for agents selecting work) | `agl ready --brief --json` |
+| `blocked` | Blocked issues | `agl blocked --json \| jq '.issues[]'` |
+| `search` | Full-text search | `agl search "authentication"` |
+| `stale` | Stale issues | `agl stale --days 30` |
+| `coordination status` | Hidden in-progress claim diagnosis | `agl coordination status --json` |
+| `count` | Count with grouping | `agl count --by status` |
+| `query save` | Save the current filter set under a name | `agl query save mine --status open --assignee alice` |
+| `query run` | Run a saved query (extra filters override the saved ones) | `agl query run mine --priority 0-1` |
+| `query list` / `query delete` | List or delete saved queries | `agl query delete mine` |
 
 ### Dependencies
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `dep add` | Add dependency | `br dep add br-child br-parent` |
-| `dep import` | Bulk import dependency JSONL | `br dep import edges.jsonl --robot` |
-| `dep remove` | Remove one dependency type | `br dep remove br-child br-parent --type blocks` |
-| `dep list` | List dependencies | `br dep list br-abc123` |
-| `dep tree` | Dependency tree | `br dep tree br-abc123` |
-| `dep cycles` | Find cycles | `br dep cycles` |
+| `dep add` | Add dependency | `agl dep add br-child br-parent` |
+| `dep import` | Bulk import dependency JSONL | `agl dep import edges.jsonl --robot` |
+| `dep remove` | Remove one dependency type | `agl dep remove br-child br-parent --type blocks` |
+| `dep list` | List dependencies | `agl dep list br-abc123` |
+| `dep tree` | Dependency tree | `agl dep tree br-abc123` |
+| `dep cycles` | Find cycles | `agl dep cycles` |
 
 Different relationship types can connect the same two issues. Removing a
 dependency without `--type` succeeds only when that pair has a single type;
 otherwise specify the type to preserve the other relationships.
 
-Existing trackers need an explicit `br doctor migrate-schema plan` and reviewed
+Existing trackers need an explicit `agl doctor migrate-schema plan` and reviewed
 `apply` to reach schema 19. The migration supports canonical schemas 13–18 and
 one strictly checked legacy schema-15 layout, preserving parallel typed edges.
 See the [migration reference](docs/CLI_REFERENCE.md#doctor) for eligibility and undo.
@@ -593,74 +605,74 @@ See the [migration reference](docs/CLI_REFERENCE.md#doctor) for eligibility and 
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `label add` | Add labels | `br label add br-abc123 backend urgent` |
-| `label remove` | Remove label | `br label remove br-abc123 urgent` |
-| `label list` | List issue labels | `br label list br-abc123` |
-| `label list-all` | All labels in project | `br label list-all` |
-| `label rename` | Rename a label on every issue that carries it | `br label rename backend platform` |
+| `label add` | Add labels | `agl label add br-abc123 backend urgent` |
+| `label remove` | Remove label | `agl label remove br-abc123 urgent` |
+| `label list` | List issue labels | `agl label list br-abc123` |
+| `label list-all` | All labels in project | `agl label list-all` |
+| `label rename` | Rename a label on every issue that carries it | `agl label rename backend platform` |
 
 ### Comments
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `comments add` | Add comment | `br comments add br-abc123 "Found root cause"` |
-| `comments list` | List comments | `br comments list br-abc123` |
+| `comments add` | Add comment | `agl comments add br-abc123 "Found root cause"` |
+| `comments list` | List comments | `agl comments list br-abc123` |
 
 ### Planning & Reporting
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `epic` | Manage epic rollups | `br epic status --eligible-only` |
-| `graph` | Show what an issue unblocks (its dependents) | `br graph br-abc123` |
-| `graph --dependencies` | Show what is blocking an issue | `br graph br-abc123 --dependencies` |
-| `lint` | Check issues for missing template sections | `br lint --status all` |
-| `orphans` | List open issues referenced in commits | `br orphans` |
-| `changelog` | Generate changelog from closed issues | `br changelog --since-tag v0.1.44` |
-| `history list` | List bounded local JSONL history backups | `br history list` |
-| `history diff` | Diff a backup against the current JSONL | `br history diff issues.2026-09-01T12-00-00.jsonl` |
-| `history restore` | Restore a backup (`--force` when issues.jsonl exists) | `br history restore issues.2026-09-01T12-00-00.jsonl --force` |
-| `history prune` | Prune old backups | `br history prune --max-bytes 1073741824` |
-| `status` | Alias for project statistics | `br status` |
+| `epic` | Manage epic rollups | `agl epic status --eligible-only` |
+| `graph` | Show what an issue unblocks (its dependents) | `agl graph br-abc123` |
+| `graph --dependencies` | Show what is blocking an issue | `agl graph br-abc123 --dependencies` |
+| `lint` | Check issues for missing template sections | `agl lint --status all` |
+| `orphans` | List open issues referenced in commits | `agl orphans` |
+| `changelog` | Generate changelog from closed issues | `agl changelog --since-tag v0.1.44` |
+| `history list` | List bounded local JSONL history backups | `agl history list` |
+| `history diff` | Diff a backup against the current JSONL | `agl history diff issues.2026-09-01T12-00-00.jsonl` |
+| `history restore` | Restore a backup (`--force` when issues.jsonl exists) | `agl history restore issues.2026-09-01T12-00-00.jsonl --force` |
+| `history prune` | Prune old backups | `agl history prune --max-bytes 1073741824` |
+| `status` | Alias for project statistics | `agl status` |
 
 ### Agents & Tooling
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `agents` | Manage AGENTS.md workflow instructions | `br agents --add --force` |
-| `audit` | Record and label agent interactions | `br audit record --kind note` |
-| `capabilities` | Describe machine-readable contracts and safety guarantees | `br capabilities --format json` |
-| `gate report` | Record a workflow gate verdict for an issue | `br gate report br-abc123 --gate ci_green --provider ci --status pass` |
-| `gate list` | Show an issue's recorded gate results | `br gate list br-abc123 --robot` |
-| `capacity exempt` | Grant an audited exemption from a status capacity | `br capacity exempt br-abc123 --status blocked --provider lead --reason "hotfix"` |
-| `scheduler` | Rank ready work for agent swarms with explainable evidence | `br scheduler --limit 5 --robot` |
-| `serve` | Run the MCP server over stdio (binaries built with `--features mcp`) | `br serve --actor mcp` |
-| `completions` | Generate shell completions | `br completions zsh` |
-| `info` | Show workspace diagnostics | `br info` |
-| `robot-docs` | Print concise docs for automation agents | `br robot-docs guide` |
-| `schema` | Emit JSON Schemas for outputs | `br schema all --format json` |
-| `vcs-status` | Explicit bounded JSONL Git visibility | `br vcs-status --json` |
-| `where` | Show active `.beads` directory | `br where` |
+| `agents` | Manage AGENTS.md workflow instructions | `agl agents --add --force` |
+| `audit` | Record and label agent interactions | `agl audit record --kind note` |
+| `capabilities` | Describe machine-readable contracts and safety guarantees | `agl capabilities --format json` |
+| `gate report` | Record a workflow gate verdict for an issue | `agl gate report br-abc123 --gate ci_green --provider ci --status pass` |
+| `gate list` | Show an issue's recorded gate results | `agl gate list br-abc123 --robot` |
+| `capacity exempt` | Grant an audited exemption from a status capacity | `agl capacity exempt br-abc123 --status blocked --provider lead --reason "hotfix"` |
+| `scheduler` | Rank ready work for agent swarms with explainable evidence | `agl scheduler --limit 5 --robot` |
+| `serve` | Run the MCP server over stdio (binaries built with `--features mcp`) | `agl serve --actor mcp` |
+| `completions` | Generate shell completions | `agl completions zsh` |
+| `info` | Show workspace diagnostics | `agl info` |
+| `robot-docs` | Print concise docs for automation agents | `agl robot-docs guide` |
+| `schema` | Emit JSON Schemas for outputs | `agl schema all --format json` |
+| `vcs-status` | Explicit bounded JSONL Git visibility | `agl vcs-status --json` |
+| `where` | Show active `.beads` directory | `agl where` |
 
 ### Sync & System
 
 | Command | Description | Example |
 |---------|-------------|---------|
-| `sync` | Explicit DB ↔ JSONL modes | `br sync --flush-only` |
-| `sync --witness` | Read-only deterministic JSONL witness | `br sync --witness --robot` |
-| `sync --reconcile-additive` | Lossless exact-ID recovery plan/apply | `br sync --reconcile-additive --robot` |
-| `sync --migrate-source-repo-path` | Reconcile rows and normalize machine-specific source paths | `br sync --migrate-source-repo-path --robot` |
-| `doctor` | Run diagnostics | `br doctor` |
-| `doctor migrate-schema` | Plan/apply/undo an explicit receipt-bound schema upgrade | `br doctor migrate-schema plan --json` |
-| `doctor health` | Cheap one-line liveness summary; exit code is the verdict | `br doctor health` |
-| `doctor --selftest` | Run this binary through a full lifecycle in a throwaway workspace; prints a platform/filesystem receipt | `br doctor --selftest --json` |
-| `doctor --bundle` | Write a redacted incident-evidence archive (doctor/health/sync/where captures, listings, database-family hashes, table dumps); `--include-db` / `--include-jsonl` attach payloads | `br doctor --bundle incident.tar.gz --json` |
-| `doctor explain` | Expand one finding: registry entry, live observation, fixers, next commands | `br doctor explain fm-configs-unknown-keys` |
-| `doctor ls` / `doctor undo` | List repair runs; restore a run's backups | `br doctor undo latest --dry-run` |
-| `doctor capabilities` | Machine-readable doctor contract (detectors, fixers, exit codes) | `br doctor capabilities --format json` |
-| `stats` | Project statistics | `br stats` |
-| `config` | Manage config (`list`, `get`, `set`, `schema`, `delete`, `path`, `edit`) | `br config schema` |
-| `upgrade` | Self-update | `br upgrade` |
-| `version` | Show version | `br version` |
+| `sync` | Explicit DB ↔ JSONL modes | `agl sync --flush-only` |
+| `sync --witness` | Read-only deterministic JSONL witness | `agl sync --witness --robot` |
+| `sync --reconcile-additive` | Lossless exact-ID recovery plan/apply | `agl sync --reconcile-additive --robot` |
+| `sync --migrate-source-repo-path` | Reconcile rows and normalize machine-specific source paths | `agl sync --migrate-source-repo-path --robot` |
+| `doctor` | Run diagnostics | `agl doctor` |
+| `doctor migrate-schema` | Plan/apply/undo an explicit receipt-bound schema upgrade | `agl doctor migrate-schema plan --json` |
+| `doctor health` | Cheap one-line liveness summary; exit code is the verdict | `agl doctor health` |
+| `doctor --selftest` | Run this binary through a full lifecycle in a throwaway workspace; prints a platform/filesystem receipt | `agl doctor --selftest --json` |
+| `doctor --bundle` | Write a redacted incident-evidence archive (doctor/health/sync/where captures, listings, database-family hashes, table dumps); `--include-db` / `--include-jsonl` attach payloads | `agl doctor --bundle incident.tar.gz --json` |
+| `doctor explain` | Expand one finding: registry entry, live observation, fixers, next commands | `agl doctor explain fm-configs-unknown-keys` |
+| `doctor ls` / `doctor undo` | List repair runs; restore a run's backups | `agl doctor undo latest --dry-run` |
+| `doctor capabilities` | Machine-readable doctor contract (detectors, fixers, exit codes) | `agl doctor capabilities --format json` |
+| `stats` | Project statistics | `agl stats` |
+| `config` | Manage config (`list`, `get`, `set`, `schema`, `delete`, `path`, `edit`) | `agl config schema` |
+| `upgrade` | Self-update | `agl upgrade` |
+| `version` | Show version | `agl version` |
 
 ### Global Flags
 
@@ -677,13 +689,13 @@ See the [migration reference](docs/CLI_REFERENCE.md#doctor) for eligibility and 
 | `--allow-stale` | Bypass the stale-database freshness warning |
 | `--lock-timeout <ms>` | SQLite busy / write-lock wait in milliseconds |
 | `--no-db` | JSONL-only mode: never open the SQLite database |
-| `--no-daemon` | Accepted for classic `bd` compatibility; br never runs a daemon |
+| `--no-daemon` | Accepted for classic `bd` compatibility; agl never runs a daemon |
 
 ---
 
 ## Configuration
 
-br uses layered configuration:
+agl uses layered configuration:
 
 1. **CLI flags** (highest priority)
 2. **Environment variables**
@@ -694,13 +706,13 @@ br uses layered configuration:
 ### Example Config
 
 ```yaml
-# .beads/config.yaml — the keys br reads; `br config schema` prints the live list
-# with types and defaults, and `br config set` warns about keys br does not read.
+# .beads/config.yaml — the keys agl reads; `agl config schema` prints the live list
+# with types and defaults, and `agl config set` warns about keys agl does not read.
 
 # Prefix for newly created issue ids (existing ids keep theirs)
 issue_prefix: "proj"
 
-# Defaults for `br create` when --priority / --type are not given
+# Defaults for `agl create` when --priority / --type are not given
 default_priority: 2        # 0-4 or P0-P4
 default_type: "task"
 
@@ -716,7 +728,7 @@ sync:
 
 # Optional
 # actor: "alice"           # audit actor when --actor is not given
-# claim_exclusive: true    # refuse `br update --claim` on an issue another actor holds
+# claim_exclusive: true    # refuse `agl update --claim` on an issue another actor holds
 # lock_timeout: 5000       # write-lock wait in milliseconds
 ```
 
@@ -724,30 +736,30 @@ sync:
 
 ```bash
 # Show all config
-br config list
+agl config list
 
-# Every key br honors, with aliases, types, defaults, and descriptions
-br config schema
+# Every key agl honors, with aliases, types, defaults, and descriptions
+agl config schema
 
 # Get a specific value
-br config get issue_prefix
+agl config get issue_prefix
 
 # Set a value (key=value or key value); unknown keys are written but warned about
-br config set default_priority=1
+agl config set default_priority=1
 
 # Remove a key, print the config file path, or open it in $EDITOR
-br config delete default_priority
-br config path
-br config edit
+agl config delete default_priority
+agl config path
+agl config edit
 ```
 
 ### Workflow Policy (`.beads/policy.yaml`)
 
 Workflow behavior is configured separately in `.beads/policy.yaml`. One use is
-defining a **configurable ready status group**: which statuses `br ready` treats
+defining a **configurable ready status group**: which statuses `agl ready` treats
 as actionable work. By default only `open` is ready, but projects with a review
 workflow can widen it so review-returned work (e.g. `rework`) resurfaces through
-the same `br ready --json` entrypoint:
+the same `agl ready --json` entrypoint:
 
 ```yaml
 # .beads/policy.yaml
@@ -763,8 +775,8 @@ workflow:
 - The `defer_until` time-gate still applies to non-`deferred` members;
   `--include-deferred` additionally surfaces `deferred` work and drops the gate.
 - Under `workflow.strict: true`, the ready group must be a subset of
-  `workflow.statuses` or `br ready` rejects it with a clear error.
-- `br ready` (text/json/toon/robot) and `br scheduler` all honor the group.
+  `workflow.statuses` or `agl ready` rejects it with a clear error.
+- `agl ready` (text/json/toon/robot) and `agl scheduler` all honor the group.
 
 See `docs/CLI_REFERENCE.md` (the `ready` command) for full details.
 
@@ -810,7 +822,7 @@ status mutation for one repository in a single transaction. A capacity-neutral
 swap therefore succeeds regardless of request order, while any hard-limit or
 validation failure rolls back the complete repository-local batch. Each route
 in a multi-repository command is an independent SQLite transaction, so an
-earlier repository may already be committed if a later route fails; br does not
+earlier repository may already be committed if a later route fails; agl does not
 claim distributed atomicity across repositories.
 
 Workflows can also require satisfied acceptance criteria and a fresh comment
@@ -827,21 +839,21 @@ workflow:
       - transition_comment
 ```
 
-Pass the request-scoped comment with `br update --transition-comment`,
-`br close --transition-comment`, `br defer --transition-comment`, or
-`br undefer --transition-comment`; `br reopen --reason` is its transition
-comment, and `br epic close-eligible --transition-comment` applies one comment
+Pass the request-scoped comment with `agl update --transition-comment`,
+`agl close --transition-comment`, `agl defer --transition-comment`, or
+`agl undefer --transition-comment`; `agl reopen --reason` is its transition
+comment, and `agl epic close-eligible --transition-comment` applies one comment
 to every epic in its atomic batch. A historical comment never satisfies the
 rule. The prospective acceptance-criteria value must be non-empty and contain
 no unchecked markdown boxes. Any failure rolls back the status, other field
 updates, comments, and every sibling mutation in the repository-local batch.
 
 Named workflow gate verdicts are likewise bound to the issue's current status
-revision and an explicit target. Use `br gate report ... --to <STATUS>` when a
+revision and an explicit target. Use `agl gate report ... --to <STATUS>` when a
 gate can authorize multiple targets; the flag is optional only when the policy
 has one matching target. Leaving and later re-entering review invalidates prior
 passes without deleting their append-only audit history. Pre-v15 unscoped gate
-rows remain visible through `br gate list` but can never authorize a transition.
+rows remain visible through `agl gate list` but can never authorize a transition.
 
 Capacity counts every matching issue by default. `workflow.capacity.counting.
 hierarchy` measures occupancy across `parent-child` edges instead, so an
@@ -865,7 +877,7 @@ participate — `blocks` and `related` never affect counting — and the walk
 happens inside the same transaction as admission. Under `leaf_work`/`roots`,
 capacity evidence reports `counting_mode` plus `aggregate_parents_excluded`.
 
-`br show --json` also exposes a derived `rollup` for any issue with local
+`agl show --json` also exposes a derived `rollup` for any issue with local
 children (`{"status": "in_progress", "descendants": {...}}`), letting an epic
 stay `open` while reporting that its subtree has started.
 
@@ -886,7 +898,7 @@ workflow:
 ```
 
 ```bash
-br capacity exempt br-abc --status blocked \
+agl capacity exempt br-abc --status blocked \
   --provider operator \
   --reason "Awaiting an external regulatory decision" \
   --expires +30d
@@ -900,7 +912,7 @@ status ends the exemption, and expired exemptions count again. See
 
 Optional **multi-agent admission scopes** partition capacity beyond the
 repository total — per acting actor, per issue assignee, per self-reported
-harness (`--harness`/`BR_HARNESS`) or session (`BR_SESSION`), or per
+harness (`--harness`/`AGL_HARNESS`) or session (`AGL_SESSION`), or per
 subtree root over parent-child edges:
 
 ```yaml
@@ -923,7 +935,7 @@ is simply not subject to that scope. This is cooperative admission control,
 not process supervision — attribution stays self-reported. Scoped evidence
 carries the partition key as `scope_key` and a
 `workflow.capacity.scopes.<scope>...` policy path. Once any capacity is
-configured, `br stats` and `br coordination status` report per-capacity
+configured, `agl stats` and `agl coordination status` report per-capacity
 occupancy (counted/exempt/limits/remaining/state, including occupied scope
 partitions) in human, JSON, and TOON output. See `docs/CLI_REFERENCE.md`
 for full semantics and `docs/GH384_ACCEPTANCE_MATRIX.md` for the complete
@@ -936,21 +948,21 @@ GitHub #384 acceptance matrix.
 | `BEADS_DIR` | Use this `.beads` directory instead of discovering one from the working directory |
 | `BD_DB` / `BD_DATABASE` / `BEADS_DB` | Override database path (checked in that order) |
 | `BEADS_JSONL` | Override JSONL path (requires `--allow-external-jsonl`) |
-| `BR_OUTPUT_FORMAT` | Force `json` or `toon` output for every command |
-| `TOON_DEFAULT_FORMAT` | Fallback for `BR_OUTPUT_FORMAT` |
+| `AGL_OUTPUT_FORMAT` | Force `json` or `toon` output for every command |
+| `TOON_DEFAULT_FORMAT` | Fallback for `AGL_OUTPUT_FORMAT` |
 | `TOON_STATS` | Show TOON token-savings stats |
 | `NO_COLOR`, `TERM=dumb` | Plain output without ANSI codes |
 | `COLUMNS` | Width used for text wrapping when the terminal size is unavailable |
-| `BR_AGENT_NAME`, `BR_HARNESS`, `BR_MODEL` | Default agent attribution (`--agent-name`, `--harness`, `--model`) recorded on close |
-| `BR_SESSION` | Harness session identity recorded with audit attribution |
-| `BR_INHERITED_CONTEXT` | Override `inherited_context.enabled` from config |
-| `BR_HISTORY_MAX_BYTES`, `BR_HISTORY_MIN_INTERVAL_SECS` | Size budget and minimum spacing of JSONL history snapshots |
-| `BR_DISABLE_PARALLEL_JSONL_EXPORT` | Force the single-threaded JSONL export path |
-| `BR_DOCTOR_STALE_LOCK_THRESHOLD_SECS` | Age after which `br doctor` reports `.write.lock` as stale (default 300) |
-| `EDITOR` / `VISUAL` | Editor for `br config edit` |
-| `GITHUB_TOKEN` / `GH_TOKEN` | Authenticate the GitHub API calls made by `br upgrade` |
-| `XDG_CACHE_HOME` | Base directory for br's cache (default `~/.cache`) |
-| `BEADS_IDENTITY`, `BEADS_FLUSH_DEBOUNCE`, `BEADS_REMOTE_SYNC_INTERVAL`, `BEADS_AUTO_START_DAEMON` | Classic `bd` startup keys, read for compatibility and shown by `br config list` |
+| `AGL_AGENT_NAME`, `AGL_HARNESS`, `AGL_MODEL` | Default agent attribution (`--agent-name`, `--harness`, `--model`) recorded on close |
+| `AGL_SESSION` | Harness session identity recorded with audit attribution |
+| `AGL_INHERITED_CONTEXT` | Override `inherited_context.enabled` from config |
+| `AGL_HISTORY_MAX_BYTES`, `AGL_HISTORY_MIN_INTERVAL_SECS` | Size budget and minimum spacing of JSONL history snapshots |
+| `AGL_DISABLE_PARALLEL_JSONL_EXPORT` | Force the single-threaded JSONL export path |
+| `AGL_DOCTOR_STALE_LOCK_THRESHOLD_SECS` | Age after which `agl doctor` reports `.write.lock` as stale (default 300) |
+| `EDITOR` / `VISUAL` | Editor for `agl config edit` |
+| `GITHUB_TOKEN` / `GH_TOKEN` | Authenticate the GitHub API calls made by `agl upgrade` |
+| `XDG_CACHE_HOME` | Base directory for agl's cache (default `~/.cache`) |
+| `BEADS_IDENTITY`, `BEADS_FLUSH_DEBOUNCE`, `BEADS_REMOTE_SYNC_INTERVAL`, `BEADS_AUTO_START_DAEMON` | Classic `bd` startup keys, read for compatibility and shown by `agl config list` |
 | `RUST_LOG` | Logging level (debug, info, warn, error) |
 
 Recommended default for normal CLI use:
@@ -959,7 +971,7 @@ Recommended default for normal CLI use:
 export RUST_LOG=error
 ```
 
-This keeps successful commands readable by suppressing low-level dependency logging. Remove or override it when debugging `br` internals.
+This keeps successful commands readable by suppressing low-level dependency logging. Remove or override it when debugging `agl` internals.
 
 ---
 
@@ -967,7 +979,7 @@ This keeps successful commands readable by suppressing low-level dependency logg
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│                         CLI (br)                              │
+│                         CLI (agl)                              │
 │  Commands: create, list, ready, close, sync, etc.            │
 └──────────────────────────────────────────────────────────────┘
                               │
@@ -991,34 +1003,34 @@ This keeps successful commands readable by suppressing low-level dependency logg
 ### Data Flow
 
 ```
-User Action                    br Command              Storage
+User Action                    agl Command              Storage
 ───────────────────────────────────────────────────────────────
-Create issue        ──►      br create        ──►    SQLite INSERT
+Create issue        ──►      agl create        ──►    SQLite INSERT
                                               ──►    Mark dirty
 
-Update issue        ──►      br update        ──►    SQLite UPDATE
+Update issue        ──►      agl update        ──►    SQLite UPDATE
                                               ──►    Mark dirty
 
-Query issues        ──►      br list          ──►    SQLite SELECT
+Query issues        ──►      agl list          ──►    SQLite SELECT
 
-Export to git       ──►      br sync --flush-only
+Export to git       ──►      agl sync --flush-only
                                               ──►    Write JSONL + clear dirty flags
 
 Pull from git       ──►      git pull         ──►    JSONL updated
-                    ──►      br sync --import-only
+                    ──►      agl sync --import-only
                                               ──►    Merge to SQLite
 ```
 
-Bare `br sync` is intentionally refused; choose `--flush-only`, `--import-only`,
+Bare `agl sync` is intentionally refused; choose `--flush-only`, `--import-only`,
 `--merge`, `--reconcile`, `--reconcile-additive`,
 `--migrate-source-repo-path`, `--status`, or `--witness`
-so the data direction and authority are explicit. `br sync --status` never
-probes Git; run `br vcs-status --json` only when Git visibility is explicitly
+so the data direction and authority are explicit. `agl sync --status` never
+probes Git; run `agl vcs-status --json` only when Git visibility is explicitly
 wanted.
 
 ### Safety Model
 
-`br sync` uses explicit guards to preserve issue data and constrain writes:
+`agl sync` uses explicit guards to preserve issue data and constrain writes:
 
 | Guard | Implementation |
 |-----------|----------------|
@@ -1035,7 +1047,7 @@ the resulting state before repeating a mutation. See the
 [publication contract](docs/ARCHITECTURE.md#atomic-jsonl-export-writes) for these
 boundaries.
 
-The storage engine is FrankenSQLite (pure Rust, no C SQLite). How br contains
+The storage engine is FrankenSQLite (pure Rust, no C SQLite). How agl contains
 engine-level risk, which sidecar files belong to a database, and what must
 pass before the engine is bumped are documented in
 [docs/reliability/ENGINE_OPERATING_MODEL.md](docs/reliability/ENGINE_OPERATING_MODEL.md).
@@ -1051,11 +1063,11 @@ remains busy beyond the configured wait. Read-only handles can share a database;
 another process merely having it open does not establish the cause.
 
 ```bash
-# Check for other br processes
-pgrep -f "br "
+# Check for other agl processes
+pgrep -f "agl "
 
 # Inspect sync state; this diagnoses the workspace and does not release locks
-br sync --status --json
+agl sync --status --json
 ```
 
 Write-lock waits are bounded; `--lock-timeout <ms>` changes the wait budget.
@@ -1070,15 +1082,15 @@ the result before retrying it.
 
 ```bash
 # Check if issue exists
-br list --json | jq '.issues[] | select(.id == "br-abc123")'
+agl list --json | jq '.issues[] | select(.id == "br-abc123")'
 
 # Check for similar IDs
-br list | grep -i "abc"
+agl list | grep -i "abc"
 ```
 
 ### Error: "Prefix mismatch"
 
-**Cause:** This now only applies when you explicitly ask br to enforce or rewrite
+**Cause:** This now only applies when you explicitly ask agl to enforce or rewrite
 prefixes during import. Mixed prefixes in a project are supported by default.
 
 ```bash
@@ -1096,7 +1108,7 @@ sync output includes a `prefix_renames` old-id -> new-id mapping so you can
 fix up external references, and each old id is stashed in the issue's
 `external_ref` when empty. Note: without `--force` the import is skipped when
 the JSONL hash is unchanged since the last import, and a following
-`br sync --flush-only` needs `--force` to write the renamed ids back out.
+`agl sync --flush-only` needs `--force` to write the renamed ids back out.
 
 If you want to preserve imported IDs exactly as-is, omit `--rename-prefix`.
 
@@ -1106,21 +1118,21 @@ If you want to preserve imported IDs exactly as-is, omit `--rename-prefix`.
 
 ```bash
 # Check sync status
-br sync --status
+agl sync --status
 
 # Lossless recovery: preview, then additively pull the missing/newer rows
 # (never deletes, never writes JSONL, preserves all audit events)
-br sync --reconcile --dry-run
-br sync --reconcile
+agl sync --reconcile --dry-run
+agl sync --reconcile
 
 # Force import (may lose local changes)
-br sync --import-only --force
+agl sync --import-only --force
 
 # If JSONL is authoritative, rebuild SQLite to match it exactly
-br sync --import-only --rebuild
+agl sync --import-only --rebuild
 ```
 
-The reconcile path also repairs the "false equal" state where `br sync
+The reconcile path also repairs the "false equal" state where `agl sync
 --status` reports synchronized (the stored content hash matches the file)
 while the JSONL still holds rows the database never imported.
 
@@ -1135,10 +1147,10 @@ records. For an inherited historical file that cannot be repaired by hand,
 run the explicit salvage operation:
 
 ```bash
-br sync --import-only --skip-invalid-records --json
+agl sync --import-only --skip-invalid-records --json
 ```
 
-br first preserves the exact original bytes in a protected
+agl first preserves the exact original bytes in a protected
 `.beads/.br_history/*pre-salvage*.jsonl` backup that automatic history rotation
 does not remove. It then reports every rejected line, refuses if no valid
 records would remain, conditionally publishes the validated survivor
@@ -1146,14 +1158,14 @@ generation, and imports that exact snapshot. Salvage is additive and cannot be
 combined with `--force`, `--rebuild`, or `--rename-prefix`. If valid database
 rows were represented only by rejected JSONL records, the receipt reports how
 many were preserved, arms `needs_flush`, and directs you to run
-`br sync --flush-only` to restore JSONL coverage. Unresolved git conflict
+`agl sync --flush-only` to restore JSONL coverage. Unresolved git conflict
 markers are never skipped. Explicit history-prune commands can still remove a
 protected backup, so retain it until recovery is verified.
 
 ### Reconcile portable source repository paths
 
 `source_repo_path` is machine-local: the database keeps the absolute
-workspace path for local tooling (`br show --json`, `br list --json`), but
+workspace path for local tooling (`agl show --json`, `agl list --json`), but
 `issues.jsonl` never carries it, so the committed file does not leak local
 paths or churn between machines. Older JSONL rows that still carry a path
 import normally and lose the field when they are next written; such a legacy
@@ -1165,16 +1177,16 @@ To reconcile valid rows from both stores, set every row's local
 paths from the JSONL in one step, review and apply an exact hash-bound plan:
 
 ```bash
-plan="$(br sync --migrate-source-repo-path --robot)"
+plan="$(agl sync --migrate-source-repo-path --robot)"
 plan_sha256="$(printf '%s\n' "$plan" | jq -r .plan_sha256)"
-br sync --migrate-source-repo-path --apply \
+agl sync --migrate-source-repo-path --apply \
   --expect-plan-sha256 "$plan_sha256" --robot
 ```
 
 The portable `source_repo` name is preserved. Apply uses the durable sync
 publication receipt so an interruption after the database commit or JSONL
 publication is resumed safely. Sync still does not probe Git; use
-`br vcs-status --json` separately when staged/worktree state matters.
+`agl vcs-status --json` separately when staged/worktree state matters.
 
 ### Sync Issues After Git Merge
 
@@ -1183,23 +1195,23 @@ publication is resumed safely. Sync still does not probe Git; use
 git status .beads/
 
 # 2. If conflicts, resolve manually then:
-br sync --import-only
+agl sync --import-only
 
 # 3. If both SQLite and JSONL changed cleanly, run a three-way merge:
-br sync --merge
+agl sync --merge
 
 # 4. If database seems stale:
-br doctor
+agl doctor
 ```
 
-`br sync --merge` uses `.beads/beads.base.jsonl`, the workspace's last local
+`agl sync --merge` uses `.beads/beads.base.jsonl`, the workspace's last local
 export, as its anchor. Switching branches can bring back a JSONL that never
 contained that export. A missing JSONL row therefore preserves the local issue,
 even when tombstone retention is configured; an explicit JSONL tombstone still
 represents deletion. `--force-jsonl` also allows a missing row to delete an
 issue present in both the anchor and the database.
 
-If the same issue changed on both sides, br stops and asks for an explicit policy:
+If the same issue changed on both sides, agl stops and asks for an explicit policy:
 `--force-db` keeps the local SQLite version, `--force-jsonl` keeps the JSONL
 version, and `--force` keeps the newer timestamp (local wins a tie).
 
@@ -1210,61 +1222,61 @@ The default merge preserves both inputs and applies no issue changes until
 you resolve the ambiguity. For the known older-export case, `--force` keeps
 the newer local work while accepting unrelated newer JSONL updates. Use
 `--force-jsonl` only when the external version should win regardless of time.
-Timestamps cannot prove ancestry; br does not obtain one from Git.
+Timestamps cannot prove ancestry; agl does not obtain one from Git.
 
 Comments are append-only, so the merge keeps every comment either side added.
 Two clones can also mint the same id for different issues (child ids such as
 `<parent>.1` come from each database's own counter). The merge treats a
 different `created_at` as a different issue: the earlier one keeps the id, the
-other is renumbered (for example to `<parent>.2`) with its relations, and br
-prints an `ID collision` warning (`id_collisions` in `--json`). `br sync
+other is renumbered (for example to `<parent>.2`) with its relations, and agl
+prints an `ID collision` warning (`id_collisions` in `--json`). `agl sync
 --import-only` refuses a JSONL that would drop a local issue this way and
-points at `br sync --merge`.
+points at `agl sync --merge`.
 
 ### Error: "database is busy (recovery in progress)"
 
 **Cause:** the WAL index (`.beads/beads.db-shm`) has to be rebuilt before the
 engine will read the database. Stock SQLite programs that open the tracker
-(bv, the `sqlite3` shell, Python) and br 0.6.0 leave indexes like that; for
-those, read-only commands (`--no-auto-import --no-auto-flush`, which is what bv
+(aglv, the `sqlite3` shell, Python) and agl 0.6.0 leave indexes like that; for
+those, read-only commands (`--no-auto-import --no-auto-flush`, which is what aglv
 runs) read a private snapshot and any ordinary command rebuilds the index, so
 you should not see this error. You see it when the index is damaged in some
 other way (a torn header, a truncated or overwritten file), which every command
-refuses, or while another br process is recovering the database.
+refuses, or while another agl process is recovering the database.
 
 ```bash
 # Rebuild the index; the main database, WAL and issue data are not changed
-br doctor migrate-schema recover
+agl doctor migrate-schema recover
 
 # Diagnose
-br doctor
+agl doctor
 ```
 
 Each rebuild keeps its pre-recovery state under
 `.beads/.br_recovery/schema-migrations/<run>/recovery-before/`. When the WAL
 holds no frames (the usual state after a SQLite reader), only the old index is
 kept, because the main database file already holds every row and is not
-changed. Otherwise the complete database family is kept. br removes completed
+changed. Otherwise the complete database family is kept. agl removes completed
 recovery runs automatically once they are both outside the five newest for
 that database and older than seven days. Failed or interrupted recovery runs,
-and schema-migration runs (which `br doctor migrate-schema undo` needs), are
+and schema-migration runs (which `agl doctor migrate-schema undo` needs), are
 never removed automatically.
 
 ### Command Output is Garbled
 
 ```bash
 # Disable colors
-br list --no-color
+agl list --no-color
 
 # Or use JSON output
-br list --json | jq '.issues'
+agl list --json | jq '.issues'
 ```
 
 ---
 
 ## Limitations
 
-br intentionally does **not** support:
+agl intentionally does **not** support:
 
 | Feature | Reason |
 |---------|--------|
@@ -1273,7 +1285,7 @@ br intentionally does **not** support:
 | **Background daemon** | Simple CLI, no processes to manage |
 | **Dolt backend** | SQLite + JSONL only |
 | **Linear/Jira sync** | Focused scope |
-| **Web UI** | CLI-first (see beads_viewer for TUI) |
+| **Web UI** | CLI-first (see agent-ledger-viewer for TUI) |
 | **Automatic multi-repo sync** | Route-aware commands can target configured workspaces, but git/VCS sync remains explicit per repo |
 | **Real-time collaboration** | Git-based async collaboration |
 
@@ -1281,38 +1293,38 @@ br intentionally does **not** support:
 
 ## FAQ
 
-### Q: How do I integrate with beads_viewer (bv)?
+### Q: How do I integrate with agent-ledger-viewer (aglv)?
 
-br works seamlessly with [beads_viewer](https://github.com/Dicklesworthstone/beads_viewer):
+agl works seamlessly with [agent-ledger-viewer](https://github.com/PermutationResearch/agent-ledger-viewer):
 
 ```bash
-# Use bv for interactive TUI
-bv
+# Use aglv for interactive TUI
+aglv
 
-# Use br for CLI/scripting
-br ready --json | jq
+# Use agl for CLI/scripting
+agl ready --json | jq
 ```
 
-### Q: Can I use br with AI coding agents?
+### Q: Can I use agl with AI coding agents?
 
-Yes! br is designed for AI agent integration:
+Yes! agl is designed for AI agent integration:
 
 ```bash
 # Agents can use --json for structured output
-br list --json
-br ready --json
-br show br-abc123 --json
-br coordination status --json
-br capabilities --format json
-br capabilities --format json --command "comments add"
-br robot-docs guide
+agl list --json
+agl ready --json
+agl show br-abc123 --json
+agl coordination status --json
+agl capabilities --format json
+agl capabilities --format json --command "comments add"
+agl robot-docs guide
 
 # Create issues programmatically
-br create "Title" --json  # Returns created issue as JSON
+agl create "Title" --json  # Returns created issue as JSON
 ```
 
-When `br ready --json` is empty but `bv --robot-next` or a human operator
-suspects work is hidden behind old claims, use `br coordination status --json`
+When `agl ready --json` is empty but `aglv --robot-next` or a human operator
+suspects work is hidden behind old claims, use `agl coordination status --json`
 alongside Agent Mail reservations. The command is read-only: it does not call
 Agent Mail, does not run git, and never auto-reclaims a bead.
 
@@ -1320,8 +1332,8 @@ See [AGENTS.md](AGENTS.md) for the complete agent integration guide.
 
 ### Q: How do I migrate from the original beads?
 
-br imports classic beads JSONL. Conformance is checked against bd v0.46.0;
-br has additional fields, workflow tables, its own plain-text output, and
+agl imports classic beads JSONL. Conformance is checked against bd v0.46.0;
+agl has additional fields, workflow tables, its own plain-text output, and
 paginated JSON query results. Its length-prefixed content hashes deliberately
 differ from classic bd hashes. Use JSONL interchange rather than assuming
 the two tools can share an identical live database schema. See the
@@ -1331,8 +1343,8 @@ the two tools can share an identical live database schema. See the
 # Copy your existing issues.jsonl
 cp /path/to/beads/.beads/issues.jsonl .beads/
 
-# Import into br
-br sync --import-only
+# Import into agl
+agl sync --import-only
 ```
 
 ### Q: Why Rust instead of Go?
@@ -1346,16 +1358,16 @@ br sync --import-only
 
 ```bash
 # Issue A depends on Issue B (A is blocked until B is closed)
-br dep add br-A br-B
+agl dep add br-A br-B
 
-# Now br-A won't appear in `br ready` until br-B is closed
-br ready  # Only shows br-B
+# Now br-A won't appear in `agl ready` until br-B is closed
+agl ready  # Only shows br-B
 
 # Close the blocker
-br close br-B
+agl close br-B
 
 # Now br-A is ready
-br ready  # Shows br-A
+agl ready  # Shows br-A
 ```
 
 ### Q: How do I handle merge conflicts in JSONL?
@@ -1371,19 +1383,19 @@ vim .beads/issues.jsonl
 
 # Mark resolved and import
 git add .beads/issues.jsonl
-br sync --import-only
+agl sync --import-only
 ```
 
 If git merged `.beads/issues.jsonl` without textual conflict markers but both
-SQLite and JSONL have independent br changes, use the sync merge path instead:
+SQLite and JSONL have independent agl changes, use the sync merge path instead:
 
 ```bash
-br sync --merge
+agl sync --merge
 
-# If br reports semantic conflicts, choose one resolution policy:
-br sync --merge --force-db     # keep local SQLite changes
-br sync --merge --force-jsonl  # keep JSONL changes
-br sync --merge --force        # keep the newer timestamp
+# If agl reports semantic conflicts, choose one resolution policy:
+agl sync --merge --force-db     # keep local SQLite changes
+agl sync --merge --force-jsonl  # keep JSONL changes
+agl sync --merge --force        # keep the newer timestamp
 ```
 
 ### Q: Can I customize the issue ID prefix?
@@ -1391,7 +1403,7 @@ br sync --merge --force        # keep the newer timestamp
 Yes:
 
 ```bash
-br config set issue_prefix=myproj
+agl config set issue_prefix=myproj
 # New issues: myproj-abc123
 ```
 
@@ -1445,7 +1457,7 @@ other workspaces without importing those issues into the local database.
 
 ## AI Agent Integration
 
-br is designed for AI coding agents. See [AGENTS.md](AGENTS.md) for:
+agl is designed for AI coding agents. See [AGENTS.md](AGENTS.md) for:
 
 - JSON output schemas
 - Workflow patterns
@@ -1462,8 +1474,8 @@ audits, and required proof commands.
 You can also emit machine-readable JSON Schema documents directly:
 
 ```bash
-br schema all --format json | jq '.schemas.Issue'
-br schema issue-details --format toon
+agl schema all --format json | jq '.schemas.Issue'
+agl schema issue-details --format toon
 ```
 
 ---
@@ -1477,18 +1489,18 @@ Quick example:
 
 ```bash
 # Agent workflow
-br ready --json | jq '.[0]'           # Get top priority
-br update br-abc --status in_progress # Claim work
+agl ready --json | jq '.[0]'           # Get top priority
+agl update br-abc --status in_progress # Claim work
 # ... do work ...
-br close br-abc --reason "Completed"  # Done; JSONL auto-flushes by default
-br sync --flush-only                  # Final export check before staging .beads/
+agl close br-abc --reason "Completed"  # Done; JSONL auto-flushes by default
+agl sync --flush-only                  # Final export check before staging .beads/
 ```
 
 ---
 
 ## Community Projects
 
-- [**Beads Task-Issue Tracker**](https://github.com/w3dev33/beads-task-issue-tracker) — A desktop GUI for `br`, built with Tauri + Nuxt. Reads the same SQLite + JSONL files that `br` produces, providing a graphical interface for browsing and managing issues.
+- [**Beads Task-Issue Tracker**](https://github.com/w3dev33/beads-task-issue-tracker) — A desktop GUI for `agl`, built with Tauri + Nuxt. Reads the same SQLite + JSONL files that `agl` produces, providing a graphical interface for browsing and managing issues.
 
 ---
 

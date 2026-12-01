@@ -6,14 +6,14 @@ use insta::assert_snapshot;
 fn snapshot_error_not_initialized() {
     let workspace = BrWorkspace::new();
     let output = run_br(&workspace, ["list"], "list_without_init");
-    // `br` resolves its workspace by walking up from the current directory, so
+    // `agl` resolves its workspace by walking up from the current directory, so
     // this only tests the uninitialized path when no ancestor of the temp root
     // is itself a beads workspace. Report the resolved workspace on failure —
     // a bare "expected failure" gives no way to tell a real regression from a
     // temp root that happens to sit inside one.
     assert!(
         !output.status.success(),
-        "expected `br list` to fail in an uninitialized workspace at {}, but it exited {:?}.\n\
+        "expected `agl list` to fail in an uninitialized workspace at {}, but it exited {:?}.\n\
          stdout:\n{}\nstderr:\n{}",
         workspace.root.display(),
         output.status.code(),
@@ -101,7 +101,7 @@ fn snapshot_error_update_closed_issue() {
         ["update", &id, "--status", "in_progress"],
         "update_closed",
     );
-    // Note: br allows updating closed issues (reopens them)
+    // Note: agl allows updating closed issues (reopens them)
     // Just verify the command behavior
     assert_snapshot!(
         "update_closed_issue",

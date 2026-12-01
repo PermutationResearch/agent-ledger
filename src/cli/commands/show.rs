@@ -340,7 +340,7 @@ fn execute_inner(
             // bead before its own details, when the project has opted
             // in. Prefer the caller's preloaded storage; fall back to
             // opening a transient read connection so the feature works
-            // from both `br show` and `br show --workspace …` paths.
+            // from both `agl show` and `agl show --workspace …` paths.
             // Failure to open is non-fatal — the alternative would be
             // failing the entire show over an optional feature.
             let inheritance_enabled = crate::inheritance::is_enabled(beads_dir);
@@ -610,7 +610,7 @@ fn fail_if_jsonl_contains_missing_database_id(
             Ok(resolution) => {
                 return Err(BeadsError::SyncConflict {
                     message: format!(
-                        "Database/JSONL divergence: issue {} exists in JSONL but is not addressable in SQLite; refusing a false missing-issue result. Run `br doctor --repair` against a preserved workspace copy before trusting database-backed reads",
+                        "Database/JSONL divergence: issue {} exists in JSONL but is not addressable in SQLite; refusing a false missing-issue result. Run `agl doctor --repair` against a preserved workspace copy before trusting database-backed reads",
                         resolution.id
                     ),
                 });
@@ -618,7 +618,7 @@ fn fail_if_jsonl_contains_missing_database_id(
             Err(BeadsError::AmbiguousId { matches, .. }) if !matches.is_empty() => {
                 return Err(BeadsError::SyncConflict {
                     message: format!(
-                        "Database/JSONL divergence: {candidate:?} matches {} issue IDs in JSONL but none are addressable in SQLite; refusing a false missing-issue result. Run `br doctor --repair` against a preserved workspace copy before trusting database-backed reads",
+                        "Database/JSONL divergence: {candidate:?} matches {} issue IDs in JSONL but none are addressable in SQLite; refusing a false missing-issue result. Run `agl doctor --repair` against a preserved workspace copy before trusting database-backed reads",
                         matches.len()
                     ),
                 });
@@ -1190,7 +1190,7 @@ fn print_issue_details(details: &IssueDetails, use_color: bool, wrap: bool) {
 }
 
 /// Width used to soft-wrap free-text bodies in the non-Rich (piped / no-TTY)
-/// `br show --format text` output. Honors `$COLUMNS` when set to a sane value,
+/// `agl show --format text` output. Honors `$COLUMNS` when set to a sane value,
 /// otherwise falls back to a readable 100 columns (#370). The Rich panel path
 /// uses the live terminal width instead.
 fn compact_wrap_width() -> usize {
@@ -1245,12 +1245,12 @@ fn wrap_body(text: &str, width: usize) -> String {
 }
 
 /// Countdown suffix appended to the `Deferred until:` line in
-/// `br show --format text` (#489).
+/// `agl show --format text` (#489).
 ///
-/// `defer_until` is a time gate, not only a status: `br ready` hides ANY issue
+/// `defer_until` is a time gate, not only a status: `agl ready` hides ANY issue
 /// whose `defer_until` is in the future, including plain `open` ones. That makes
 /// it the field a scheduled ("not before this date") bead is built from, so
-/// `br show` states how long the gate still has to run instead of printing a
+/// `agl show` states how long the gate still has to run instead of printing a
 /// bare date the reader has to diff against today.
 ///
 /// The countdown describes only this time gate. Even an `open` issue can have
@@ -2075,7 +2075,7 @@ mod tests {
     }
 
     /// #489: `defer_until` is the time gate a "not before this date" bead is
-    /// built from, so `br show` annotates how long that gate still has to run.
+    /// built from, so `agl show` annotates how long that gate still has to run.
     #[test]
     fn defer_until_countdown_describes_only_the_time_gate() {
         let now = Utc.with_ymd_and_hms(2026, 9, 4, 12, 0, 0).unwrap();

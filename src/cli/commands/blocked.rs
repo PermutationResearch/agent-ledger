@@ -1,4 +1,4 @@
-//! `br blocked` command implementation.
+//! `agl blocked` command implementation.
 //!
 //! Lists blocked issues from the `blocked_issues_cache`.
 
@@ -672,13 +672,13 @@ mod tests {
 
     #[test]
     fn test_blocked_clap_default_and_unlimited_limit() {
-        let cli = Cli::try_parse_from(["br", "blocked"]).expect("parse blocked defaults");
+        let cli = Cli::try_parse_from(["agl", "blocked"]).expect("parse blocked defaults");
         let Commands::Blocked(args) = cli.command else {
             panic!("expected blocked command");
         };
         assert_eq!(args.limit, 50, "clap default must remain a 50-row page");
 
-        let cli = Cli::try_parse_from(["br", "blocked", "--limit", "0"])
+        let cli = Cli::try_parse_from(["agl", "blocked", "--limit", "0"])
             .expect("parse unlimited blocked output");
         let Commands::Blocked(args) = cli.command else {
             panic!("expected blocked command");

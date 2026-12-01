@@ -9,13 +9,13 @@ pkgver=0.1.7.r0.g0000000
 pkgrel=1
 pkgdesc="Agent-first issue tracker (SQLite + JSONL) - git version"
 arch=('x86_64' 'aarch64')
-url="https://github.com/Dicklesworthstone/beads_rust"
+url="https://github.com/PermutationResearch/agent-ledger"
 license=('LicenseRef-MIT-OpenAI-Anthropic-Rider')
 provides=('br')
 conflicts=('br' 'br-bin')
 makedepends=('rust' 'cargo' 'git')
 
-source=("${pkgname}::git+https://github.com/Dicklesworthstone/beads_rust.git")
+source=("${pkgname}::git+https://github.com/PermutationResearch/agent-ledger.git")
 sha256sums=('SKIP')
 
 pkgver() {

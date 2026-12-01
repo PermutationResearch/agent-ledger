@@ -1,6 +1,6 @@
 //! E2E tests for the version command.
 //!
-//! Tests the `br version` command and its flags: --check, --short, --json.
+//! Tests the `agl version` command and its flags: --check, --short, --json.
 //! Part of beads_rust-1hof.
 
 mod common;
@@ -128,7 +128,7 @@ fn e2e_version_check_json() {
 
 /// GitHub #514: `build.rs` stamps `VERGEN_GIT_SHA` from `git rev-parse HEAD`
 /// but did not tell Cargo to watch the git files, so after a commit or pull an
-/// incremental rebuild reused the old stamp and `br version` reported a stale
+/// incremental rebuild reused the old stamp and `agl version` reported a stale
 /// commit. When the tests run from a git checkout, the binary built for them
 /// must report the checkout's current `HEAD`.
 #[test]
@@ -167,7 +167,7 @@ fn e2e_version_commit_matches_checkout_head() {
     assert_eq!(
         json.get("commit").and_then(Value::as_str),
         Some(head.as_str()),
-        "br version must report the HEAD it was built from; a stale value means \
+        "agl version must report the HEAD it was built from; a stale value means \
          build.rs did not rerun after HEAD moved"
     );
 }

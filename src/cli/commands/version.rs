@@ -114,7 +114,7 @@ pub fn execute(args: &VersionArgs, ctx: &OutputContext) -> Result<()> {
     }
 
     // Plain text output
-    let mut line = format!("br version {version} ({build})");
+    let mut line = format!("agl version {version} ({build})");
     match (branch, commit) {
         (Some(branch), Some(commit)) => {
             let short = &commit[..commit.len().min(7)];
@@ -203,7 +203,7 @@ fn render_version_rich(
 
     // Wrap in panel
     let panel = Panel::from_rich_text(&content, width)
-        .title(Text::styled("br version", theme.panel_title.clone()))
+        .title(Text::styled("agl version", theme.panel_title.clone()))
         .box_style(theme.box_style);
 
     console.print_renderable(&panel);
@@ -264,7 +264,7 @@ fn execute_update_check(current_version: &str, ctx: &OutputContext) {
     } else if ctx.is_quiet() {
     } else if update_available {
         println!("Update available: {current_version} → {latest}");
-        println!("Run `br upgrade` to update.");
+        println!("Run `agl upgrade` to update.");
     } else {
         println!("br {current_version} is up to date (latest: {latest})");
     }

@@ -365,7 +365,7 @@ fn merge_layers(layers: &[LayerWithSource]) -> ConfigLayer {
     merged
 }
 
-/// `br config schema`: the keys br reads, from the registry in `crate::config`.
+/// `agl config schema`: the keys agl reads, from the registry in `crate::config`.
 fn show_config_schema(format: OutputFormatBasic, json_mode: bool, ctx: &OutputContext) {
     let keys = crate::config::KNOWN_CONFIG_KEYS;
     // `--format json/toon` is a per-command choice, so build the machine
@@ -576,8 +576,8 @@ fn edit_config() -> Result<()> {
 
     // Create the default file if needed, and reject symlinked or non-file paths
     // before passing the config path to an editor.
-    let default_content = r"# br configuration
-# See `br config list` for available options
+    let default_content = r"# agl configuration
+# See `agl config list` for available options
 
 # Issue ID prefix
 # issue_prefix: br
@@ -598,7 +598,7 @@ fn edit_config() -> Result<()> {
 
     // Open an allowlisted editor. EDITOR/VISUAL may carry flags, but the
     // executable itself is constrained so a poisoned environment cannot turn
-    // `br config edit` into a generic process launcher.
+    // `agl config edit` into a generic process launcher.
     let mut command = AllowedEditor::from_program(&program)?.command();
     let status = command.args(&editor_args).arg(&config_path).status()?;
 
@@ -758,7 +758,7 @@ const ALLOWED_EDITORS: &[&str] = &[
     "zed",
 ];
 
-/// Resolve the effective DB path `br` would use at runtime for the current
+/// Resolve the effective DB path `agl` would use at runtime for the current
 /// workspace, independent of any explicit `db` config override.
 ///
 /// Uses the same path-resolution logic (`config::resolve_paths`, honoring the
@@ -802,7 +802,7 @@ fn get_config_value(
             "key": key,
             "value": value,
         });
-        // For the `db` key, surface the RESOLVED canonical DB path that `br`
+        // For the `db` key, surface the RESOLVED canonical DB path that `agl`
         // actually uses at runtime (the discovered `.beads/beads.db`), even
         // when there is no explicit override (`value` is null). Robot callers
         // querying `config get db --json` need the effective path, not just
@@ -849,7 +849,7 @@ fn get_config_value(
 }
 
 /// Set a config value in project config (if available) or user config.
-/// The warning `br config set` prints for a key br does not read, naming
+/// The warning `agl config set` prints for a key agl does not read, naming
 /// the nearest known keys (or the schema command when nothing is close).
 fn unknown_config_key_warning(key: &str) -> Option<String> {
     if crate::config::is_known_config_key(key) {
@@ -857,12 +857,12 @@ fn unknown_config_key_warning(key: &str) -> Option<String> {
     }
     let nearest = crate::config::nearest_config_keys(key, 3);
     let hint = if nearest.is_empty() {
-        "run `br config schema` to list the keys br reads".to_string()
+        "run `agl config schema` to list the keys agl reads".to_string()
     } else {
         format!("nearest known keys: {}", nearest.join(", "))
     };
     Some(format!(
-        "unknown config key '{key}': br does not read it; {hint}"
+        "unknown config key '{key}': agl does not read it; {hint}"
     ))
 }
 
@@ -891,9 +891,9 @@ fn set_config_value(
     if canonical_config_key(key) == "issue_prefix" {
         normalize_configured_prefix(value)?;
     }
-    // `br config set` writes any key, so a typo (or a key from stale docs such
+    // `agl config set` writes any key, so a typo (or a key from stale docs such
     // as `id.prefix`) used to succeed silently and change nothing. Warn on
-    // stderr and name the nearest keys br actually reads; the write still
+    // stderr and name the nearest keys agl actually reads; the write still
     // happens so ad-hoc tooling can stash its own keys.
     let unknown_key_warning = unknown_config_key_warning(key);
     if let Some(warning) = &unknown_key_warning {

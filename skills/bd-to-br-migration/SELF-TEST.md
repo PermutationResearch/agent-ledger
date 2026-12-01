@@ -6,10 +6,10 @@ These should activate this skill:
 
 | Phrase | Expected |
 |--------|----------|
-| "migrate from bd to br" | Activates |
-| "convert bd commands to br" | Activates |
-| "update AGENTS.md from beads to beads_rust" | Activates |
-| "bd sync to br sync" | Activates |
+| "migrate from bd to agl" | Activates |
+| "convert bd commands to agl" | Activates |
+| "update AGENTS.md from beads to agent_ledger" | Activates |
+| "bd sync to agl sync" | Activates |
 | "beads migration" | Activates |
 | "fix bd references" | Activates |
 
@@ -45,13 +45,13 @@ Expected: Lists files with bd refs, provides migration strategy recommendation.
 ```bash
 # Create test file
 cat > /tmp/test-migration.md << 'EOF'
-## Issue Tracking with br (beads_rust)
+## Issue Tracking with agl (agent_ledger)
 
-**Note:** `br` is non-invasive and never executes git commands.
+**Note:** `agl` is non-invasive and never executes git commands.
 
 ```bash
-br ready
-br sync --flush-only
+agl ready
+agl sync --flush-only
 git add .beads/
 git commit -m "sync"
 ```
@@ -93,7 +93,7 @@ echo "Exit code: $?"  # Should be 2
 
 ### Test 5: Bulk Migration
 
-1. Ask: "How do I migrate 50 AGENTS.md files from bd to br?"
+1. Ask: "How do I migrate 50 AGENTS.md files from bd to agl?"
 2. Expected:
    - Skill activates
    - References decision tree
@@ -105,7 +105,7 @@ echo "Exit code: $?"  # Should be 2
 ### THE EXACT PROMPT exists and includes:
 - [ ] Ordered transforms (1-7)
 - [ ] Remove list (daemon, hooks, RPC)
-- [ ] Keep list (SQLite, bv, priorities)
+- [ ] Keep list (SQLite, aglv, priorities)
 - [ ] Verification commands
 
 ### Decision Tree exists for:

@@ -1,7 +1,7 @@
 //! Explicit, bounded VCS diagnostics.
 //!
-//! This module is intentionally isolated from every sync path. `br sync` is
-//! VCS-agnostic by contract; only a direct `br vcs-status` invocation reaches
+//! This module is intentionally isolated from every sync path. `agl sync` is
+//! VCS-agnostic by contract; only a direct `agl vcs-status` invocation reaches
 //! the process capability below. The selected Git executable is trusted.
 //! Search/attribute probes neutralize hooks, filters, prompts, fsmonitor,
 //! untracked-cache writes, and inherited Git redirections; fixed-key config
@@ -34,8 +34,8 @@ const RUNTIME_STATUS_SCHEMA: &str = "br.vcs-runtime-status.v1";
 const MAX_CAPTURE_BYTES_PER_STREAM: usize = 32 * 1024;
 const MIN_TIMEOUT_MS: u64 = 25;
 const MAX_TIMEOUT_MS: u64 = 30_000;
-const EXPLICIT_COMMAND: &str = "br vcs-status --json";
-const EXPLICIT_RUNTIME_COMMAND: &str = "br vcs-status --runtime-files --json";
+const EXPLICIT_COMMAND: &str = "agl vcs-status --json";
+const EXPLICIT_RUNTIME_COMMAND: &str = "agl vcs-status --runtime-files --json";
 
 /// Explicit Git visibility for the configured JSONL export.
 ///
@@ -606,7 +606,7 @@ fn classify_runtime_file(path: &str, database: Option<&str>) -> Option<RuntimeFi
     }
     // Deliberately case-sensitive, so the lint's premise does not hold here:
     // `.lock` is not a user-chosen extension but the exact suffix of the
-    // sidecars br creates (`.write.lock`, `.sync.lock`, and the lowercase-hex
+    // sidecars agl creates (`.write.lock`, `.sync.lock`, and the lowercase-hex
     // `.br-db-write-*`, `.br-jsonl-write-*` and `.br-db-openers-*` families).
     // `X.LOCK` is never one of them. Every other runtime family in this
     // classifier is matched case-sensitively too, as is the canonical
@@ -1805,7 +1805,7 @@ fn hardened_git_command(
 }
 
 /// Git's read-location overrides for configuration scope, preserved for
-/// effective-config probes so `br` observes the same configuration files the
+/// effective-config probes so `agl` observes the same configuration files the
 /// caller's own `git` invocations would read.
 const EFFECTIVE_CONFIG_SCOPE_ENV_KEYS: [&str; 3] = [
     "GIT_CONFIG_SYSTEM",
@@ -2342,7 +2342,7 @@ mod tests {
     #[test]
     fn runtime_inventory_lock_suffix_matches_only_the_exact_case_br_creates() {
         // Decision (beads_rust-b8rtf): a top-level `*.lock` index entry is
-        // writer coordination only with the exact lowercase suffix br writes.
+        // writer coordination only with the exact lowercase suffix agl writes.
         // The names come from the real lock producers rather than a copied
         // list, so a renamed sidecar cannot silently drop out of coverage.
         let temp = TempDir::new().unwrap();
@@ -2398,7 +2398,7 @@ mod tests {
             );
             let stem = name
                 .strip_suffix(".lock")
-                .unwrap_or_else(|| panic!("br lock sidecars use a lowercase suffix: {name}"));
+                .unwrap_or_else(|| panic!("agl lock sidecars use a lowercase suffix: {name}"));
             for variant in [
                 name.to_ascii_uppercase(),
                 format!("{stem}.LOCK"),
@@ -2699,7 +2699,7 @@ mod tests {
         use clap::Parser;
 
         let cli =
-            crate::cli::Cli::try_parse_from(["br", "vcs-status", "--runtime-files", "--json"])
+            crate::cli::Cli::try_parse_from(["agl", "vcs-status", "--runtime-files", "--json"])
                 .expect("explicit runtime diagnostic");
         assert!(matches!(
             cli.command,
@@ -2708,14 +2708,14 @@ mod tests {
         assert!(!crate::cli::VcsStatusArgs::default().runtime_files);
         for arguments in [
             vec![
-                "br",
+                "agl",
                 "vcs-status",
                 "--runtime-files",
                 "--jsonl",
                 "issues.jsonl",
             ],
             vec![
-                "br",
+                "agl",
                 "vcs-status",
                 "--runtime-files",
                 "--allow-external-jsonl",

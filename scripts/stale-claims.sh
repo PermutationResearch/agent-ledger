@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # stale-claims.sh — surface hidden in-progress work.
 #
-# `br ready` excludes in_progress beads, so an abandoned claim hides work
-# indefinitely. This gate asks `br coordination status` (contract
+# `agl ready` excludes in_progress beads, so an abandoned claim hides work
+# indefinitely. This gate asks `agl coordination status` (contract
 # br.coordination.v1, read-only, never runs git, never auto-reclaims) for
 # every in-progress claim, prints one line per claim, and exits non-zero when
 # any claim is not `fresh`: `stale_candidate`, `abandoned_likely`,
@@ -11,7 +11,7 @@
 #
 # Usage:
 #   scripts/stale-claims.sh [--owner-kind swarm-agent|human|unknown] \
-#       [--reservations <snapshot.json>] [--agents <snapshot.json>] [extra br coordination status flags]
+#       [--reservations <snapshot.json>] [--agents <snapshot.json>] [extra agl coordination status flags]
 #
 # Pass Agent Mail reservation/agent snapshots when available so idle claims are
 # classified as stale or abandoned instead of `no_mail_snapshot`.
@@ -19,10 +19,10 @@
 # Exit codes:
 #   0  every claim is fresh (or there are no claims)
 #   1  at least one stale or abandoned claim
-#   2  br is missing, no workspace, or the JSON could not be parsed
+#   2  agl is missing, no workspace, or the JSON could not be parsed
 #
 # Environment:
-#   BR      path to the br binary (default: br on PATH)
+#   BR      path to the agl binary (default: agl on PATH)
 #   RUST_LOG defaults to error so dependency logs do not pollute the table
 set -uo pipefail
 
@@ -30,7 +30,7 @@ BR=${BR:-br}
 export RUST_LOG=${RUST_LOG:-error}
 
 if ! command -v "$BR" >/dev/null 2>&1; then
-  echo "stale-claims: br binary not found (BR=$BR)" >&2
+  echo "stale-claims: agl binary not found (BR=$BR)" >&2
   exit 2
 fi
 if ! command -v jq >/dev/null 2>&1; then
@@ -39,7 +39,7 @@ if ! command -v jq >/dev/null 2>&1; then
 fi
 
 json=$("$BR" coordination status --json "$@" 2>/dev/null) || {
-  echo "stale-claims: br coordination status failed (not in a beads workspace?)" >&2
+  echo "stale-claims: agl coordination status failed (not in a beads workspace?)" >&2
   exit 2
 }
 

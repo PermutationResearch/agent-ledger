@@ -226,7 +226,7 @@ fn e2e_bd_db_env_override_allows_access_outside_workspace() {
     );
 }
 
-/// GH#488: `BEADS_DB` is documented in the `br` skill reference as the database
+/// GH#488: `BEADS_DB` is documented in the `agl` skill reference as the database
 /// override, but only the legacy `BD_DB` / `BD_DATABASE` names were consulted,
 /// so the documented variable was inert in both directions.
 #[test]
@@ -341,7 +341,7 @@ fn e2e_beads_jsonl_external_path() {
     assert!(create.status.success(), "create failed: {}", create.stderr);
 
     // Create an external JSONL location within the temp directory
-    // Note: external paths must still be validated by br
+    // Note: external paths must still be validated by agl
     let external_dir = workspace.temp_dir.path().join("external");
     fs::create_dir_all(&external_dir).expect("create external dir");
     let external_jsonl = external_dir.join("custom.jsonl");
@@ -1043,7 +1043,7 @@ fn e2e_info_honors_toon_env_mode() {
     let info = run_br_with_env(
         &workspace,
         ["info"],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "info_toon_env",
     );
     assert!(info.status.success(), "info toon failed: {}", info.stderr);
@@ -1064,7 +1064,7 @@ fn e2e_info_message_honors_toon_env_mode() {
     let info = run_br_with_env(
         &workspace,
         ["info", "--thanks"],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "info_thanks_toon_env",
     );
     assert!(
@@ -1104,7 +1104,7 @@ fn e2e_delete_honors_toon_env_mode() {
     let delete = run_br_with_env(
         &workspace,
         ["delete", issue_id],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "delete_toon_env",
     );
     assert!(
@@ -1170,7 +1170,7 @@ fn e2e_delete_preview_honors_toon_env_mode() {
     let delete = run_br_with_env(
         &workspace,
         ["delete", &blocker_id],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "delete_preview_toon_env",
     );
     assert!(
@@ -1211,7 +1211,7 @@ fn e2e_close_honors_toon_env_mode() {
     let close = run_br_with_env(
         &workspace,
         ["close", &issue_id],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "close_toon_env",
     );
     assert!(
@@ -1252,7 +1252,7 @@ fn e2e_reopen_honors_toon_env_mode() {
     let reopen = run_br_with_env(
         &workspace,
         ["reopen", &issue_id],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "reopen_toon_env",
     );
     assert!(
@@ -1290,7 +1290,7 @@ fn e2e_defer_honors_toon_env_mode() {
     let defer = run_br_with_env(
         &workspace,
         ["defer", &issue_id],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "defer_toon_env",
     );
     assert!(
@@ -1318,7 +1318,7 @@ fn e2e_q_honors_toon_env_mode() {
     let quick_capture = run_br_with_env(
         &workspace,
         ["q", "TOON quick capture"],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "q_toon_env",
     );
     assert!(
@@ -1357,7 +1357,7 @@ fn e2e_update_honors_toon_env_mode() {
     let update = run_br_with_env(
         &workspace,
         ["update", &issue_id, "--status", "in_progress"],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "update_toon_env",
     );
     assert!(
@@ -1392,7 +1392,7 @@ fn e2e_count_honors_toon_env_mode() {
     let count = run_br_with_env(
         &workspace,
         ["count"],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "count_toon_env",
     );
     assert!(
@@ -1414,7 +1414,7 @@ fn e2e_version_honors_toon_env_mode() {
     let version = run_br_with_env(
         &workspace,
         ["version"],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "version_toon_env",
     );
     assert!(
@@ -1456,7 +1456,7 @@ fn e2e_lint_honors_toon_env_mode() {
     let lint = run_br_with_env(
         &workspace,
         ["lint"],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "lint_toon_env",
     );
     assert!(lint.status.success(), "lint toon failed: {}", lint.stderr);
@@ -1490,7 +1490,7 @@ fn e2e_stale_honors_toon_env_mode() {
     let stale = run_br_with_env(
         &workspace,
         ["stale", "--days", "0"],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "stale_toon_env",
     );
     assert!(
@@ -1527,7 +1527,7 @@ fn e2e_epic_status_honors_toon_env_mode() {
     let status = run_br_with_env(
         &workspace,
         ["epic", "status"],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "epic_status_toon_env",
     );
     assert!(
@@ -1596,7 +1596,7 @@ fn e2e_epic_close_eligible_honors_toon_env_mode() {
     let close_eligible = run_br_with_env(
         &workspace,
         ["epic", "close-eligible"],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "epic_close_eligible_toon_env",
     );
     assert!(
@@ -1634,7 +1634,7 @@ fn e2e_label_add_honors_toon_env_mode() {
     let label_add = run_br_with_env(
         &workspace,
         ["label", "add", &issue_id, "triage"],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "label_add_toon_env",
     );
     assert!(
@@ -1672,7 +1672,7 @@ fn e2e_comments_add_honors_toon_env_mode() {
     let comments_add = run_br_with_env(
         &workspace,
         ["comments", "add", &issue_id, "TOON comment"],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "comments_add_toon_env",
     );
     assert!(
@@ -1698,7 +1698,7 @@ fn e2e_audit_record_honors_toon_env_mode() {
     let record = run_br_with_env(
         &workspace,
         ["audit", "record", "--kind", "llm_call"],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "audit_record_toon_env",
     );
     assert!(
@@ -1737,7 +1737,7 @@ fn e2e_audit_log_and_summary_honor_toon_env_mode() {
     let log = run_br_with_env(
         &workspace,
         ["audit", "log", &issue_id],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "audit_log_toon_env",
     );
     assert!(
@@ -1757,7 +1757,7 @@ fn e2e_audit_log_and_summary_honor_toon_env_mode() {
     let summary = run_br_with_env(
         &workspace,
         ["audit", "summary", "--days", "30"],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "audit_summary_toon_env",
     );
     assert!(
@@ -1785,7 +1785,7 @@ fn e2e_orphans_honors_toon_env_mode_when_empty() {
     let orphans = run_br_with_env(
         &workspace,
         ["orphans"],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "orphans_toon_env",
     );
     assert!(
@@ -1872,7 +1872,7 @@ fn e2e_where_honors_toon_env_mode() {
     let where_result = run_br_with_env(
         &workspace,
         ["where"],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "where_toon_env",
     );
     assert!(
@@ -1908,7 +1908,7 @@ fn e2e_query_save_list_delete_honor_toon_env_mode() {
     let save = run_br_with_env(
         &workspace,
         ["query", "save", "toon-open", "--status", "open"],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "query_save_toon_env",
     );
     assert!(save.status.success(), "query save failed: {}", save.stderr);
@@ -1920,7 +1920,7 @@ fn e2e_query_save_list_delete_honor_toon_env_mode() {
     let list = run_br_with_env(
         &workspace,
         ["query", "list"],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "query_list_toon_env",
     );
     assert!(list.status.success(), "query list failed: {}", list.stderr);
@@ -1933,7 +1933,7 @@ fn e2e_query_save_list_delete_honor_toon_env_mode() {
     let delete = run_br_with_env(
         &workspace,
         ["query", "delete", "toon-open"],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "query_delete_toon_env",
     );
     assert!(
@@ -2003,7 +2003,7 @@ fn e2e_history_list_and_prune_honor_toon_env_mode() {
     let list = run_br_with_env(
         &workspace,
         ["history", "list"],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "history_list_toon_env",
     );
     assert!(
@@ -2026,7 +2026,7 @@ fn e2e_history_list_and_prune_honor_toon_env_mode() {
     let prune = run_br_with_env(
         &workspace,
         ["history", "prune", "--keep", "10"],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "history_prune_toon_env",
     );
     assert!(

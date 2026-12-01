@@ -1,7 +1,7 @@
 //! Package manifest validation tests.
 //!
 //! These tests validate the syntax and structure of package manager manifests
-//! used for distributing br through Homebrew, Scoop, and AUR.
+//! used for distributing agl through Homebrew, Scoop, and AUR.
 
 use std::fs;
 use std::path::Path;
@@ -117,7 +117,7 @@ fn test_scoop_manifest_schema() {
     );
     assert_eq!(
         json.get("license").and_then(serde_json::Value::as_str),
-        Some("https://github.com/Dicklesworthstone/beads_rust/blob/main/LICENSE"),
+        Some("https://github.com/PermutationResearch/agent-ledger/blob/main/LICENSE"),
         "Scoop must link to the repository's rider-bearing license"
     );
     assert!(json.get("bin").is_some(), "Manifest must have 'bin' field");
@@ -321,7 +321,7 @@ fn test_source_and_nix_manifests_preserve_custom_license_metadata() {
         "Nix metadata must not classify the rider-bearing license as MIT/free"
     );
     assert!(
-        flake.contains("$out/share/licenses/beads_rust/LICENSE"),
+        flake.contains("$out/share/licenses/agent_ledger/LICENSE"),
         "Nix package must install the rider-bearing license text"
     );
 }
@@ -330,7 +330,7 @@ fn test_source_and_nix_manifests_preserve_custom_license_metadata() {
 ///
 /// Without `--locked`, `cargo install` resolves a fresh dependency graph that
 /// can require compiler features newer than the deliberately pinned nightly.
-/// Git installs must also select `beads_rust` because the repository contains
+/// Git installs must also select `agent_ledger` because the repository contains
 /// a second Cargo package for fuzzing.
 #[test]
 fn test_source_install_documentation_uses_locked_resolution() {
@@ -349,7 +349,7 @@ fn test_source_install_documentation_uses_locked_resolution() {
         for (line_index, line) in logical_lines.lines().enumerate() {
             // Cover both `cargo install` and `cargo +toolchain install`.
             let is_git_source_install =
-                line.contains("install --git https://github.com/Dicklesworthstone/beads_rust.git");
+                line.contains("install --git https://github.com/PermutationResearch/agent-ledger.git");
             let is_source_install = line.contains("install --path .") || is_git_source_install;
             if is_source_install {
                 assert!(
@@ -361,9 +361,9 @@ fn test_source_install_documentation_uses_locked_resolution() {
             if is_git_source_install {
                 assert!(
                     line.contains(
-                        "install --git https://github.com/Dicklesworthstone/beads_rust.git beads_rust",
+                        "install --git https://github.com/PermutationResearch/agent-ledger.git agent_ledger",
                     ),
-                    "{path}:{} git source-install command must select the beads_rust package: {line}",
+                    "{path}:{} git source-install command must select the agent_ledger package: {line}",
                     line_index + 1
                 );
             }
@@ -483,8 +483,8 @@ fn test_package_manifests_use_dsr_asset_names() {
     assert!(scoop.contains("br-$version-windows_amd64.zip"));
 
     let pkgbuild = fs::read_to_string("packaging/aur/PKGBUILD").expect("Failed to read PKGBUILD");
-    assert!(pkgbuild.contains("br-${pkgver}-linux_amd64.tar.gz"));
-    assert!(pkgbuild.contains("br-${pkgver}-linux_arm64.tar.gz"));
+    assert!(pkgbuild.contains("agl-${pkgver}-linux_amd64.tar.gz"));
+    assert!(pkgbuild.contains("agl-${pkgver}-linux_arm64.tar.gz"));
 }
 
 #[test]
@@ -493,7 +493,7 @@ fn test_update_package_manifests_workflow_uses_current_checksums() {
         .expect("Failed to read update-package-manifests workflow");
 
     assert!(
-        workflow.contains(r#"FILE="br-${VERSION}-${platform}.${ext}.sha256""#),
+        workflow.contains(r#"FILE="agl-${VERSION}-${platform}.${ext}.sha256""#),
         "workflow must download the DSR-published checksum sidecars"
     );
     assert!(
@@ -532,15 +532,15 @@ fn test_version_metadata_matches_cargo() {
         .expect("Could not find version in Cargo.toml");
 
     let readme = fs::read_to_string("README.md").expect("Failed to read README.md");
-    // The README title is `# br - Beads Rust`; the version line is the
+    // The README title is `# br - Agent Ledger`; the version line is the
     // `# br 0.5.7` comment inside the Verify Installation code block, so only
-    // a `# br ` line whose remainder parses as semver counts.
+    // a `# agl ` line whose remainder parses as semver counts.
     let readme_version = readme
         .lines()
         .filter_map(|line| line.trim().strip_prefix("# br "))
         .map(str::trim)
         .find(|rest| semver::Version::parse(rest).is_ok())
-        .expect("README.md must show `# br <version>` under Verify Installation");
+        .expect("README.md must show `# agl <version>` under Verify Installation");
     assert_eq!(
         readme_version, cargo_version,
         "README.md Verify Installation shows `br {readme_version}` but Cargo.toml is {cargo_version}; run scripts/bump-version.sh"

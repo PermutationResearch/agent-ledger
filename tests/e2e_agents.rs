@@ -1,7 +1,7 @@
-//! `br agents` is the one command that edits a file outside `.beads/`
+//! `agl agents` is the one command that edits a file outside `.beads/`
 //! (AGENTS.md) and every install runs it, yet it had no end-to-end coverage.
 //! These scenarios drive the real binary through check, add, idempotent
-//! re-add, update from the legacy `bv` block, remove, dry-run, the JSON
+//! re-add, update from the legacy `aglv` block, remove, dry-run, the JSON
 //! `--force` requirement, and a declined confirmation, asserting the user's
 //! own text survives every managed-block edit byte for byte.
 
@@ -82,7 +82,7 @@ fn e2e_agents_add_is_idempotent_and_preserves_user_text() {
     let created = agents_md(&workspace);
     assert_eq!(managed_block_count(&created), 1, "created: {created}");
     assert!(
-        created.contains(END_MARKER) && created.contains("br ready"),
+        created.contains(END_MARKER) && created.contains("agl ready"),
         "created: {created}"
     );
 
@@ -206,7 +206,7 @@ fn e2e_agents_update_replaces_legacy_bv_block() {
     let _log = common::test_log("e2e_agents_update_replaces_legacy_bv_block");
     let workspace = BrWorkspace::new();
     let legacy =
-        format!("{USER_HEAD}{LEGACY_START}\nOld bv instructions.\n{LEGACY_END}\n{USER_TAIL}");
+        format!("{USER_HEAD}{LEGACY_START}\nOld aglv instructions.\n{LEGACY_END}\n{USER_TAIL}");
     fs::write(workspace.root.join("AGENTS.md"), &legacy).expect("seed legacy AGENTS.md");
 
     let check = run_br(&workspace, ["agents", "--json"], "agents_check_legacy");

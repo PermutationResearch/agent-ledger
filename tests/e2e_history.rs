@@ -465,7 +465,7 @@ fn e2e_history_default_command_is_list() {
     let init = run_br(&workspace, ["init"], "init");
     assert!(init.status.success(), "init failed: {}", init.stderr);
 
-    // Just `br history` should default to list
+    // Just `agl history` should default to list
     let history = run_br(&workspace, ["history"], "history_default");
     assert!(
         history.status.success(),
@@ -907,14 +907,14 @@ fn e2e_history_prune_max_bytes_keeps_only_oversized_newest_pair() {
 }
 
 /// GitHub #484: the per-mutation auto-flush must honor
-/// `BR_HISTORY_MIN_INTERVAL_SECS`, not snapshot with the compiled-in default.
+/// `AGL_HISTORY_MIN_INTERVAL_SECS`, not snapshot with the compiled-in default.
 #[test]
 fn e2e_auto_flush_honors_history_min_interval_env() {
     let workspace = BrWorkspace::new();
     let init = run_br(&workspace, ["init"], "init");
     assert!(init.status.success(), "init failed: {}", init.stderr);
 
-    // `br init` seeds an empty issues.jsonl, so even this auto-flushed create
+    // `agl init` seeds an empty issues.jsonl, so even this auto-flushed create
     // may snapshot; every assertion below is relative to the post-create count.
     let create = run_br(&workspace, ["create", "Knob probe"], "create");
     assert!(create.status.success(), "create failed: {}", create.stderr);
@@ -941,7 +941,7 @@ fn e2e_auto_flush_honors_history_min_interval_env() {
         let update = run_br_with_env(
             &workspace,
             ["update", &id, "--title", title],
-            [("BR_HISTORY_MIN_INTERVAL_SECS", "3600")],
+            [("AGL_HISTORY_MIN_INTERVAL_SECS", "3600")],
             "update_throttled",
         );
         assert!(update.status.success(), "update failed: {}", update.stderr);
@@ -949,14 +949,14 @@ fn e2e_auto_flush_honors_history_min_interval_env() {
     let throttled = list_backup_files(&workspace);
     assert_eq!(
         throttled, seeded,
-        "BR_HISTORY_MIN_INTERVAL_SECS=3600 must suppress per-mutation auto-flush snapshots"
+        "AGL_HISTORY_MIN_INTERVAL_SECS=3600 must suppress per-mutation auto-flush snapshots"
     );
 
     // Control: the env knob is what suppressed them.
     let control = run_br_with_env(
         &workspace,
         ["update", &id, "--title", "fourth"],
-        [("BR_HISTORY_MIN_INTERVAL_SECS", "0")],
+        [("AGL_HISTORY_MIN_INTERVAL_SECS", "0")],
         "update_unthrottled",
     );
     assert!(
@@ -972,14 +972,14 @@ fn e2e_auto_flush_honors_history_min_interval_env() {
 }
 
 /// GitHub #484: `sync.history_enabled: false` must disable `.br_history`
-/// snapshots on the per-mutation auto-flush path, not only on `br sync`.
+/// snapshots on the per-mutation auto-flush path, not only on `agl sync`.
 #[test]
 fn e2e_auto_flush_honors_history_disabled_config() {
     let workspace = BrWorkspace::new();
     let init = run_br(&workspace, ["init"], "init");
     assert!(init.status.success(), "init failed: {}", init.stderr);
 
-    // Disable before the first mutation: `br init` seeds an empty issues.jsonl,
+    // Disable before the first mutation: `agl init` seeds an empty issues.jsonl,
     // so even the auto-flushed create would otherwise snapshot it.
     let disable = run_br(
         &workspace,

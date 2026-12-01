@@ -402,7 +402,7 @@ impl LabelUpdate {
 /// Observed occupancy of one configured capacity (GitHub #384 phase 6).
 ///
 /// Produced by [`SqliteStorage::capacity_snapshot`] for the observability
-/// surfaces (`br stats`, `br coordination status`). One row per repository
+/// surfaces (`agl stats`, `agl coordination status`). One row per repository
 /// capacity, plus one row per OCCUPIED partition of each scoped capacity.
 #[derive(Debug, Clone)]
 pub struct CapacitySnapshotRow {
@@ -1383,7 +1383,7 @@ const CHILD_OPEN_BLOCKER_SUFFIX: &str = ":child-open";
 /// parent down onto its children (e.g. `bd-3n73:parent-blocked`).
 ///
 /// This is an advisory **readiness** marker used to rank a child of a blocked
-/// epic below truly-ready work in `br ready`. It is hierarchy, not a
+/// epic below truly-ready work in `agl ready`. It is hierarchy, not a
 /// prerequisite edge from the parent to the child, so it must never act as a
 /// *hard* gate: a finished child must be *closable* (#355) and an actionable
 /// child must be *claimable / startable* (#357) even while its parent epic is
@@ -1418,7 +1418,7 @@ const KNOWN_METADATA_DEFAULTS: [(&str, &str); 7] = [
 ///
 /// `Absent` is the only state that permits an unrelated automatic mutation.
 /// Every other variant is a durable or ambiguous saga state that only the
-/// explicit `br sync --merge` recovery path may advance.
+/// explicit `agl sync --merge` recovery path may advance.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum PendingSyncMergeInspection {
     Absent,
@@ -1504,7 +1504,7 @@ pub(crate) fn classify_pending_sync_merge_rows(
             metadata_key: METADATA_SYNC_MERGE_PENDING_LEGACY.to_string(),
             row_count: 1,
             diagnostic:
-                "Legacy pending sync-merge state requires explicit `br sync --merge` reconciliation"
+                "Legacy pending sync-merge state requires explicit `agl sync --merge` reconciliation"
                     .to_string(),
         };
     }
@@ -1576,7 +1576,7 @@ pub(crate) fn classify_pending_sync_merge_rows(
 
 /// DB-only auxiliary/history tables that a JSONL rebuild would otherwise
 /// discard (GitHub #471). These never travel through the JSONL export, so a
-/// `br doctor --repair` rebuild must carry them across explicitly.
+/// `agl doctor --repair` rebuild must carry them across explicitly.
 pub(crate) const AUXILIARY_HISTORY_TABLES: &[&str] = &[
     "events",
     "gate_results",
@@ -1621,7 +1621,7 @@ pub struct SqliteStorage {
     /// Track mutations to trigger periodic WAL checkpoints.
     mutation_count: u32,
     /// Shared registration as an opener of the persistent database. Held for
-    /// the lifetime of this handle so any br process can tell whether it is
+    /// the lifetime of this handle so any agl process can tell whether it is
     /// the sole opener before running a WAL checkpoint (see
     /// [`crate::sync::DatabaseOpenerLease`]). `None` for ephemeral databases.
     opener_lease: Option<crate::sync::DatabaseOpenerLease>,
@@ -1688,7 +1688,7 @@ pub struct EventAttribution {
     pub agent_name: Option<String>,
     pub harness: Option<String>,
     pub model: Option<String>,
-    /// Self-reported session identity (`BR_SESSION`). Feeds the capacity
+    /// Self-reported session identity (`AGL_SESSION`). Feeds the capacity
     /// occupancy record and the `session` capacity scope; deliberately NOT
     /// written to the events table, whose schema is shared with classic bd.
     pub session: Option<String>,
@@ -1790,7 +1790,7 @@ enum SearchIssueProjection {
     CommandText,
 }
 
-/// Shared **ASCII**-case-insensitive needle match used by every `br search`
+/// Shared **ASCII**-case-insensitive needle match used by every `agl search`
 /// SQL query path.
 ///
 /// Matches the issue's title, description, and id, plus the bodies of its
@@ -1806,8 +1806,8 @@ enum SearchIssueProjection {
 /// finds `CAFÉ` because both sides leave `É` alone.
 ///
 /// Making this predicate Unicode-aware is not a one-line change. Measured on
-/// installed `br` 0.6.0, `br search café` returns only the lowercase row and
-/// `br search CAFÉ` only the uppercase row, which is what proves the engine's
+/// installed `agl` 0.6.0, `agl search café` returns only the lowercase row and
+/// `agl search CAFÉ` only the uppercase row, which is what proves the engine's
 /// `lower()` is ASCII-only even though `fsqlite` is built with the `icu`
 /// feature. A Unicode SQL path would need a registered custom collation or
 /// function, i.e. new machinery in the hot query path.
@@ -1824,7 +1824,7 @@ enum SearchIssueProjection {
 /// re-ran the comment scan once per outer issue row, which is invisible on the
 /// default visible corpus and crippling on a whole-corpus search: on this
 /// repository's own tracker (1,096 issues, 1,756 comments, 1.70 MiB of comment
-/// text) `br search <term> --all` cost 4.5-5.8s even for a needle matching
+/// text) `agl search <term> --all` cost 4.5-5.8s even for a needle matching
 /// nothing, while the default corpus answered in 0.14s.
 ///
 /// The controlled evidence is one binary, one host, one corpus:
@@ -1833,7 +1833,7 @@ enum SearchIssueProjection {
 /// query took 5.9s to scan. After the change the same searches measured
 /// 0.067-0.111s (41x-85x, cross-host so indicative rather than controlled);
 /// `--all` is now faster than the default corpus because it skips the extra
-/// hidden-closed count. Plain `br search <term>` was always fast and is
+/// hidden-closed count. Plain `agl search <term>` was always fast and is
 /// unchanged (`beads_rust-mwxp`).
 ///
 /// `--all` was never the common case, though. Any filter that
@@ -1841,7 +1841,7 @@ enum SearchIssueProjection {
 /// `--notes-contains`, `--id` — sends `count_hidden_closed_matches` down its
 /// client-side branch, which searches the whole closed corpus to count what
 /// the default view hid. So one ordinary flag put a *default* search on this
-/// slow path: `br search engine --priority-min 1` measured **5.62s** against
+/// slow path: `agl search engine --priority-min 1` measured **5.62s** against
 /// **0.15s** unfiltered, and **0.190s** after this change. Same story for
 /// `--desc-contains` (5.71s -> 0.114s) and `--id` (5.55s -> 0.096s).
 ///
@@ -2727,7 +2727,7 @@ impl SqliteStorage {
         // Ordinary opens keep the shipped auto-migration contract: a database
         // behind CURRENT_SCHEMA_VERSION is migrated in place (legacy fleets
         // depend on this — pre-v13 databases have no reviewed migration
-        // pair). The reviewed `br doctor migrate-schema` lifecycle remains
+        // pair). The reviewed `agl doctor migrate-schema` lifecycle remains
         // the explicit, receipt-bound alternative for operator-driven
         // migrations of supported version pairs.
         let current_schema_version = u32::try_from(CURRENT_SCHEMA_VERSION).unwrap_or(0);
@@ -2737,7 +2737,7 @@ impl SqliteStorage {
             && version > current_schema_version
         {
             return Err(BeadsError::Config(format!(
-                "Database schema version {version} is newer than this br binary supports \
+                "Database schema version {version} is newer than this agl binary supports \
                  ({current_schema_version}); refusing to modify or downgrade it"
             )));
         }
@@ -3350,7 +3350,7 @@ impl SqliteStorage {
 
     /// Snapshot every DB-only auxiliary/history table so a JSONL rebuild can
     /// carry them across (GitHub #471). The JSONL export holds issue state
-    /// only; without this, `br doctor --repair` silently empties the entire
+    /// only; without this, `agl doctor --repair` silently empties the entire
     /// provenance layer (events, gate results, close/bypass audit, capacity
     /// records) while reporting success.
     ///
@@ -4170,7 +4170,7 @@ impl SqliteStorage {
     ///
     /// FrankenSQLite's multi-process checkpoint does not yet register against
     /// peer processes' read snapshots (FrankenSQLite #399/#385), so a
-    /// checkpoint run while another `br` has the database open is the
+    /// checkpoint run while another `agl` has the database open is the
     /// interleaving behind the page-aliasing corruption in GitHub
     /// #457/#460/#461. Ephemeral databases have no peers and are always
     /// admitted.
@@ -4220,7 +4220,7 @@ impl SqliteStorage {
             CheckpointAdmission::Sole(hold) => hold,
             CheckpointAdmission::PeersPresent => {
                 return Err(BeadsError::Config(
-                    "WAL checkpoint skipped: another br process has the database open \
+                    "WAL checkpoint skipped: another agl process has the database open \
                      (FrankenSQLite checkpoints are only safe for a sole opener)"
                         .to_string(),
                 ));
@@ -5450,8 +5450,8 @@ impl SqliteStorage {
         Self::load_capacity_exemption_index(conn, policy, true)
     }
 
-    /// Read-only exemption index for observability surfaces (`br stats`,
-    /// `br coordination status`): expired exemptions stop counting exactly
+    /// Read-only exemption index for observability surfaces (`agl stats`,
+    /// `agl coordination status`): expired exemptions stop counting exactly
     /// like enforcement, but the audited lazy-expire records stay pending
     /// for the next committed enforcement observation — a read command must
     /// not write.
@@ -7523,8 +7523,8 @@ impl SqliteStorage {
             let to = to_status.as_str();
 
             // GitHub #399: enforce `workflow.transitions` at the storage
-            // chokepoint. `br update` validated the transition in its own CLI
-            // layer, but `br close` (and the MCP/epic batch writers) reached
+            // chokepoint. `agl update` validated the transition in its own CLI
+            // layer, but `agl close` (and the MCP/epic batch writers) reached
             // this preflight with only required-field and gate evaluation, so
             // a status move the transitions map forbids still committed.
             // Validating here — inside the same `BEGIN IMMEDIATE` preflight,
@@ -7811,7 +7811,7 @@ impl SqliteStorage {
                 format!(
                     "cannot claim closed issue {id}: `--claim` starts work on an open issue \
                      and never reopens one, so its close_reason and closed_at are left \
-                     intact. Reopen it first with `br reopen {id}`, then claim it"
+                     intact. Reopen it first with `agl reopen {id}`, then claim it"
                 ),
             ));
         }
@@ -7820,7 +7820,7 @@ impl SqliteStorage {
                 "claim",
                 format!(
                     "cannot claim deferred issue {id}: `--claim` does not cancel deferral. \
-                     Run `br undefer {id}` first, then claim it"
+                     Run `agl undefer {id}` first, then claim it"
                 ),
             ));
         }
@@ -7843,7 +7843,7 @@ impl SqliteStorage {
             tracing::warn!(
                 id = %id,
                 "update_issue: row not found inside write transaction \
-                 (possible DB corruption — run `br doctor --repair`)"
+                 (possible DB corruption — run `agl doctor --repair`)"
             );
             BeadsError::IssueNotFound { id: id.to_string() }
         })?;
@@ -8525,7 +8525,7 @@ impl SqliteStorage {
 
     /// List the IDs of all tombstoned (soft-deleted) issues, sorted.
     ///
-    /// Used by `br delete --hard` (invoked with no explicit IDs) to purge every
+    /// Used by `agl delete --hard` (invoked with no explicit IDs) to purge every
     /// tombstone from the store in one pass (#367).
     ///
     /// # Errors
@@ -9274,7 +9274,7 @@ impl SqliteStorage {
     /// List stale command issues without hydrating fields stale output never renders.
     ///
     /// This is intentionally narrow and falls back to `list_issues` if the
-    /// filter shape expands beyond what `br stale` currently uses.
+    /// filter shape expands beyond what `agl stale` currently uses.
     ///
     /// # Errors
     ///
@@ -9373,7 +9373,7 @@ impl SqliteStorage {
     /// List lint command issues without hydrating fields lint never inspects.
     ///
     /// This is intentionally narrow and falls back to `list_issues` if the
-    /// filter shape expands beyond what `br lint` currently uses.
+    /// filter shape expands beyond what `agl lint` currently uses.
     ///
     /// # Errors
     ///
@@ -9458,7 +9458,7 @@ impl SqliteStorage {
     /// List orphan-scan candidate issues without hydrating unused full issue fields.
     ///
     /// This is intentionally narrow and falls back to `list_issues` if the
-    /// filter shape expands beyond what `br orphans` currently uses.
+    /// filter shape expands beyond what `agl orphans` currently uses.
     ///
     /// # Errors
     ///
@@ -9522,7 +9522,7 @@ impl SqliteStorage {
     /// List graph command issues without hydrating fields graph rendering never inspects.
     ///
     /// This is intentionally narrow and falls back to `list_issues` if the
-    /// filter shape expands beyond what `br graph --all` currently uses.
+    /// filter shape expands beyond what `agl graph --all` currently uses.
     ///
     /// # Errors
     ///
@@ -10020,7 +10020,7 @@ impl SqliteStorage {
 
     /// Count label buckets for issues matching the given filters.
     ///
-    /// This mirrors the label grouping semantics used by `br count --by label`:
+    /// This mirrors the label grouping semantics used by `agl count --by label`:
     /// each labeled issue contributes once per label, and unlabeled issues
     /// contribute to the synthetic `(no labels)` bucket.
     ///
@@ -10377,7 +10377,7 @@ impl SqliteStorage {
     }
 
     /// Count closed issues matching a search query plus the given non-status
-    /// filters (beads_rust#445: `br search` hides closed issues by default,
+    /// filters (beads_rust#445: `agl search` hides closed issues by default,
     /// and callers report how many matches that exclusion hid).
     ///
     /// Counts `status = 'closed'` only — tombstones are deleted issues and
@@ -12998,11 +12998,11 @@ impl SqliteStorage {
     /// dep rows.
     ///
     /// Rationale: `get_epic_counts()` covers the happy path (issues created
-    /// with `br create --parent ...`, which writes a `parent-child` row in
+    /// with `agl create --parent ...`, which writes a `parent-child` row in
     /// `dependencies`). But legacy beads DBs, direct database migrations, or
     /// older storage versions can contain IDs like
     /// `bd-epic.1`, `bd-epic.2` that are semantically children but have no dep
-    /// row. Without this check, `br close bd-epic` silently closes the parent
+    /// row. Without this check, `agl close bd-epic` silently closes the parent
     /// while leaving those children orphaned.
     ///
     /// Excludes grandchildren (e.g. `bd-epic.1.1` is not a direct child of
@@ -15328,7 +15328,7 @@ impl SqliteStorage {
     /// Mirror of [`Self::get_blocking_dependents_for_issue_ids`]: for each id,
     /// the issues it *depends on* rather than the issues that depend on it.
     ///
-    /// Backs `br graph --dependencies` (`beads_rust-mf72`), which answers "what
+    /// Backs `agl graph --dependencies` (`beads_rust-mf72`), which answers "what
     /// is blocking this?" where the default walk answers "what does closing
     /// this unblock?". The two queries are exact inverses, including the
     /// `parent-child` special case, which the dependents query deliberately
@@ -17493,7 +17493,7 @@ struct NamespaceSidecarModeWitness {
 #[cfg(unix)]
 impl NamespaceSidecarModeWitness {
     /// Whether the engine linked into this binary would refuse the sidecar as
-    /// it is, so br must repair it before any open.
+    /// it is, so agl must repair it before any open.
     fn requires_repair(&self) -> bool {
         !(self.database_bounded && engine_accepts_database_bounded_sidecar_exposure())
     }
@@ -17549,10 +17549,10 @@ fn sidecar_exposure_is_database_bounded(
 const ENGINE_DATABASE_BOUNDED_SIDECAR_EXPOSURE_SINCE: (u64, u64, u64) = (0, 3, 18);
 
 /// The locked `fsqlite` version this binary was built against, from
-/// `BR_FSQLITE_VERSION` (emitted by `build.rs` from `Cargo.lock`).
+/// `AGL_FSQLITE_VERSION` (emitted by `build.rs` from `Cargo.lock`).
 #[cfg(unix)]
 fn linked_engine_version() -> Option<(u64, u64, u64)> {
-    parse_engine_version(option_env!("BR_FSQLITE_VERSION")?)
+    parse_engine_version(option_env!("AGL_FSQLITE_VERSION")?)
 }
 
 #[cfg(unix)]
@@ -17568,7 +17568,7 @@ fn parse_engine_version(version: &str) -> Option<(u64, u64, u64)> {
 /// Whether the engine linked into this binary admits a namespace sidecar whose
 /// group/other bits are bounded by the database file's (and a mount mask on a
 /// sidecar it just created). An unknown engine version is treated as the
-/// stricter, older policy so br keeps repairing.
+/// stricter, older policy so agl keeps repairing.
 #[cfg(unix)]
 fn engine_accepts_database_bounded_sidecar_exposure() -> bool {
     linked_engine_version()
@@ -17579,14 +17579,14 @@ fn engine_accepts_database_bounded_sidecar_exposure() -> bool {
 /// for refusal messages.
 #[cfg(unix)]
 fn engine_sidecar_rule_text() -> String {
-    let version = option_env!("BR_FSQLITE_VERSION").unwrap_or("unknown");
+    let version = option_env!("AGL_FSQLITE_VERSION").unwrap_or("unknown");
     if engine_accepts_database_bounded_sidecar_exposure() {
         format!(
-            "FrankenSQLite {version} (linked into this br) accepts a namespace lock sidecar only when it is owner-only (0600) or grants no group/other permission beyond the database file's"
+            "FrankenSQLite {version} (linked into this agl) accepts a namespace lock sidecar only when it is owner-only (0600) or grants no group/other permission beyond the database file's"
         )
     } else {
         format!(
-            "FrankenSQLite {version} (linked into this br) accepts a namespace lock sidecar only when it is owner-only (0600); FrankenSQLite 0.3.18+ also accepts a sidecar that grants no group/other permission beyond the database file's, which is what a permission-less mount reports for every file, so a br release built on that engine works on such a mount"
+            "FrankenSQLite {version} (linked into this agl) accepts a namespace lock sidecar only when it is owner-only (0600); FrankenSQLite 0.3.18+ also accepts a sidecar that grants no group/other permission beyond the database file's, which is what a permission-less mount reports for every file, so a agl release built on that engine works on such a mount"
         )
     }
 }
@@ -17660,7 +17660,7 @@ fn effective_uid() -> u32 {
 /// bits — a Windows drive under WSL (`/mnt/<drive>`) mounted without the
 /// `metadata` option, FAT/exFAT volumes, some network filesystems — reports a
 /// fixed mask such as 0777 for every file, ignores the 0600 creation mode and
-/// every chmod, and so can never satisfy the engine. Nothing br could do to the
+/// every chmod, and so can never satisfy the engine. Nothing agl could do to the
 /// sidecar changes that, so the refusal names the limitation and the remedy
 /// instead of the bare `unable to open database file` the engine produces.
 #[cfg(unix)]
@@ -17674,10 +17674,10 @@ fn permissionless_filesystem_error(
     let scope = if database_bounded {
         "The sidecar grants nothing beyond the database file itself (the mount reports the same mask for every file), so nothing here is a repairable permission problem."
     } else {
-        "The sidecar also grants group/other permission that the database file does not, and the filesystem will not let br take it away."
+        "The sidecar also grants group/other permission that the database file does not, and the filesystem will not let agl take it away."
     };
     BeadsError::Config(format!(
-        "fsqlite namespace sidecar {} reports mode {:04o} {evidence}: the filesystem holding this database does not persist POSIX permission bits. {rule}. {scope} This is typical of a Windows drive under WSL (/mnt/<drive>) mounted without the `metadata` option, of FAT/exFAT volumes, and of some network mounts. Remedy: on WSL add `[automount]` with `options = \"metadata\"` to /etc/wsl.conf and run `wsl --shutdown`, or keep the .beads database on the Linux filesystem (for example under $HOME); a Windows build of br can write a database on a Windows drive from Windows",
+        "fsqlite namespace sidecar {} reports mode {:04o} {evidence}: the filesystem holding this database does not persist POSIX permission bits. {rule}. {scope} This is typical of a Windows drive under WSL (/mnt/<drive>) mounted without the `metadata` option, of FAT/exFAT volumes, and of some network mounts. Remedy: on WSL add `[automount]` with `options = \"metadata\"` to /etc/wsl.conf and run `wsl --shutdown`, or keep the .beads database on the Linux filesystem (for example under $HOME); a Windows build of agl can write a database on a Windows drive from Windows",
         sidecar.display(),
         observed_mode & 0o7777,
     ))
@@ -17744,7 +17744,7 @@ fn explain_engine_open_error(
             let mode = metadata.permissions().mode();
             if metadata.uid() != effective_uid() {
                 return BeadsError::Config(format!(
-                    "fsqlite refused its namespace sidecar {} because it is owned by uid {}, not the current user (uid {}). Database integrity remains unverified. Run br as the workspace owner, or have that owner correct the database-family ownership while no br process is using the workspace",
+                    "fsqlite refused its namespace sidecar {} because it is owned by uid {}, not the current user (uid {}). Database integrity remains unverified. Run agl as the workspace owner, or have that owner correct the database-family ownership while no agl process is using the workspace",
                     path.display(),
                     metadata.uid(),
                     effective_uid(),
@@ -17752,7 +17752,7 @@ fn explain_engine_open_error(
             }
             if metadata.nlink() != 1 {
                 return BeadsError::Config(format!(
-                    "fsqlite refused its namespace sidecar {} because it has {} hard links and the engine requires exactly one. Database integrity remains unverified. Have the workspace owner resolve the extra links while no br process is using the workspace",
+                    "fsqlite refused its namespace sidecar {} because it has {} hard links and the engine requires exactly one. Database integrity remains unverified. Have the workspace owner resolve the extra links while no agl process is using the workspace",
                     path.display(),
                     metadata.nlink(),
                 ));
@@ -17792,7 +17792,7 @@ fn explain_engine_open_error(
                     )
                 };
                 return BeadsError::Config(format!(
-                    "fsqlite refused its namespace sidecar {} because it has mode {:04o}. Database integrity remains unverified. {rule}. {situation}. br repairs the mode automatically when it opens the database under its database-family authority; otherwise run `br doctor --repair`, or have the workspace owner run `chmod 0600 {}` while no br process is using the workspace",
+                    "fsqlite refused its namespace sidecar {} because it has mode {:04o}. Database integrity remains unverified. {rule}. {situation}. agl repairs the mode automatically when it opens the database under its database-family authority; otherwise run `agl doctor --repair`, or have the workspace owner run `chmod 0600 {}` while no agl process is using the workspace",
                     path.display(),
                     mode & 0o7777,
                     path.display(),
@@ -17829,7 +17829,7 @@ fn database_sidecar_path(db_path: &Path, suffix: &str) -> PathBuf {
 
 fn future_schema_error(version: u32, current_schema_version: u32) -> BeadsError {
     BeadsError::Config(format!(
-        "Database schema version {version} is newer than this br binary supports \
+        "Database schema version {version} is newer than this agl binary supports \
          ({current_schema_version}); refusing to modify or downgrade it"
     ))
 }
@@ -18752,7 +18752,7 @@ fn heal_namespace_sidecar_modes_under_authority(
                 // The chmod attempt is the ownership test. A refused chmod on
                 // a sidecar this user owns is the filesystem declining to
                 // store permission bits at all (GH #491), not a policy
-                // violation br can repair.
+                // violation agl can repair.
                 if handle_metadata.uid() == effective_uid() {
                     return Err(permissionless_filesystem_error(
                         &sidecar,
@@ -18861,7 +18861,7 @@ fn checked_database_header_user_version(path: &Path) -> Result<Option<u32>> {
 ///
 /// Returns `None` when the path is absent, is not a SQLite database, is too
 /// short to carry a header, or cannot be read — this never surfaces an error,
-/// so it is safe for the `br doctor health` sub-200 ms tripwire (#464), which
+/// so it is safe for the `agl doctor health` sub-200 ms tripwire (#464), which
 /// must not open the engine or fail. Reports the *checkpointed* header value;
 /// callers that need the WAL-resident effective version use
 /// [`effective_database_user_version`] instead.
@@ -18901,7 +18901,7 @@ pub(crate) const SHM_READ_MARK_RANGE: std::ops::Range<usize> = 100..120;
 const DATABASE_FAMILY_SUFFIXES: [&str; 4] = ["", "-wal", "-shm", "-journal"];
 
 /// Largest main database file the read-only-open probe will copy. Larger
-/// databases skip the probe so `br doctor` stays cheap.
+/// databases skip the probe so `agl doctor` stays cheap.
 const READ_ONLY_OPEN_PROBE_MAX_BYTES: u64 = 64 * 1024 * 1024;
 
 /// Bytes of every database-family artifact keyed by suffix; a missing
@@ -19055,7 +19055,7 @@ pub(crate) struct ReadOnlyOpenProbe {
 /// sidecars) is copied into a temporary directory; the four family members
 /// are snapshotted, a read-only handle is opened and dropped, and the family
 /// is snapshotted again. The caller's own database is never opened by this
-/// probe, so it is safe to run inside `br doctor` on a live workspace.
+/// probe, so it is safe to run inside `agl doctor` on a live workspace.
 pub(crate) fn probe_read_only_open_is_observational(db_path: &Path) -> Result<ReadOnlyOpenProbe> {
     let main_len = std::fs::metadata(db_path)?.len();
     if main_len > READ_ONLY_OPEN_PROBE_MAX_BYTES {
@@ -20580,9 +20580,9 @@ impl SqliteStorage {
     ) -> Result<BTreeMap<String, Vec<String>>> {
         let mut graph: BTreeMap<String, Vec<String>> = BTreeMap::new();
         // Cycle health is a *blocking* question, and it must agree with the
-        // add-time gate: `br dep add -t related` (and custom non-blocking
+        // add-time gate: `agl dep add -t related` (and custom non-blocking
         // types) are never cycle-checked on insertion, so counting those
-        // edges here made `br dep cycles` fail (nonzero since #368) on
+        // edges here made `agl dep cycles` fail (nonzero since #368) on
         // graphs the add path deliberately allowed (GitHub #391). Both modes
         // therefore use the blocking edge set; `--blocking-only` remains a
         // compatible alias now that the default matches add-time semantics.
@@ -20962,7 +20962,7 @@ impl SqliteStorage {
     /// Overwrite an existing row from an imported issue. `source_repo_path`
     /// is machine-local and JSONL rows no longer carry it (GitHub #528): the
     /// row's own path wins, and an incoming value only fills a row that has
-    /// none. A legacy row exported by an older br carries the exporting
+    /// none. A legacy row exported by an older agl carries the exporting
     /// machine's path, which never names this machine's workspace, so it must
     /// not replace the local one. Only the explicit source_repo_path migration
     /// passes [`ImportSourceRepoPath::Overwrite`].
@@ -22052,7 +22052,7 @@ impl SqliteStorage {
         // owner-only mode repair of fsqlite's namespace sidecars: the engine
         // refuses even a read-only open while a sidecar is group/other
         // accessible, so without the repair no verdict is reachable and every
-        // command — including the `br sync --merge` that would resume a
+        // command — including the `agl sync --merge` that would resume a
         // pending saga — stays wedged (GitHub #403 regression, #491). The
         // repair changes no byte of the database, WAL, journal, or sidecar
         // records, only permission bits on regenerable lock files, and it is
@@ -22087,7 +22087,7 @@ impl SqliteStorage {
             pending @ (PendingSyncMergeInspection::Legacy { .. }
             | PendingSyncMergeInspection::Malformed { .. }) => Err(BeadsError::SyncConflict {
                 message: format!(
-                    "{}; refusing automatic recovery until `br sync --merge` reconciles it",
+                    "{}; refusing automatic recovery until `agl sync --merge` reconciles it",
                     pending.diagnostic()
                 ),
             }),
@@ -24117,7 +24117,7 @@ required_fields:
     }
 
     /// GitHub #403 / #491: the engine reports every namespace-sidecar refusal
-    /// as `unable to open database file: '<sidecar>'`. br explains the actual
+    /// as `unable to open database file: '<sidecar>'`. agl explains the actual
     /// cause after the fact — filesystem mask on a sidecar the engine just
     /// created, a pre-existing loose mode, extra hard links — and leaves any
     /// other engine error untouched.
@@ -24162,7 +24162,7 @@ required_fields:
             text.contains("looser than the database file (mode 0644)"),
             "{text}"
         );
-        assert!(text.contains("br doctor --repair"), "{text}");
+        assert!(text.contains("agl doctor --repair"), "{text}");
         assert!(!text.contains("does not persist"), "{text}");
 
         // A database-bounded exposure on an existing sidecar: the advice names
@@ -24309,7 +24309,7 @@ required_fields:
 
     /// GitHub #491: a standalone snapshot (database copied without the engine's
     /// writer sidecars) reads through the lock-free read-only lane without
-    /// creating a sidecar, which is why `br count` works where `br create`
+    /// creating a sidecar, which is why `agl count` works where `agl create`
     /// fails on a permission-less mount.
     #[cfg(unix)]
     #[test]
@@ -24335,7 +24335,7 @@ required_fields:
     }
 
     /// GitHub #491, opt-in against a real permission-less mount: point
-    /// `BR_PERMISSIONLESS_FS_DIR` at a writable directory on a WSL Windows
+    /// `AGL_PERMISSIONLESS_FS_DIR` at a writable directory on a WSL Windows
     /// drive without `metadata`, or a FAT volume mounted with a 0777 mask, and
     /// a standalone snapshot copied there must read, and must either write or
     /// refuse with the named limitation — never with the bare engine error.
@@ -24345,8 +24345,8 @@ required_fields:
     fn permissionless_mount_snapshot_reads_and_write_is_supported_or_explained() {
         use std::os::unix::fs::PermissionsExt;
 
-        let Some(root) = std::env::var_os("BR_PERMISSIONLESS_FS_DIR") else {
-            eprintln!("BR_PERMISSIONLESS_FS_DIR unset; skipping");
+        let Some(root) = std::env::var_os("AGL_PERMISSIONLESS_FS_DIR") else {
+            eprintln!("AGL_PERMISSIONLESS_FS_DIR unset; skipping");
             return;
         };
         let seed = TempDir::new().unwrap();
@@ -24458,10 +24458,10 @@ required_fields:
         }
     }
 
-    /// GitHub #491: br's copy of the engine's sidecar exposure rule and its
+    /// GitHub #491: agl's copy of the engine's sidecar exposure rule and its
     /// engine-version gate must agree with the FrankenSQLite actually linked.
     /// A same-GID family at 0664/0664 is database-bounded: the engine opens it
-    /// iff br believes it does; a sidecar looser than its database is refused
+    /// iff agl believes it does; a sidecar looser than its database is refused
     /// by every engine version.
     #[cfg(unix)]
     #[test]
@@ -24489,8 +24489,8 @@ required_fields:
         assert_eq!(
             bounded_open.is_ok(),
             engine_accepts_database_bounded_sidecar_exposure(),
-            "br's engine gate ({:?}) disagrees with the linked engine's verdict on a database-bounded sidecar exposure: {:?}",
-            option_env!("BR_FSQLITE_VERSION"),
+            "agl's engine gate ({:?}) disagrees with the linked engine's verdict on a database-bounded sidecar exposure: {:?}",
+            option_env!("AGL_FSQLITE_VERSION"),
             bounded_open.err()
         );
         drop(bounded_open);
@@ -24583,9 +24583,9 @@ required_fields:
 
     /// GitHub #491, hermetic: a family whose database and sidecars all report
     /// the mount mask (0777) on a mount that ignores chmod. With an engine that
-    /// admits database-bounded exposure, br must neither repair nor refuse —
+    /// admits database-bounded exposure, agl must neither repair nor refuse —
     /// writes, the verdict and the lock-free read lane all proceed. With an
-    /// older engine br refuses up front and names both the mount and the engine
+    /// older engine agl refuses up front and names both the mount and the engine
     /// rule instead of the bare engine error.
     #[cfg(unix)]
     #[test]
@@ -26998,7 +26998,7 @@ required_fields:
 
     /// GitHub #391: the cycle report must agree with the add-time gate.
     /// A `related` edge is never cycle-checked on insertion, so it must not
-    /// be counted by `br dep cycles` either; the containment-induced
+    /// be counted by `agl dep cycles` either; the containment-induced
     /// rejection of a descendant's blocks-edge stays (documented design).
     #[test]
     fn dependency_cycles_agree_with_add_time_blocking_semantics() {
@@ -28276,7 +28276,7 @@ required_fields:
         assert!(storage.may_have_blocked_command_results().unwrap());
     }
 
-    /// Regression for beads_rust#285. The issue reported that `br close`
+    /// Regression for beads_rust#285. The issue reported that `agl close`
     /// persisted to JSONL but not to the SQLite store and that the
     /// dirty-tracker stayed empty — meaning the JSONL→DB→JSONL
     /// reconciliation never fired for the row. Pins both halves of
@@ -28324,7 +28324,7 @@ required_fields:
         assert_eq!(
             reloaded.status,
             Status::Closed,
-            "SQLite row must report closed; if this fails, br close persisted to JSONL but not DB (issue #285)"
+            "SQLite row must report closed; if this fails, agl close persisted to JSONL but not DB (issue #285)"
         );
 
         // Half 3: dirty_issues queued the close so the next flush can
@@ -28334,7 +28334,7 @@ required_fields:
         assert_eq!(
             storage.get_dirty_issue_count().unwrap(),
             1,
-            "close path must enqueue dirty_issues; without this br sync --flush-only is a no-op after close (issue #285)"
+            "close path must enqueue dirty_issues; without this agl sync --flush-only is a no-op after close (issue #285)"
         );
         let dirty: Vec<(String, String)> = storage.get_dirty_issue_metadata().unwrap();
         assert_eq!(dirty.len(), 1);
@@ -28368,7 +28368,7 @@ required_fields:
 
     #[test]
     fn test_update_issue_writes_source_repo_path() {
-        // Regression for #289: `br update --source-repo-path PATH` must
+        // Regression for #289: `agl update --source-repo-path PATH` must
         // round-trip through SQLite. Without writing to the column, the
         // installed checkpoint would silently lose the value on every
         // create-then-update cycle.
@@ -28440,7 +28440,7 @@ required_fields:
             Some("/data/projects/widget_engine")
         );
 
-        // A legacy row from an older br carries the exporting machine's path;
+        // A legacy row from an older agl carries the exporting machine's path;
         // it must not replace this machine's own value.
         pulled.source_repo_path = Some("/home/peer/widget_engine".to_string());
         pulled.title = "edited by an older peer".to_string();
@@ -29463,7 +29463,7 @@ required_fields:
 
     /// Three issues, two labels: only `bd-both` carries both.
     /// The ordinary open trusts the recorded schema witness instead of
-    /// walking every table, and DDL behind br's back (which moves SQLite's
+    /// walking every table, and DDL behind agl's back (which moves SQLite's
     /// schema cookie) still forces the full check, which heals the schema.
     #[test]
     fn ordinary_open_trusts_recorded_witness_and_revalidates_after_ddl() {
@@ -29631,7 +29631,7 @@ required_fields:
         assert!(
             wrong.is_empty(),
             "fsqlite {}: these variants did not count 1: {wrong:?}",
-            option_env!("BR_FSQLITE_VERSION").unwrap_or("unknown")
+            option_env!("AGL_FSQLITE_VERSION").unwrap_or("unknown")
         );
     }
 
@@ -32058,7 +32058,7 @@ required_fields:
 
         // GitHub #391: `related` edges are never cycle-checked when added,
         // so no report mode may count them — the default previously did,
-        // making `br dep cycles` fail on graphs the add path allowed.
+        // making `agl dep cycles` fail on graphs the add path allowed.
         assert!(storage.detect_all_cycles()?.is_empty());
         assert!(storage.detect_blocking_cycles()?.is_empty());
         Ok(())
@@ -35376,7 +35376,7 @@ required_fields:
         assert!(
             error
                 .to_string()
-                .contains("newer than this br binary supports")
+                .contains("newer than this agl binary supports")
                 && error
                     .to_string()
                     .contains("refusing to modify or downgrade"),
@@ -35441,7 +35441,7 @@ required_fields:
         assert!(
             error
                 .to_string()
-                .contains("newer than this br binary supports"),
+                .contains("newer than this agl binary supports"),
             "unexpected WAL-only future error: {error}"
         );
         assert_eq!(
@@ -35483,7 +35483,7 @@ required_fields:
         assert!(
             gated_error
                 .to_string()
-                .contains("newer than this br binary supports"),
+                .contains("newer than this agl binary supports"),
             "unexpected authority-gated WAL future error: {gated_error}"
         );
         assert_eq!(
@@ -35777,7 +35777,7 @@ required_fields:
                 "FSQLITE_TRUSTED_UNIX_GID",
                 file.metadata().unwrap().gid().to_string(),
             )
-            .env("BR_GROUP_JSONL_TEST_DATABASE", &database)
+            .env("AGL_GROUP_JSONL_TEST_DATABASE", &database)
             .output()
             .unwrap();
         let stdout = String::from_utf8_lossy(&output.stdout);
@@ -36163,7 +36163,7 @@ required_fields:
         assert!(
             error
                 .to_string()
-                .contains("newer than this br binary supports"),
+                .contains("newer than this agl binary supports"),
             "unexpected future-schema sidecar error: {error}"
         );
         assert_eq!(fs::read(&db_path).unwrap(), database_before);
@@ -36527,7 +36527,7 @@ required_fields:
         let error = SqliteStorage::open(&db_path)
             .expect_err("ordinary open must not cross a schema-version boundary");
         assert!(
-            error.to_string().contains("br doctor migrate-schema plan"),
+            error.to_string().contains("agl doctor migrate-schema plan"),
             "refusal must provide the reviewed migration command: {error}"
         );
 
@@ -37533,7 +37533,7 @@ required_fields:
             "CREATE INDEX IF NOT EXISTS idx_issues_due_at ON issues(due_at) WHERE due_at IS NOT NULL",
             "CREATE INDEX IF NOT EXISTS idx_issues_defer_until ON issues(defer_until) WHERE defer_until IS NOT NULL",
             "CREATE INDEX IF NOT EXISTS idx_issues_ready ON issues(status, priority, created_at) WHERE status = 'open' AND ephemeral = 0 AND pinned = 0 AND (is_template = 0 OR is_template IS NULL)",
-            // Issue #354: `br ready` can be configured (workflow.status_groups.ready)
+            // Issue #354: `agl ready` can be configured (workflow.status_groups.ready)
             // to surface statuses beyond `open` (e.g. `rework`). The partial
             // `idx_issues_ready` above only covers `status = 'open'`, so a widened
             // ready group would fall back to a scan on the status leg. The partial
@@ -38279,7 +38279,7 @@ required_fields:
     /// comments.issue_id = issues.id ...)` that re-ran the comment scan for
     /// every outer issue row, while `SEARCH_COUNT_NEEDLE_PREDICATE` already
     /// used the uncorrelated `issues.id IN (SELECT ...)` form. De-correlating
-    /// the result query took `br search <needle> --all` on this repository's
+    /// the result query took `agl search <needle> --all` on this repository's
     /// own tracker from ~5.9s to ~0.05s. This test exists so the two can never
     /// silently disagree again: it asserts the *set* of matching closed issues
     /// found by the result query equals the *number* reported by the count
@@ -41119,7 +41119,7 @@ required_fields:
     /// `PRAGMA wal_checkpoint(TRUNCATE)` is fsqlite's responsibility
     /// — its checkpoint executor decides whether the file is
     /// truncated to zero or retained as a zero-frame header — and
-    /// keeping that detail out of beads_rust's regression suite
+    /// keeping that detail out of agent_ledger's regression suite
     /// avoids a false alarm whenever fsqlite revises its WAL
     /// teardown.
     #[test]

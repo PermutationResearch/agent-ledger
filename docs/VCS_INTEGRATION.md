@@ -1,15 +1,15 @@
 # VCS Integration (Git Baseline)
 
-br never automatically runs version-control commands — all storage lives inside
-`.beads/`. User-invoked reporting commands (`br changelog`, `br orphans`, and
-commit-activity `br stats`) read git history when explicitly called but never
+agl never automatically runs version-control commands — all storage lives inside
+`.beads/`. User-invoked reporting commands (`agl changelog`, `agl orphans`, and
+commit-activity `agl stats`) read git history when explicitly called but never
 write to or modify the repository. This document covers the **git baseline**
 workflow plus best-effort command equivalents for other VCS (hg, jj, Perforce,
 Sapling). Verify details with your VCS docs if your environment differs.
 
 ## Core Principles
 
-- **br never runs git automatically** — VCS operations are explicit and manual.
+- **agl never runs git automatically** — VCS operations are explicit and manual.
   Reporting commands (`changelog`, `orphans`, `stats`) read git history only
   when you invoke them.
 - **Track `.beads/` in version control** — it is the collaboration surface.
@@ -21,7 +21,7 @@ Sapling). Verify details with your VCS docs if your environment differs.
 ### Export before commit
 
 ```bash
-br sync --flush-only
+agl sync --flush-only
 git add .beads/
 git commit -m "Update issues"
 ```
@@ -30,7 +30,7 @@ git commit -m "Update issues"
 
 ```bash
 git pull --rebase
-br sync --import-only
+agl sync --import-only
 ```
 
 ## Common Git Commands
@@ -40,7 +40,7 @@ br sync --import-only
 | Stage `.beads/` changes | `git add .beads/` |
 | Check status | `git status .beads/` |
 | Inspect JSONL diff | `git diff .beads/issues.jsonl` |
-| Resolve JSONL conflicts | `git add .beads/issues.jsonl` (after manual edit), then `br sync --import-only` |
+| Resolve JSONL conflicts | `git add .beads/issues.jsonl` (after manual edit), then `agl sync --import-only` |
 
 ## Conflict Handling (JSONL)
 
@@ -50,7 +50,7 @@ JSONL is line-based, so conflicts are typically straightforward:
 git status .beads/issues.jsonl
 vim .beads/issues.jsonl   # resolve per-line conflicts
 git add .beads/issues.jsonl
-br sync --import-only
+agl sync --import-only
 ```
 
 For more detail, see the README FAQ on JSONL conflicts.

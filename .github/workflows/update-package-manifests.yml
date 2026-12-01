@@ -52,7 +52,7 @@ jobs:
             else
               ext="tar.gz"
             fi
-            FILE="br-${VERSION}-${platform}.${ext}.sha256"
+            FILE="agl-${VERSION}-${platform}.${ext}.sha256"
             echo "Downloading $FILE..."
             curl -fsSL "${RELEASE_URL}/${FILE}" -o "$FILE"
           done
@@ -72,7 +72,7 @@ jobs:
             else
               ext="tar.gz"
             fi
-            FILE="br-${VERSION}-${platform}.${ext}.sha256"
+            FILE="agl-${VERSION}-${platform}.${ext}.sha256"
             if [ -f "$FILE" ]; then
               HASH=$(cat "$FILE" | awk '{print $1}')
               if ! echo "$HASH" | grep -Eq '^[a-f0-9]{64}$'; then
@@ -123,7 +123,7 @@ jobs:
           # Use jq to update the manifest
           jq --arg version "$VERSION" --arg hash "$HASH" '
             .version = $version |
-            .architecture."64bit".url = "https://github.com/Dicklesworthstone/beads_rust/releases/download/v\($version)/br-\($version)-windows_amd64.zip" |
+            .architecture."64bit".url = "https://github.com/PermutationResearch/agent-ledger/releases/download/v\($version)/br-\($version)-windows_amd64.zip" |
             .architecture."64bit".hash = $hash
           ' packaging/scoop/br.json > packaging/scoop/br.json.tmp
 

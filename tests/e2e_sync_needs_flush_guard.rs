@@ -4,23 +4,23 @@
 //! empty database…" / "Refusing to export stale database…").
 //!
 //! Armed state reproduction (the documented happy path that destroyed data):
-//! 1. `br sync --import-only` sees >=1 local record that differs from JSONL
+//! 1. `agl sync --import-only` sees >=1 local record that differs from JSONL
 //!    where local wins -> `needs_flush=true` persisted, no dirty rows.
 //! 2. A git merge fast-forwards a JSONL containing issues the local DB has
 //!    never seen.
-//! 3. `br sync --flush-only` must REFUSE (naming the would-be-lost issues),
+//! 3. `agl sync --flush-only` must REFUSE (naming the would-be-lost issues),
 //!    not silently rewrite the JSONL without them.
 //!
 //! The one legitimate reason `needs_flush` previously needed force semantics
-//! is `br delete --hard` (purge): the DB intentionally holds fewer issues
+//! is `agl delete --hard` (purge): the DB intentionally holds fewer issues
 //! than the JSONL. That flow is covered here too and must keep working via
 //! explicit purged-ID tracking rather than a blanket force.
 
 mod common;
 
-use beads_rust::franken_sync::Connection;
-use beads_rust::model::Issue;
-use beads_rust::util::content_hash;
+use agent_ledger::franken_sync::Connection;
+use agent_ledger::model::Issue;
+use agent_ledger::util::content_hash;
 use common::cli::{BrWorkspace, extract_json_payload, run_br};
 use fsqlite_types::SqliteValue;
 use serde_json::Value;
@@ -251,7 +251,7 @@ fn legacy_workspace_refreshes_row_receipts_before_mutation() {
     let id = parse_created_id(&checked_br(&workspace, &["create", "Legacy"], "create").stdout);
     let db_path = workspace.root.join(".beads/beads.db");
     {
-        let mut storage = beads_rust::storage::SqliteStorage::open(&db_path).unwrap();
+        let mut storage = agent_ledger::storage::SqliteStorage::open(&db_path).unwrap();
         storage
             .set_metadata("jsonl_row_receipt_version", "0")
             .unwrap();
@@ -1112,7 +1112,7 @@ fn e2e_auto_flush_needs_flush_does_not_destroy_merged_issues() {
 }
 
 /// Regression guard for the legitimate flow the old conflation served:
-/// `br delete --hard` purges an issue from the DB, and the subsequent flush
+/// `agl delete --hard` purges an issue from the DB, and the subsequent flush
 /// must still be allowed to write a JSONL with fewer issues (pruning exactly
 /// the purged IDs) without tripping the stale-database guard.
 #[test]

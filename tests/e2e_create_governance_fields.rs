@@ -1,4 +1,4 @@
-//! E2E coverage for issue #408: `br create` accepts `--acceptance-criteria`
+//! E2E coverage for issue #408: `agl create` accepts `--acceptance-criteria`
 //! (visible alias `--acceptance`) and `--agent-context` so a fully governed
 //! issue is created in ONE atomic mutation instead of create + update.
 
@@ -15,7 +15,7 @@ fn show_issue(workspace: &BrWorkspace, id: &str) -> Value {
         "show_issue",
     );
     assert!(show.status.success(), "show failed: {}", show.stderr);
-    // `br show --json` emits an array of issues.
+    // `agl show --json` emits an array of issues.
     let mut issues: Vec<Value> =
         serde_json::from_str(&extract_json_payload(&show.stdout)).expect("show JSON");
     assert_eq!(issues.len(), 1, "expected exactly one issue for {id}");
@@ -39,7 +39,7 @@ fn jsonl_record_for(workspace: &BrWorkspace, id: &str) -> Value {
 }
 
 /// Both fields persist through the single create transaction, appear in the
-/// command's JSON output, in `br show`, and in the first flushed JSONL record.
+/// command's JSON output, in `agl show`, and in the first flushed JSONL record.
 #[test]
 fn e2e_create_with_acceptance_criteria_and_agent_context() {
     let _log = common::test_log("e2e_create_with_acceptance_criteria_and_agent_context");
@@ -128,7 +128,7 @@ fn e2e_create_acceptance_alias() {
 }
 
 /// `--agent-context @file.json` and `@file.yaml` normalize exactly like
-/// `br update --agent-context`.
+/// `agl update --agent-context`.
 #[test]
 fn e2e_create_agent_context_file_forms() {
     let _log = common::test_log("e2e_create_agent_context_file_forms");

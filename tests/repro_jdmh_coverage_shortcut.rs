@@ -15,15 +15,15 @@
 mod common;
 
 use assert_cmd::Command;
-use beads_rust::storage::SqliteStorage;
-use beads_rust::sync::{METADATA_JSONL_CONTENT_HASH, compute_jsonl_hash};
+use agent_ledger::storage::SqliteStorage;
+use agent_ledger::sync::{METADATA_JSONL_CONTENT_HASH, compute_jsonl_hash};
 use serde_json::Value;
 use std::fs;
 use std::path::Path;
 use tempfile::TempDir;
 
 fn br_cmd(cwd: &Path) -> Command {
-    let mut cmd = Command::cargo_bin("br").expect("locate br binary");
+    let mut cmd = Command::cargo_bin("agl").expect("locate agl binary");
     cmd.current_dir(cwd);
     cmd.env("NO_COLOR", "1");
     cmd.env("RUST_LOG", "warn");

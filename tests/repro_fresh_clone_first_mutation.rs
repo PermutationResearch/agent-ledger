@@ -82,7 +82,7 @@ fn jsonl_record_count(beads_dir: &Path) -> usize {
     body.lines().filter(|line| !line.trim().is_empty()).count()
 }
 
-/// `br create` as the very first command in a fresh clone must flush.
+/// `agl create` as the very first command in a fresh clone must flush.
 #[test]
 fn fresh_clone_first_mutation_flushes_without_self_deadlock() {
     let donor = donor_workspace("fcm", &["seed"]);
@@ -154,7 +154,7 @@ fn fresh_clone_first_quiet_mutation_flushes() {
     );
 }
 
-/// `br close` takes the same rebuild-then-flush path through the incremental
+/// `agl close` takes the same rebuild-then-flush path through the incremental
 /// exporter, which acquires the JSONL-family authority at a different call
 /// site than the fresh-export path.
 #[test]

@@ -93,7 +93,7 @@ fn e2e_list_wrap_json_unchanged() {
     assert!(output_wrap.status.success());
 
     // JSON output should be identical (wrap is text-only feature).
-    // `br list --json` emits a paginated envelope `{"issues": [...], "total": N, ...}`,
+    // `agl list --json` emits a paginated envelope `{"issues": [...], "total": N, ...}`,
     // so compare the `issues` array from each run rather than treating the whole
     // body as an array.
     let issues_no_wrap = parse_list_issues(&output_no_wrap.stdout);

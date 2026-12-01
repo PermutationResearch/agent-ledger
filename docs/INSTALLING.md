@@ -1,6 +1,6 @@
 # Installation Guide
 
-Complete installation instructions for `br` (beads_rust), including all supported platforms and methods.
+Complete installation instructions for `agl` (agent_ledger), including all supported platforms and methods.
 
 ---
 
@@ -49,13 +49,13 @@ Complete installation instructions for `br` (beads_rust), including all supporte
 ### One-liner (Cargo)
 
 ```bash
-cargo install --git https://github.com/Dicklesworthstone/beads_rust.git beads_rust --locked
+cargo install --git https://github.com/PermutationResearch/agent-ledger.git agent_ledger --locked
 ```
 
 ### One-liner (Build from Source)
 
 ```bash
-git clone https://github.com/Dicklesworthstone/beads_rust.git && cd beads_rust && cargo build --release && sudo cp target/release/br /usr/local/bin/
+git clone https://github.com/PermutationResearch/agent-ledger.git && cd agent_ledger && cargo build --release && sudo cp target/release/br /usr/local/bin/
 ```
 
 ---
@@ -68,16 +68,16 @@ The simplest method using Rust's package manager:
 
 ```bash
 # Install with all features (including self-update)
-cargo install --git https://github.com/Dicklesworthstone/beads_rust.git beads_rust --locked
+cargo install --git https://github.com/PermutationResearch/agent-ledger.git agent_ledger --locked
 
 # Install without self-update feature
-cargo install --git https://github.com/Dicklesworthstone/beads_rust.git beads_rust --locked --no-default-features
+cargo install --git https://github.com/PermutationResearch/agent-ledger.git agent_ledger --locked --no-default-features
 ```
 
-Keep the explicit `beads_rust` package selector and `--locked` on every git
+Keep the explicit `agent_ledger` package selector and `--locked` on every git
 source install. The selector avoids ambiguity with the repository's fuzz
 package, while `--locked` uses the dependency versions validated against
-beads_rust's pinned nightly instead of resolving a newer, potentially
+agent_ledger's pinned nightly instead of resolving a newer, potentially
 incompatible graph.
 
 **Requirements:**
@@ -94,7 +94,7 @@ rustup install nightly
 rustup default nightly
 
 # Or use nightly for just this install
-rustup run nightly cargo install --git https://github.com/Dicklesworthstone/beads_rust.git beads_rust --locked
+rustup run nightly cargo install --git https://github.com/PermutationResearch/agent-ledger.git agent_ledger --locked
 ```
 
 ### Build from Source
@@ -103,8 +103,8 @@ For development or customization:
 
 ```bash
 # Clone the repository
-git clone https://github.com/Dicklesworthstone/beads_rust.git
-cd beads_rust
+git clone https://github.com/PermutationResearch/agent-ledger.git
+cd agent_ledger
 
 # Build release binary (optimized for size)
 cargo build --release
@@ -144,8 +144,8 @@ family per release: `br-<version>-<platform>.tar.gz` (Linux and macOS) or
 sidecar and a `.minisig` signature (see README "Verify Release Signatures").
 `<platform>` is one of `linux_amd64`, `linux_arm64`, `linux_musl_amd64`,
 `linux_musl_arm64`, `darwin_amd64`, `darwin_arm64`, `windows_amd64`. The
-installer, the Homebrew/Scoop/AUR manifests, and `br upgrade` all use these
-names. Assets with any other prefix (for example `beads_rust-<version>-…`
+installer, the Homebrew/Scoop/AUR manifests, and `agl upgrade` all use these
+names. Assets with any other prefix (for example `agent_ledger-<version>-…`
 with Rust target aliases such as `darwin_aarch64`) are not produced by the
 release workflow, carry no signature, and are unsupported; if you see them on
 a release they came from an out-of-band uploader and should be ignored.
@@ -154,23 +154,23 @@ a release they came from an out-of-band uploader and should be ignored.
 # Example for Linux x86_64
 TAG=v0.5.1
 VERSION="${TAG#v}"
-curl -L "https://github.com/Dicklesworthstone/beads_rust/releases/download/${TAG}/br-${VERSION}-linux_amd64.tar.gz" -o br.tar.gz
-tar -xzf br.tar.gz br
-sudo install -m 0755 br /usr/local/bin/br
+curl -L "https://github.com/PermutationResearch/agent-ledger/releases/download/${TAG}/agl-${VERSION}-linux_amd64.tar.gz" -o br.tar.gz
+tar -xzf br.tar.gz agl
+sudo install -m 0755 agl /usr/local/bin/br
 
 # Example for macOS ARM64
 TAG=v0.5.1
 VERSION="${TAG#v}"
-curl -L "https://github.com/Dicklesworthstone/beads_rust/releases/download/${TAG}/br-${VERSION}-darwin_arm64.tar.gz" -o br.tar.gz
-tar -xzf br.tar.gz br
-sudo install -m 0755 br /usr/local/bin/br
+curl -L "https://github.com/PermutationResearch/agent-ledger/releases/download/${TAG}/agl-${VERSION}-darwin_arm64.tar.gz" -o br.tar.gz
+tar -xzf br.tar.gz agl
+sudo install -m 0755 agl /usr/local/bin/br
 ```
 
 **Verify Checksum:**
 
 ```bash
 # Download checksum file
-curl -L https://github.com/Dicklesworthstone/beads_rust/releases/latest/download/checksums.sha256 -o checksums.sha256
+curl -L https://github.com/PermutationResearch/agent-ledger/releases/latest/download/checksums.sha256 -o checksums.sha256
 
 # Verify (Linux)
 sha256sum -c checksums.sha256 --ignore-missing
@@ -198,8 +198,8 @@ source ~/.cargo/env
 rustup install nightly
 rustup default nightly
 
-# Install br
-cargo install --git https://github.com/Dicklesworthstone/beads_rust.git beads_rust --locked
+# Install agl
+cargo install --git https://github.com/PermutationResearch/agent-ledger.git agent_ledger --locked
 ```
 
 **Fedora/RHEL:**
@@ -208,12 +208,12 @@ cargo install --git https://github.com/Dicklesworthstone/beads_rust.git beads_ru
 # Install build dependencies
 sudo dnf install -y gcc pkg-config openssl-devel
 
-# Install Rust and br
+# Install Rust and agl
 curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 source ~/.cargo/env
 rustup install nightly
 rustup default nightly
-cargo install --git https://github.com/Dicklesworthstone/beads_rust.git beads_rust --locked
+cargo install --git https://github.com/PermutationResearch/agent-ledger.git agent_ledger --locked
 ```
 
 **Arch Linux:**
@@ -222,10 +222,10 @@ cargo install --git https://github.com/Dicklesworthstone/beads_rust.git beads_ru
 # Install dependencies
 sudo pacman -S rust
 
-# Install br
+# Install agl
 rustup install nightly
 rustup default nightly
-cargo install --git https://github.com/Dicklesworthstone/beads_rust.git beads_rust --locked
+cargo install --git https://github.com/PermutationResearch/agent-ledger.git agent_ledger --locked
 ```
 
 ### macOS
@@ -241,8 +241,8 @@ source ~/.cargo/env
 rustup install nightly
 rustup default nightly
 
-# Install br
-cargo install --git https://github.com/Dicklesworthstone/beads_rust.git beads_rust --locked
+# Install agl
+cargo install --git https://github.com/PermutationResearch/agent-ledger.git agent_ledger --locked
 ```
 
 **Apple Silicon (M1/M2/M3):**
@@ -267,8 +267,8 @@ Invoke-WebRequest -Uri https://win.rustup.rs/x86_64 -OutFile rustup-init.exe
 rustup install nightly
 rustup default nightly
 
-# Install br
-cargo install --git https://github.com/Dicklesworthstone/beads_rust.git beads_rust --locked
+# Install agl
+cargo install --git https://github.com/PermutationResearch/agent-ledger.git agent_ledger --locked
 ```
 
 **With WSL2 (Recommended for Windows):**
@@ -280,20 +280,20 @@ curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
 source ~/.cargo/env
 rustup install nightly
 rustup default nightly
-cargo install --git https://github.com/Dicklesworthstone/beads_rust.git beads_rust --locked
+cargo install --git https://github.com/PermutationResearch/agent-ledger.git agent_ledger --locked
 ```
 
 ---
 
 ## Configuration
 
-After installation, br works out of the box. Optional configuration:
+After installation, agl works out of the box. Optional configuration:
 
 ### Initialize in a Project
 
 ```bash
 cd your-project
-br init
+agl init
 ```
 
 This creates:
@@ -336,37 +336,37 @@ default_priority: 1
 
 ```bash
 # Check version
-br version
+agl version
 
 # Expected output:
-# br 0.1.0 (abc1234)
+# agl 0.1.0 (abc1234)
 # Built: 2026-01-17
 
 # Check help
-br --help
+agl --help
 
 # Run a simple command
-br init
-br create "Test issue" --type task
-br list
-br delete bd-xxx  # Clean up test issue
+agl init
+agl create "Test issue" --type task
+agl list
+agl delete bd-xxx  # Clean up test issue
 ```
 
 ---
 
 ## Self-Update
 
-br includes a built-in update mechanism:
+agl includes a built-in update mechanism:
 
 ```bash
 # Check for updates
-br upgrade --check
+agl upgrade --check
 
 # Install updates
-br upgrade
+agl upgrade
 
 # Force reinstall current version
-br upgrade --force
+agl upgrade --force
 ```
 
 **Disable self-update:**
@@ -374,7 +374,7 @@ br upgrade --force
 If you prefer to manage updates manually, build without the self_update feature:
 
 ```bash
-cargo install --git https://github.com/Dicklesworthstone/beads_rust.git beads_rust --locked --no-default-features
+cargo install --git https://github.com/PermutationResearch/agent-ledger.git agent_ledger --locked --no-default-features
 ```
 
 ---
@@ -421,7 +421,7 @@ Make sure you're running the cargo install command, not trying to build from a n
 
 ```bash
 # Correct: install from git
-cargo install --git https://github.com/Dicklesworthstone/beads_rust.git beads_rust --locked
+cargo install --git https://github.com/PermutationResearch/agent-ledger.git agent_ledger --locked
 
 # Wrong: trying to build without cloning first
 cargo build  # This requires Cargo.toml in current directory
@@ -435,7 +435,7 @@ You need the Rust nightly toolchain:
 rustup install nightly
 rustup default nightly
 # Or use: rustup run nightly cargo install --git \
-#   https://github.com/Dicklesworthstone/beads_rust.git --locked
+#   https://github.com/PermutationResearch/agent-ledger.git --locked
 ```
 
 #### "error: linker `cc` not found"
@@ -476,24 +476,24 @@ If you see "database is locked" errors:
 # Check for stale locks
 ls -la .beads/*.db-*
 
-# Remove stale lock files (only if br is not running)
+# Remove stale lock files (only if agl is not running)
 rm .beads/*.db-shm .beads/*.db-wal .beads/*.db-journal
 ```
 
 #### Self-Update Fails
 
-If `br upgrade` fails:
+If `agl upgrade` fails:
 
 ```bash
 # Manual update
-cargo install --git https://github.com/Dicklesworthstone/beads_rust.git beads_rust --locked --force
+cargo install --git https://github.com/PermutationResearch/agent-ledger.git agent_ledger --locked --force
 ```
 
 ### Getting Help
 
 - **Documentation**: [docs/](./README.md)
 - **Troubleshooting**: [docs/TROUBLESHOOTING.md](./TROUBLESHOOTING.md)
-- **Issues**: [GitHub Issues](https://github.com/Dicklesworthstone/beads_rust/issues)
+- **Issues**: [GitHub Issues](https://github.com/PermutationResearch/agent-ledger/issues)
 
 ---
 

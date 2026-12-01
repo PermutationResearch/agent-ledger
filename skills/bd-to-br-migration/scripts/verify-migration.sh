@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verify bd → br migration is complete for a file
+# Verify bd → agl migration is complete for a file
 # Usage: ./verify-migration.sh <file.md>
 #
 # Exit codes:
@@ -59,7 +59,7 @@ fi
 # Check for daemon references (should be removed)
 daemon_refs=$(grep -ci 'daemon' "$file" 2>/dev/null || echo "0")
 if [[ "$daemon_refs" -gt 0 ]]; then
-    echo "  ⚠ WARN: Found $daemon_refs daemon references (br has no daemon)"
+    echo "  ⚠ WARN: Found $daemon_refs daemon references (agl has no daemon)"
     warnings=$((warnings + 1))
 fi
 
@@ -67,24 +67,24 @@ echo ""
 
 # === Check if file has beads content ===
 
-has_beads=$(grep -c 'beads\|\.beads\|br ready\|br sync' "$file" 2>/dev/null || echo "0")
+has_beads=$(grep -c 'beads\|\.beads\|agl ready\|agl sync' "$file" 2>/dev/null || echo "0")
 
 if [[ "$has_beads" -gt 0 ]]; then
-    echo "Checking for required br patterns (file has beads content)..."
+    echo "Checking for required agl patterns (file has beads content)..."
 
-    # Check for br sync --flush-only
-    br_sync=$(grep -c 'br sync --flush-only' "$file" 2>/dev/null || echo "0")
+    # Check for agl sync --flush-only
+    br_sync=$(grep -c 'agl sync --flush-only' "$file" 2>/dev/null || echo "0")
     if [[ "$br_sync" -eq 0 ]]; then
-        echo "  ⚠ WARN: No 'br sync --flush-only' found (expected if file has sync sections)"
+        echo "  ⚠ WARN: No 'agl sync --flush-only' found (expected if file has sync sections)"
         warnings=$((warnings + 1))
     else
-        echo "  ✓ PASS: Found $br_sync 'br sync --flush-only' references"
+        echo "  ✓ PASS: Found $br_sync 'agl sync --flush-only' references"
     fi
 
     # Check for git add .beads/
     git_add=$(grep -c 'git add .beads/' "$file" 2>/dev/null || echo "0")
     if [[ "$git_add" -eq 0 && "$br_sync" -gt 0 ]]; then
-        echo "  ⚠ WARN: No 'git add .beads/' found (required after br sync)"
+        echo "  ⚠ WARN: No 'git add .beads/' found (required after agl sync)"
         warnings=$((warnings + 1))
     elif [[ "$git_add" -gt 0 ]]; then
         echo "  ✓ PASS: Found $git_add 'git add .beads/' references"
@@ -99,7 +99,7 @@ if [[ "$has_beads" -gt 0 ]]; then
         echo "  ✓ PASS: Non-invasive note present"
     fi
 else
-    echo "Note: File does not appear to have beads content (skipping br pattern checks)"
+    echo "Note: File does not appear to have beads content (skipping agl pattern checks)"
 fi
 
 # === Summary ===

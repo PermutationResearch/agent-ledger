@@ -1,21 +1,21 @@
 #!/usr/bin/env bash
-# Benchmark runner - measures br performance with timing and optional comparisons.
+# Benchmark runner - measures agl performance with timing and optional comparisons.
 #
 # Usage:
 #   scripts/bench.sh                    # Run all benchmarks
 #   scripts/bench.sh --quick            # Run quick comparison only (no criterion)
 #   scripts/bench.sh --criterion        # Run criterion benchmarks only
-#   scripts/bench.sh --compare          # Compare br vs bd performance
+#   scripts/bench.sh --compare          # Compare agl vs bd performance
 #   scripts/bench.sh --json             # Output summary as JSON
 #   scripts/bench.sh --save NAME        # Save baseline as NAME
 #   scripts/bench.sh --baseline NAME    # Compare against baseline NAME
 #
 # Environment:
 #   HARNESS_ARTIFACTS=1       Enable artifact logging to target/test-artifacts/
-#   BR_BINARY=/path/to/br     Override br binary location
+#   AGL_BINARY=/path/to/br     Override agl binary location
 #   BD_BINARY=/path/to/bd     Override bd binary location (for comparison)
 #   BENCH_TIMEOUT=600         Per-benchmark timeout in seconds (default: 300)
-#   BENCH_DATASET=beads_rust  Dataset to use for benchmarks
+#   BENCH_DATASET=agent_ledger  Dataset to use for benchmarks
 #
 # Output:
 #   - Exit code 0 on success, 1 on failure
@@ -38,7 +38,7 @@ COMPARE_BD=0
 SAVE_BASELINE=""
 USE_BASELINE=""
 TIMEOUT="${BENCH_TIMEOUT:-300}"
-DATASET="${BENCH_DATASET:-beads_rust}"
+DATASET="${BENCH_DATASET:-agent_ledger}"
 
 log() {
     if [[ "$JSON_OUTPUT" -eq 0 ]]; then
@@ -113,7 +113,7 @@ if [[ -z "${BENCH_CONFIRM:-}" ]] && [[ "$JSON_OUTPUT" -eq 0 ]] && [[ "$QUICK_ONL
 fi
 
 # Ensure build is up to date (release mode for accurate benchmarks)
-log "Building br binary (release)..."
+log "Building agl binary (release)..."
 cd "$PROJECT_ROOT"
 cargo build --release --quiet 2>/dev/null || cargo build --release
 
@@ -167,9 +167,9 @@ run_criterion_benchmarks() {
     fi
 }
 
-# br vs bd comparison
+# agl vs bd comparison
 run_bd_comparison() {
-    log "Running br vs bd performance comparison..."
+    log "Running agl vs bd performance comparison..."
 
     # Find bd binary
     BD_PATH="${BD_BINARY:-}"
@@ -188,9 +188,9 @@ run_bd_comparison() {
         return
     fi
 
-    BR_PATH="$PROJECT_ROOT/target/release/br"
+    AGL_PATH="$PROJECT_ROOT/target/release/br"
 
-    log "  br: $BR_PATH"
+    log "  br: $AGL_PATH"
     log "  bd: $BD_PATH"
 
     # Simple timing comparison on common operations
@@ -207,9 +207,9 @@ run_bd_comparison() {
         fi
         first=0
 
-        # Time br
+        # Time agl
         local br_start=$(date +%s.%N)
-        "$BR_PATH" $op >/dev/null 2>&1 || true
+        "$AGL_PATH" $op >/dev/null 2>&1 || true
         local br_end=$(date +%s.%N)
         local br_time=$(echo "$br_end - $br_start" | bc)
 

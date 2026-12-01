@@ -56,7 +56,7 @@ static DATE_RE: LazyLock<Regex> =
 static VERSION_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r"\s+\((?:HEAD|[A-Za-z0-9._/-]+)@[a-f0-9]+\)").expect("version regex")
 });
-/// The build profile label embedded in `br --version` output, e.g., `(dev)`
+/// The build profile label embedded in `agl --version` output, e.g., `(dev)`
 /// or `(release)`.  Snapshot tests may run under either profile depending on
 /// `cargo test` vs `cargo test --release`, so mask to a stable placeholder.
 static BUILD_PROFILE_RE: LazyLock<Regex> =
@@ -66,12 +66,12 @@ static OWNER_RE: LazyLock<Regex> =
 /// Version numbers in human-readable output.
 ///
 /// Covers both the `version 0.1.7` form and the bare `br 0.2.19` form that
-/// `br doctor`'s `binary_version` check prints. Without the latter the doctor
+/// `agl doctor`'s `binary_version` check prints. Without the latter the doctor
 /// snapshot carries the crate version verbatim and breaks on every release.
 static VERSION_NUM_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"\b(version|br) \d+\.\d+\.\d+(?:-[A-Za-z0-9.]+)?").expect("version number regex")
+    Regex::new(r"\b(version|agl) \d+\.\d+\.\d+(?:-[A-Za-z0-9.]+)?").expect("version number regex")
 });
-/// The `ENGINE ...` summary line `br doctor` prints: engine version, the
+/// The `ENGINE ...` summary line `agl doctor` prints: engine version, the
 /// sidecars present, and the opener-lease state all depend on the engine
 /// build and the host, so the whole line is masked.
 static ENGINE_LINE_RE: LazyLock<Regex> =
@@ -79,7 +79,7 @@ static ENGINE_LINE_RE: LazyLock<Regex> =
 static LINE_NUM_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\.rs:\d+:").expect("line number regex"));
 /// `tracing` source-location annotation that appears in dev builds after the
-/// target-and-colon, e.g., `beads_rust::sync::path: src/sync/path.rs:123:`.
+/// target-and-colon, e.g., `agent_ledger::sync::path: src/sync/path.rs:123:`.
 /// Release builds omit it.  Normalize by deleting the segment entirely so the
 /// dev-vs-release formatter delta does not cause snapshot drift.
 static TRACING_SRC_LOC_RE: LazyLock<Regex> =
@@ -111,19 +111,19 @@ static TMP_PID_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(\.jsonl|\.db)\.\d+\.tmp").expect("pid tmp file regex"));
 static DURATION_MS_RE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\d+(\.\d+)?\s*(ms|µs|ns|s)").expect("duration regex"));
-/// `br doctor` checks whose result is determined by the machine the test runs
-/// on rather than by anything br did (`beads_rust-alur`). Both made the doctor
+/// `agl doctor` checks whose result is determined by the machine the test runs
+/// on rather than by anything agl did (`beads_rust-alur`). Both made the doctor
 /// golden pass on a developer box and fail on an rch remote worker:
 ///
 /// - `sqlite3.integrity_check` shells out to the system `sqlite3` binary and
 ///   degrades to a WARN when it is absent. Workers have no `sqlite3`.
 /// - `binary_version` reports either "matches (or is ahead of) Cargo.toml at
-///   <path> (<version>)" or "no beads_rust Cargo.toml reachable from .beads/ —
-///   not flagging", depending on whether a `beads_rust` manifest happens to sit
+///   <path> (<version>)" or "no agent_ledger Cargo.toml reachable from .beads/ —
+///   not flagging", depending on whether a `agent_ledger` manifest happens to sit
 ///   above the temp workspace. rch sets `TMPDIR` *inside* the synced repo, so
 ///   the worker takes the first branch and a developer box the second. It also
 ///   leaks a bare version number that `VERSION_NUM_RE` does not catch, since
-///   that pattern requires a `version `/`br ` prefix.
+///   that pattern requires a `version `/`agl ` prefix.
 ///
 /// Masking the whole result line — rather than skipping the test — keeps the
 /// other ~50 doctor checks under exact comparison everywhere. The check name is
@@ -170,7 +170,7 @@ pub struct TextNormConfig {
     /// Mask version numbers (e.g., "version 0.1.7" → "version X.Y.Z")
     pub mask_version_numbers: bool,
     /// Mask check results whose status depends on optional tooling being
-    /// installed on the host rather than on anything br did
+    /// installed on the host rather than on anything agl did
     /// (`beads_rust-alur`).
     pub mask_host_tooling: bool,
 }
@@ -408,7 +408,7 @@ impl TextDiff {
 /// Apply normalization with logging of what was changed.
 #[allow(clippy::too_many_lines)]
 fn normalize_text_with_log(text: &str, config: &TextNormConfig) -> (String, Vec<String>) {
-    const VCS_STATUS_SENTINEL: &str = "BR_VCS_STATUS_COMMAND_SENTINEL";
+    const VCS_STATUS_SENTINEL: &str = "AGL_VCS_STATUS_COMMAND_SENTINEL";
 
     let mut normalized = text.to_string();
     let mut log = Vec::new();
@@ -615,7 +615,7 @@ fn normalize_id_string(s: &str) -> String {
 /// feature `serde_json::Number` serializes through *foreign* serializers —
 /// like insta's Content model — as a private newtype struct, leaking
 /// `{"$serde_json::private::Number": "2"}` into snapshots even though
-/// serde_json's own output bytes (what `br --json` actually prints) are
+/// serde_json's own output bytes (what `agl --json` actually prints) are
 /// unchanged. Re-emit every number as a primitive i64/u64/f64 so the
 /// goldens stay byte-identical regardless of that feature flag.
 pub struct SnapshotJson<'a>(pub &'a Value);
@@ -670,7 +670,7 @@ pub fn normalize_json(json: &Value) -> Value {
                         Value::String("TIMESTAMP".to_string())
                     }
                     "content_hash" => Value::String("HASH".to_string()),
-                    // Normalize source_repo/source_repo_path: br resolves "." to the absolute
+                    // Normalize source_repo/source_repo_path: agl resolves "." to the absolute
                     // path of the workspace; under tempdir-based tests this is
                     // a randomly-named ".tmpXXXXXX" path, so the snapshot must
                     // collapse it back to a stable token. (Issue surfaced by
@@ -840,11 +840,11 @@ mod golden_snapshot_tests {
 
     #[test]
     fn test_redact_issue_ids() {
-        let input = "Issue bd-abc123 depends on beads_rust-xyz789";
+        let input = "Issue bd-abc123 depends on agent_ledger-xyz789";
         let snapshot = TextSnapshot::golden(input);
         assert!(snapshot.normalized.contains("ID-REDACTED"));
         assert!(!snapshot.normalized.contains("bd-abc123"));
-        assert!(!snapshot.normalized.contains("beads_rust-xyz789"));
+        assert!(!snapshot.normalized.contains("agent_ledger-xyz789"));
     }
 
     #[test]
@@ -857,13 +857,13 @@ mod golden_snapshot_tests {
 
     #[test]
     fn test_mask_git_hash() {
-        let input = "br version 0.1.0 (dev) (main@abc1234)";
+        let input = "agl version 0.1.0 (dev) (main@abc1234)";
         let snapshot = TextSnapshot::golden(input);
-        assert_eq!(snapshot.normalized, "br version X.Y.Z (BUILD)");
+        assert_eq!(snapshot.normalized, "agl version X.Y.Z (BUILD)");
         assert!(!snapshot.normalized.contains("abc1234"));
     }
 
-    /// `br doctor`'s `binary_version` check prints the bare `br <semver>` form
+    /// `agl doctor`'s `binary_version` check prints the bare `agl <semver>` form
     /// rather than `version <semver>`. Leaving it unmasked pins the crate
     /// version into the doctor golden and breaks it on every release.
     ///
@@ -873,12 +873,12 @@ mod golden_snapshot_tests {
     /// survive if the line does not. Both properties are asserted here.
     #[test]
     fn test_mask_bare_br_version() {
-        let input = "OK binary_version: Running br 0.2.19; no beads_rust Cargo.toml reachable";
+        let input = "OK binary_version: Running br 0.2.19; no agent_ledger Cargo.toml reachable";
         let snapshot = TextSnapshot::golden(input);
         assert_eq!(snapshot.normalized, "HOST-DEPENDENT binary_version");
         assert!(!snapshot.normalized.contains("0.2.19"));
 
-        // The bare `br <semver>` form is still masked wherever it appears
+        // The bare `agl <semver>` form is still masked wherever it appears
         // outside a check-result line, which is what VERSION_NUM_RE is for.
         let loose = TextSnapshot::golden("Running br 0.2.19 from /usr/local/bin");
         assert_eq!(loose.normalized, "Running br X.Y.Z from /usr/local/bin");
@@ -888,9 +888,9 @@ mod golden_snapshot_tests {
     /// otherwise a `-rc.1` build leaves a dangling fragment in the golden.
     #[test]
     fn test_mask_prerelease_version() {
-        let input = "br version 0.2.19-rc.1";
+        let input = "agl version 0.2.19-rc.1";
         let snapshot = TextSnapshot::golden(input);
-        assert_eq!(snapshot.normalized, "br version X.Y.Z");
+        assert_eq!(snapshot.normalized, "agl version X.Y.Z");
     }
 
     #[test]
@@ -919,7 +919,7 @@ mod golden_snapshot_tests {
     #[test]
     fn test_mask_nested_temp_paths() {
         let input =
-            "Temp file at /data/projects/beads_rust/.rch-target-worker/.tmpABC123XYZ/.beads";
+            "Temp file at /data/projects/agent_ledger/.rch-target-worker/.tmpABC123XYZ/.beads";
         let snapshot = TextSnapshot::golden(input);
         assert_eq!(snapshot.normalized, "Temp file at /TMP/.beads");
     }
@@ -937,10 +937,10 @@ mod golden_snapshot_tests {
         // (the whole check-result line is host-dependent, so step 13b
         // replaces it outright); no version number may survive.
         let outside_tree = TextSnapshot::golden(
-            "OK binary_version: Running br 0.2.15; no beads_rust Cargo.toml reachable from .beads/ — not flagging",
+            "OK binary_version: Running br 0.2.15; no agent_ledger Cargo.toml reachable from .beads/ — not flagging",
         );
         let inside_tree = TextSnapshot::golden(
-            "OK binary_version: Running br 0.2.19; matches (or is ahead of) Cargo.toml at /data/projects/beads_rust/Cargo.toml (0.2.19)",
+            "OK binary_version: Running br 0.2.19; matches (or is ahead of) Cargo.toml at /data/projects/agent_ledger/Cargo.toml (0.2.19)",
         );
         assert_eq!(outside_tree.normalized, "HOST-DEPENDENT binary_version");
         assert_eq!(inside_tree.normalized, outside_tree.normalized);
@@ -1141,13 +1141,13 @@ mod host_tooling_masking_tests {
     }
 
     /// `beads_rust-alur`: `binary_version`'s message depends on whether a
-    /// `beads_rust` Cargo.toml sits above the temp workspace — true on rch
+    /// `agent_ledger` Cargo.toml sits above the temp workspace — true on rch
     /// workers, which put `TMPDIR` inside the synced repo, false on a developer
     /// box. Both forms must normalize to the same text.
     #[test]
     fn binary_version_message_is_host_independent() {
-        let in_repo = "OK binary_version: Running br 0.2.19; matches (or is ahead of) Cargo.toml at /data/projects/beads_rust/Cargo.toml (0.2.19)\n";
-        let outside_repo = "OK binary_version: Running br 0.2.19; no beads_rust Cargo.toml reachable from .beads/ — not flagging\n";
+        let in_repo = "OK binary_version: Running br 0.2.19; matches (or is ahead of) Cargo.toml at /data/projects/agent_ledger/Cargo.toml (0.2.19)\n";
+        let outside_repo = "OK binary_version: Running br 0.2.19; no agent_ledger Cargo.toml reachable from .beads/ — not flagging\n";
 
         assert_eq!(
             normalize_output(in_repo),

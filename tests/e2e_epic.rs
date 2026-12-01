@@ -896,8 +896,8 @@ fn e2e_epic_deleted_child_removes_dependency() {
     );
 }
 
-/// GH #517: `br epic close-eligible` must evaluate `close_policy` like
-/// `br close` does. An epic whose close the policy rejects must not be closed
+/// GH #517: `agl epic close-eligible` must evaluate `close_policy` like
+/// `agl close` does. An epic whose close the policy rejects must not be closed
 /// through this path, and the batch stays all-or-nothing.
 #[test]
 #[allow(clippy::too_many_lines)]

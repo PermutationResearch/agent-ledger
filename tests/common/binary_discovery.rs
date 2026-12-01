@@ -15,16 +15,16 @@ use std::process::{Command, Stdio};
 /// `#[ignore]` ledger in `tests/conformance.rs` and the one
 /// `.github/workflows/conformance.yml` pins. Older releases are missing flags
 /// the tests drive (`bd defer --until`, for one), so they produce failures that
-/// describe bd's history rather than a br defect.
+/// describe bd's history rather than a agl defect.
 ///
 /// This floor used to read `0.5.0`, which admitted the entire 0.4x line: the
 /// comparison is numeric per component, so `0.40.0` compares *greater* than
 /// `0.5.0` (40 > 5) and sailed through.
 const MIN_BD_VERSION: &str = "0.46.0";
 
-/// First bd version that abandoned the "classic" architecture br is frozen against.
+/// First bd version that abandoned the "classic" architecture agl is frozen against.
 ///
-/// br is a port of *classic* beads: SQLite as primary storage with a JSONL export
+/// agl is a port of *classic* beads: SQLite as primary storage with a JSONL export
 /// (see `README.md`). bd v0.50.0 switched its default backend to Dolt and made
 /// `no-db` (JSONL-only, no SQLite) the default for `bd init`. A v0.50+ binary is
 /// therefore not a valid conformance reference:
@@ -38,7 +38,7 @@ const MIN_BD_VERSION: &str = "0.46.0";
 ///   text conformance suite diffs advisory noise rather than issue rendering.
 ///
 /// Comparing against such a binary produces dozens of failures that describe
-/// upstream's evolution, not a br defect. The bound is exclusive: bd must satisfy
+/// upstream's evolution, not a agl defect. The bound is exclusive: bd must satisfy
 /// `MIN_BD_VERSION <= version < MAX_BD_VERSION_EXCLUSIVE`.
 const MAX_BD_VERSION_EXCLUSIVE: &str = "0.50.0";
 
@@ -100,19 +100,19 @@ impl DiscoveredBinaries {
     }
 }
 
-/// Discover br binary (from cargo build).
+/// Discover agl binary (from cargo build).
 fn discover_br() -> Result<BinaryVersion, String> {
-    // First check if BR_BINARY env var is set
-    if let Ok(br_path) = std::env::var("BR_BINARY") {
+    // First check if AGL_BINARY env var is set
+    if let Ok(br_path) = std::env::var("AGL_BINARY") {
         let path = PathBuf::from(&br_path);
         if path.exists() {
             return probe_binary("br", &path);
         }
-        return Err(format!("BR_BINARY={br_path} does not exist"));
+        return Err(format!("AGL_BINARY={br_path} does not exist"));
     }
 
     // Try cargo-built binary
-    let cargo_bin = assert_cmd::cargo::cargo_bin!("br");
+    let cargo_bin = assert_cmd::cargo::cargo_bin!("agl");
     if cargo_bin.exists() {
         return probe_binary("br", cargo_bin);
     }
@@ -129,7 +129,7 @@ fn discover_br() -> Result<BinaryVersion, String> {
         return probe_binary("br", &path);
     }
 
-    Err("br binary not found. Build with `cargo build` first.".to_string())
+    Err("agl binary not found. Build with `cargo build` first.".to_string())
 }
 
 /// Discover bd binary (Go beads).
@@ -184,7 +184,7 @@ fn probe_binary(name: &str, path: &Path) -> Result<BinaryVersion, String> {
         && looks_like_br(&output)
     {
         return Err(format!(
-            "bd binary at {} appears to be br; set BD_BINARY to real bd",
+            "bd binary at {} appears to be agl; set BD_BINARY to real bd",
             path.display()
         ));
     }
@@ -307,9 +307,9 @@ fn which(name: &str) -> Option<PathBuf> {
     })
 }
 
-/// Discover both br and bd binaries.
+/// Discover both agl and bd binaries.
 ///
-/// Returns error only if br is not found (bd is optional for non-conformance tests).
+/// Returns error only if agl is not found (bd is optional for non-conformance tests).
 pub fn discover_binaries() -> Result<DiscoveredBinaries, String> {
     let br = discover_br()?;
     let bd = discover_bd();
@@ -357,10 +357,10 @@ pub fn bd_skip_reason() -> Option<String> {
         ));
     };
 
-    // `bd` aliased or symlinked to `br` would compare br against itself.
+    // `bd` aliased or symlinked to `agl` would compare agl against itself.
     if looks_like_br(&stdout) {
         return Some(format!(
-            "'{bd_bin}' is br, not Go bd — conformance would compare br against itself. {REMEDY}"
+            "'{bd_bin}' is br, not Go bd — conformance would compare agl against itself. {REMEDY}"
         ));
     }
 
@@ -390,7 +390,7 @@ pub fn bd_skip_reason() -> Option<String> {
 
     if compare_versions(&version, MAX_BD_VERSION_EXCLUSIVE).is_ge() {
         return Some(format!(
-            "bd {version} at '{bd_bin}' is past the classic architecture br is frozen against \
+            "bd {version} at '{bd_bin}' is past the classic architecture agl is frozen against \
              (requires < {MAX_BD_VERSION_EXCLUSIVE}). bd v0.50+ defaults to Dolt and to \
              JSONL-only `no-db` mode, so it exposes no SQLite schema, writes a different \
              config.yaml, and prints migration banners on every command. {REMEDY}"
@@ -421,7 +421,7 @@ fn compare_versions(a: &str, b: &str) -> std::cmp::Ordering {
     let av = parse(a);
     let bv = parse(b);
 
-    av.cmp(&bv)
+    av.cmp(&aglv)
 }
 
 #[cfg(test)]
@@ -431,7 +431,7 @@ mod tests {
     #[test]
     fn test_discover_br() {
         let result = discover_br();
-        assert!(result.is_ok(), "br should be discoverable: {result:?}");
+        assert!(result.is_ok(), "agl should be discoverable: {result:?}");
 
         let version = result.unwrap();
         assert_eq!(version.binary, "br");
@@ -470,7 +470,7 @@ mod tests {
         assert_eq!(compare_versions("1.0.0", "0.5.0"), Ordering::Greater);
     }
 
-    /// The classic-architecture window must accept the bd releases br was ported
+    /// The classic-architecture window must accept the bd releases agl was ported
     /// against and reject the Dolt-default line, including the double-digit minor
     /// versions that a naive lexicographic comparison would order wrongly.
     #[test]

@@ -1,7 +1,7 @@
 mod common;
 
-use beads_rust::model::{Issue, IssueType, Priority, Status};
-use beads_rust::storage::SqliteStorage;
+use agent_ledger::model::{Issue, IssueType, Priority, Status};
+use agent_ledger::storage::SqliteStorage;
 use chrono::Utc;
 use common::cli::{BrWorkspace, extract_json_payload, run_br};
 use std::fs;

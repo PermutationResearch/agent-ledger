@@ -3,7 +3,7 @@
 //! fsqlite 0.2 made every engine entry point `async` with `!Send` futures
 //! (the engine is `Rc<RefCell<..>>` internally; it was already `!Send` at
 //! 0.1.x — only the call shape changed), and fsqlite 0.3 moved the runtime
-//! family to asupersync 0.4.4. br's storage layer is fully synchronous, so
+//! family to asupersync 0.4.4. agl's storage layer is fully synchronous, so
 //! this module preserves the pre-0.2 blocking call shape by driving each
 //! engine future to completion on the calling thread with a private
 //! current-thread `asupersync` runtime (the proven sqlmodel/cass
@@ -22,7 +22,7 @@
 //! runtime instead of re-entering `block_on` on the same runtime instance.
 //!
 //! Everything outside this module refers to the engine through
-//! `crate::franken_sync::` (or `beads_rust::franken_sync::` from integration
+//! `crate::franken_sync::` (or `agent_ledger::franken_sync::` from integration
 //! tests); only this module names the `fsqlite` dependency directly for
 //! connection/statement driving.
 
@@ -354,7 +354,7 @@ impl Connection {
         if let Some(error) = tests::take_recovery_configuration_error(checkpoint_on_close) {
             return Err(error);
         }
-        // br already serializes mutations through its workspace write lock
+        // agl already serializes mutations through its workspace write lock
         // and owns whole-transaction retries. Keep the engine on SQLite's
         // single-writer semantics so a schema rebuild cannot be rejected by
         // MVCC validation against its own INSERT..SELECT + DROP write set.
@@ -872,7 +872,7 @@ pub(crate) mod tests {
     pub(super) fn run_recovery_test_in_subprocess(name: &str) -> bool {
         // As in #506, do not create a fixture whose leases can be inherited
         // by unrelated tests' children in the parallel parent process.
-        const CHILD_ENV: &str = "BR_TEST_ISOLATED_RECOVERY_CLOSE";
+        const CHILD_ENV: &str = "AGL_TEST_ISOLATED_RECOVERY_CLOSE";
         if std::env::var(CHILD_ENV).as_deref() == Ok(name) {
             return false;
         }

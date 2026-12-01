@@ -1,5 +1,5 @@
-//! A downstream reader that closes the pipe early (`br list | head`) must end
-//! `br` the way it ends every other Unix filter (#434).
+//! A downstream reader that closes the pipe early (`agl list | head`) must end
+//! `agl` the way it ends every other Unix filter (#434).
 //!
 //! Text output dies quietly by `SIGPIPE`; structured JSON output keeps the
 //! broken-pipe-is-not-an-error contract from `d14ec978` and exits 0. Neither
@@ -19,14 +19,14 @@ const SIGPIPE: i32 = 13;
 /// `SIGABRT` — the status the bug produced (core dump, exit 134).
 const SIGABRT: i32 = 6;
 
-/// Run `br` with a stdout pipe whose read end is already closed, so the
+/// Run `agl` with a stdout pipe whose read end is already closed, so the
 /// child's very first write hits `EPIPE` regardless of scheduling or output
 /// size, and return its exit status plus captured stderr.
 fn run_br_with_closed_stdout(workspace: &BrWorkspace, args: &[&str]) -> (ExitStatus, String) {
     let (reader, writer) = io::pipe().expect("create stdout pipe");
     drop(reader);
 
-    let mut cmd = Command::new(env!("CARGO_BIN_EXE_br"));
+    let mut cmd = Command::new(env!("CARGO_BIN_EXE_agl"));
     cmd.args(args)
         .current_dir(&workspace.root)
         .stdin(Stdio::null())
@@ -40,8 +40,8 @@ fn run_br_with_closed_stdout(workspace: &BrWorkspace, args: &[&str]) -> (ExitSta
             || name.starts_with("BEADS_")
             || matches!(
                 name.as_ref(),
-                "BR_DISABLE_READ_ONLY_FAST_OPEN"
-                    | "BR_OUTPUT_FORMAT"
+                "AGL_DISABLE_READ_ONLY_FAST_OPEN"
+                    | "AGL_OUTPUT_FORMAT"
                     | "TOON_DEFAULT_FORMAT"
                     | "TOON_STATS"
             )
@@ -53,12 +53,12 @@ fn run_br_with_closed_stdout(workspace: &BrWorkspace, args: &[&str]) -> (ExitSta
         .env("NO_COLOR", "1")
         .env("RUST_LOG", "error");
 
-    let output = cmd.output().expect("spawn br with closed stdout");
+    let output = cmd.output().expect("spawn agl with closed stdout");
     let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
     assert_ne!(
         output.status.signal(),
         Some(SIGABRT),
-        "br aborted on a closed pipe; stderr: {stderr}"
+        "agl aborted on a closed pipe; stderr: {stderr}"
     );
     (output.status, stderr)
 }

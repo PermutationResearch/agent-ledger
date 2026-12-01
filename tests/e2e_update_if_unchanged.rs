@@ -1,4 +1,4 @@
-//! E2E: `br update --if-unchanged` (GitHub #500).
+//! E2E: `agl update --if-unchanged` (GitHub #500).
 //!
 //! The lost update this guards against needs no concurrency to reproduce —
 //! only a stale read. Two writers read the same prose field, each revises it,

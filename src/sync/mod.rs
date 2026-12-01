@@ -1,4 +1,4 @@
-//! JSONL import/export for `beads_rust`.
+//! JSONL import/export for `agent_ledger`.
 //!
 //! This module handles:
 //! - Export: `SQLite` -> JSONL (for git tracking)
@@ -19,7 +19,7 @@ pub mod witness;
 /// every routine that writes a full-size JSONL artifact (temp export, history
 /// snapshot) records itself here. The counters are thread-local so tests can
 /// assert how many passes one command makes without cross-talk from parallel
-/// tests. They exist because a single-line `br update` on a 40 MB tracker once
+/// tests. They exist because a single-line `agl update` on a 40 MB tracker once
 /// read `issues.jsonl` eleven times and wrote it twice (GitHub #485).
 pub mod io_stats {
     use std::cell::Cell;
@@ -1372,7 +1372,7 @@ fn database_write_authority_path(database_path: &Path) -> Result<PathBuf> {
         ))
     })?;
     let mut hasher = Sha256::new();
-    hasher.update(b"beads-rust-database-write-authority-v1\0");
+    hasher.update(b"agent-ledger-database-write-authority-v1\0");
     update_sync_path_digest(&mut hasher, &canonical_key);
     let digest = hex_encode(&hasher.finalize());
     Ok(parent.join(format!(".br-db-write-{}.lock", &digest[..24])))
@@ -1387,7 +1387,7 @@ fn jsonl_write_authority_path(jsonl_path: &Path) -> Result<PathBuf> {
         ))
     })?;
     let mut hasher = Sha256::new();
-    hasher.update(b"beads-rust-jsonl-write-authority-v1\0");
+    hasher.update(b"agent-ledger-jsonl-write-authority-v1\0");
     update_sync_path_digest(&mut hasher, &canonical_key);
     let digest = hex_encode(&hasher.finalize());
     Ok(parent.join(format!(".br-jsonl-write-{}.lock", &digest[..24])))
@@ -1402,7 +1402,7 @@ fn database_opener_lease_path(database_path: &Path) -> Result<PathBuf> {
         ))
     })?;
     let mut hasher = Sha256::new();
-    hasher.update(b"beads-rust-database-openers-v1\0");
+    hasher.update(b"agent-ledger-database-openers-v1\0");
     update_sync_path_digest(&mut hasher, &canonical_key);
     let digest = hex_encode(&hasher.finalize());
     Ok(parent.join(format!(".br-db-openers-{}.lock", &digest[..24])))
@@ -1436,15 +1436,15 @@ fn open_lock_sidecar(path: &Path, role: &str) -> Result<File> {
     })
 }
 
-/// Shared lease held by every br process that has a persistent database open.
+/// Shared lease held by every agl process that has a persistent database open.
 ///
 /// FrankenSQLite's multi-process WAL checkpoint does not yet register against
 /// the read snapshots of peer processes (FrankenSQLite #399/#385): a
 /// `wal_checkpoint(TRUNCATE)` — and, after enough rounds, even PASSIVE — run
-/// by one short-lived `br` process while another has the database open is the
+/// by one short-lived `agl` process while another has the database open is the
 /// interleaving behind the page-aliasing corruption in GitHub #457/#460/#461.
 /// The same discriminator shows concurrent processes that never checkpoint
-/// stay clean. br therefore checkpoints only while it can prove it is the sole
+/// stay clean. agl therefore checkpoints only while it can prove it is the sole
 /// opener: every opener holds this lease shared for the lifetime of its
 /// storage handle, and a checkpoint first upgrades to the exclusive hold.
 /// While that exclusive hold lasts, new openers wait, so no process starts
@@ -2505,7 +2505,7 @@ const fn parent_sync_uncertifiable_on_platform(_error: &std::io::Error) -> bool 
 /// Install the staged generation with a plain rename after re-verifying the
 /// destination witness under the held JSONL-family write authority (#419).
 ///
-/// The authority already excludes every other `br` writer, so the residual
+/// The authority already excludes every other `agl` writer, so the residual
 /// check-then-rename window is only exposed to foreign writers; the receipt
 /// records the downgrade so the weaker guarantee is visible, not silent.
 #[cfg(any(target_os = "linux", target_os = "android", target_vendor = "apple"))]
@@ -3598,7 +3598,7 @@ pub enum ExportPublicationAtomicity {
     /// The filesystem does not support flagged renames (WSL2 9p/DrvFS answers
     /// `EINVAL`), so the staged file was installed with a plain rename after
     /// the destination witness was re-verified under the held JSONL-family
-    /// write authority. The authority excludes other `br` writers, but the
+    /// write authority. The authority excludes other `agl` writers, but the
     /// check-then-rename window is not atomic against foreign writers, and a
     /// prior generation is overwritten rather than displaced for recovery
     /// (#419).
@@ -4059,11 +4059,11 @@ pub(crate) enum SyncMergePendingPhase {
     ExportFinalized,
 }
 
-const SYNC_MERGE_INTENT_DOMAIN: &str = "beads-rust.sync-merge-intent.v1";
-const SYNC_MERGE_KEPT_ISSUE_DOMAIN: &str = "beads-rust.sync-merge-kept-issue.v1";
+const SYNC_MERGE_INTENT_DOMAIN: &str = "agent-ledger.sync-merge-intent.v1";
+const SYNC_MERGE_KEPT_ISSUE_DOMAIN: &str = "agent-ledger.sync-merge-kept-issue.v1";
 const SYNC_MERGE_RECEIPT_ENVELOPE_DOMAIN: &str =
-    "beads-rust.sync-merge-receipt.immutable-envelope.v1";
-const SYNC_MERGE_RECEIPT_STATE_DOMAIN: &str = "beads-rust.sync-merge-receipt.state.v1";
+    "agent-ledger.sync-merge-receipt.immutable-envelope.v1";
+const SYNC_MERGE_RECEIPT_STATE_DOMAIN: &str = "agent-ledger.sync-merge-receipt.state.v1";
 
 #[derive(Serialize)]
 struct SyncMergeKeptIssueDigestInput<'a> {
@@ -4984,7 +4984,7 @@ pub struct ReviewedAdditiveReconcileRequest {
     /// as the CLI's `--db` flag.
     pub db_override: Option<PathBuf>,
     /// Optional JSONL override. When absent, startup configuration resolves the
-    /// same source path as `br sync`.
+    /// same source path as `agl sync`.
     pub source_path_override: Option<PathBuf>,
     pub allow_external_jsonl: bool,
     pub source_authoritative_ids: BTreeSet<String>,
@@ -10066,7 +10066,7 @@ pub fn preflight_export(
                 "beads_dir_exists",
                 "Beads directory exists",
                 format!("Not found: {}", beads_dir.display()),
-                "Run 'br init' to initialize the beads directory.",
+                "Run 'agl init' to initialize the beads directory.",
             ));
             tracing::debug!(beads_dir = %beads_dir.display(), "Beads directory check: FAIL");
         }
@@ -10324,7 +10324,7 @@ fn preflight_import_impl(
                 "beads_dir_exists",
                 "Beads directory exists",
                 format!("Not found: {}", beads_dir.display()),
-                "Run 'br init' to initialize the beads directory.",
+                "Run 'agl init' to initialize the beads directory.",
             ));
             tracing::debug!(beads_dir = %beads_dir.display(), "Beads directory check: FAIL");
         }
@@ -11187,7 +11187,7 @@ fn effective_export_parallelism(config: &ExportConfig) -> usize {
 }
 
 fn export_parallelism_disabled_by_env() -> bool {
-    std::env::var_os("BR_DISABLE_PARALLEL_JSONL_EXPORT").is_some_and(|value| {
+    std::env::var_os("AGL_DISABLE_PARALLEL_JSONL_EXPORT").is_some_and(|value| {
         let value = value.to_string_lossy();
         value != "0" && !value.eq_ignore_ascii_case("false")
     })
@@ -12133,7 +12133,7 @@ pub(crate) fn verify_full_export_source_loaded(
                 != Some("1"));
     if unverified && !full_export_matches_source(storage, source, retention_days, export_as_of)? {
         return Err(BeadsError::SyncConflict {
-            message: "JSONL contains changes that have not been imported; refusing full export. Run `br sync --merge` to preserve local and peer changes".to_string(),
+            message: "JSONL contains changes that have not been imported; refusing full export. Run `agl sync --merge` to preserve local and peer changes".to_string(),
         });
     }
     Ok(())
@@ -12175,7 +12175,7 @@ pub(crate) fn ensure_full_export_preserves_imported_omissions(
                 && storage.get_export_hash(&id)?.is_none()
             {
                 return Err(BeadsError::SyncConflict {
-                    message: "Full export would republish rows omitted by the imported JSONL. Run `br sync --merge` to reconcile branch-local issues and peer purges".to_string(),
+                    message: "Full export would republish rows omitted by the imported JSONL. Run `agl sync --merge` to reconcile branch-local issues and peer purges".to_string(),
                 });
             }
         }
@@ -12197,7 +12197,7 @@ fn automatic_full_export_previous_hash(
         == Some("true")
     {
         return Err(BeadsError::SyncConflict {
-            message: "JSONL contains unimported peer changes; refusing full automatic export. Run `br sync --merge` first".to_string(),
+            message: "JSONL contains unimported peer changes; refusing full automatic export. Run `agl sync --merge` first".to_string(),
         });
     }
     if jsonl_exists {
@@ -12669,7 +12669,7 @@ pub fn auto_import_if_stale(
     if let Some(receipt) = storage.pending_sync_merge_receipt()? {
         return Err(BeadsError::SyncConflict {
             message: format!(
-                "Committed sync merge {} is pending {:?} reconciliation; refusing auto-import. Run `br sync --merge` first.",
+                "Committed sync merge {} is pending {:?} reconciliation; refusing auto-import. Run `agl sync --merge` first.",
                 receipt.receipt_id, receipt.phase
             ),
         });
@@ -12693,18 +12693,18 @@ pub fn auto_import_if_stale(
 
     // When both JSONL and DB have changed, skip the auto-import with a
     // warning instead of failing the command.  This prevents spurious
-    // SyncConflict errors when ≥3 concurrent `br` processes race: one
+    // SyncConflict errors when ≥3 concurrent `agl` processes race: one
     // process flushes JSONL while another has pending local writes,
     // causing both `jsonl_newer` and `db_newer` to be true.
     //
-    // Explicit `br sync --merge` still detects this as a hard conflict so the
+    // Explicit `agl sync --merge` still detects this as a hard conflict so the
     // user can reconcile manually.
     if staleness.db_newer && !allow_stale {
         tracing::warn!(
             dirty_count = staleness.dirty_count,
             jsonl_mtime = ?staleness.jsonl_mtime,
             "Skipping auto-import: JSONL changed externally while {} local change(s) are pending. \
-             Run `br sync --merge` to reconcile.",
+             Run `agl sync --merge` to reconcile.",
             staleness.dirty_count,
         );
         return Ok(AutoImportResult::default());
@@ -13485,7 +13485,7 @@ fn try_write_existing_jsonl_replacements_atomically(
         // GitHub #404: a replacement id the file does not already contain is a
         // newly created issue. Substituting matched rows in place can only put
         // it at the tail, which leaves the JSONL non-canonically ordered until
-        // the next `br sync --force`. Decline so the caller takes the sorted
+        // the next `agl sync --force`. Decline so the caller takes the sorted
         // full-rewrite path; updates (every id already present) keep the cheap
         // in-place write.
         return Ok(ExistingJsonlReplacementWrite::Declined);
@@ -13730,7 +13730,7 @@ fn certify_incremental_source_changes(
         if current.get(id) != baseline.get(id) && current.get(id) != already_published.as_ref() {
             return Err(BeadsError::SyncConflict {
                 message: format!(
-                    "JSONL changed for issue '{id}'; refusing automatic export. Run `br sync --merge` to preserve local and peer changes"
+                    "JSONL changed for issue '{id}'; refusing automatic export. Run `agl sync --merge` to preserve local and peer changes"
                 ),
             });
         }
@@ -13911,14 +13911,14 @@ fn collect_incremental_retention_changes(
             let source_issue: Issue = serde_json::from_str(line).map_err(|error| {
                 BeadsError::SyncConflict {
                     message: format!(
-                        "Cannot verify tombstone retention for JSONL issue '{id}': {error}; reconcile with `br sync --merge` before automatic export"
+                        "Cannot verify tombstone retention for JSONL issue '{id}': {error}; reconcile with `agl sync --merge` before automatic export"
                     ),
                 }
             })?;
             if !source_issue.is_expired_tombstone_at(retention_days, export_as_of) {
                 return Err(BeadsError::SyncConflict {
                     message: format!(
-                        "JSONL issue '{id}' is not expired but its clean database tombstone is; refusing automatic retention cleanup. Reconcile with `br sync --merge` first"
+                        "JSONL issue '{id}' is not expired but its clean database tombstone is; refusing automatic retention cleanup. Reconcile with `agl sync --merge` first"
                     ),
                 });
             }
@@ -14027,7 +14027,7 @@ fn verify_clean_retention_source_batch(
         if !matches {
             return Err(BeadsError::SyncConflict {
                 message: format!(
-                    "Cannot apply retention during a clean flush: JSONL issue '{}' differs from the database; reconcile with `br sync --merge` before exporting",
+                    "Cannot apply retention during a clean flush: JSONL issue '{}' differs from the database; reconcile with `agl sync --merge` before exporting",
                     issue.id
                 ),
             });
@@ -14085,7 +14085,7 @@ fn try_incremental_auto_flush(
         tracing::warn!(
             jsonl_path = %jsonl_path.display(),
             marker_count = conflict_markers.len(),
-            "Skipping incremental auto-flush: JSONL contains merge-conflict markers. Resolve them (or run `br sync --flush-only --force` to override) before the next write.",
+            "Skipping incremental auto-flush: JSONL contains merge-conflict markers. Resolve them (or run `agl sync --flush-only --force` to override) before the next write.",
         );
         return Ok(Some(AutoFlushResult::default()));
     }
@@ -14183,7 +14183,7 @@ pub struct AutoFlushResult {
 /// * `history` - The `.br_history` policy resolved by
 ///   [`crate::config::resolved_history_config_from_layer`]; callers must never
 ///   substitute `HistoryConfig::default()`, which ignores
-///   `sync.history_enabled` and `BR_HISTORY_MIN_INTERVAL_SECS` (GitHub #484)
+///   `sync.history_enabled` and `AGL_HISTORY_MIN_INTERVAL_SECS` (GitHub #484)
 ///
 /// # Errors
 ///
@@ -14242,7 +14242,7 @@ pub fn auto_flush_with_authority(
     if !pending.permits_automatic_mutation() {
         return Err(BeadsError::SyncConflict {
             message: format!(
-                "{}; automatic JSONL export is disabled until `br sync --merge` reconciles and clears the pending state",
+                "{}; automatic JSONL export is disabled until `agl sync --merge` reconciles and clears the pending state",
                 pending.diagnostic()
             ),
         });
@@ -14308,7 +14308,7 @@ pub fn auto_flush_with_authority(
     // silently overwrite the `<<<<<<<` / `=======` / `>>>>>>>` regions
     // (along with the remote side of the merge the operator hadn't yet
     // looked at) every time a mutating CLI command returns. Explicit
-    // `br sync --flush-only` already has a `--force` escape hatch for this
+    // `agl sync --flush-only` already has a `--force` escape hatch for this
     // case; auto-flush has no such surface, so the only safe default is to
     // stop, log clearly, and let the next explicit sync surface the error.
     if jsonl_exists {
@@ -14317,7 +14317,7 @@ pub fn auto_flush_with_authority(
             tracing::warn!(
                 jsonl_path = %jsonl_path.display(),
                 marker_count = conflict_markers.len(),
-                "Skipping auto-flush: JSONL contains merge-conflict markers. Resolve them (or run `br sync --flush-only --force` to override) before the next write.",
+                "Skipping auto-flush: JSONL contains merge-conflict markers. Resolve them (or run `agl sync --flush-only --force` to override) before the next write.",
             );
             return Ok(AutoFlushResult::default());
         }
@@ -14522,7 +14522,7 @@ fn detect_collision(
 ///   elsewhere and the JSONL row replaces the local one
 ///   ([`MatchType::DisplacedId`]);
 /// - otherwise importing would discard one of the two issues, so the import
-///   is refused and `br sync --merge` (which keeps both) is suggested.
+///   is refused and `agl sync --merge` (which keeps both) is suggested.
 ///
 /// A content-hash match is also dropped when the JSONL gives the matched ID
 /// to a different issue, so a relocated issue is not folded back onto its
@@ -14574,7 +14574,7 @@ fn detect_import_collision(
             }
             Err(BeadsError::SyncConflict {
                 message: format!(
-                    "ID collision: JSONL issue {id} (created {incoming_created}) is a different issue than local {id} (created {local_created}), and the JSONL does not contain the local one. Importing would discard one of them; run `br sync --merge` to keep both.",
+                    "ID collision: JSONL issue {id} (created {incoming_created}) is a different issue than local {id} (created {local_created}), and the JSONL does not contain the local one. Importing would discard one of them; run `agl sync --merge` to keep both.",
                     id = existing_id,
                     incoming_created = incoming.created_at.to_rfc3339(),
                     local_created = local_created_at.to_rfc3339(),
@@ -14850,7 +14850,7 @@ impl IncomingIssueIdentity {
         }
 
         // Only an unchanged copy may replace the local row; a copy that
-        // differs is left to `br sync --merge`, which merges the two.
+        // differs is left to `agl sync --merge`, which merges the two.
         let wanted = candidates
             .values()
             .map(|(jsonl_id, _)| jsonl_id.clone())
@@ -14983,7 +14983,7 @@ fn collect_import_validation_plan(
         // Comment ids are deliberately NOT checked for cross-issue uniqueness
         // here. They are per-database AUTOINCREMENT rowids, so two clones that
         // each added one comment legitimately publish the same id for
-        // different issues; refusing that file made every `br` command in the
+        // different issues; refusing that file made every `agl` command in the
         // importing clone fail until the JSONL was hand-edited (GitHub #486).
         // Import reassigns the local rowid on collision and the semantic
         // verifier compares comments by payload, so no refusal is needed.
@@ -15620,7 +15620,7 @@ fn stream_import_actions_in_tx(
             {
                 return Err(BeadsError::SyncConflict {
                     message: format!(
-                        "ID collision: local issue {target_id} has comments that cannot be assigned to a different replacement issue. Run `br sync --merge` to preserve both issue identities and their comments."
+                        "ID collision: local issue {target_id} has comments that cannot be assigned to a different replacement issue. Run `agl sync --merge` to preserve both issue identities and their comments."
                     ),
                 });
             }
@@ -16456,7 +16456,7 @@ pub fn compute_jsonl_hash(path: &Path) -> Result<String> {
 // Additive Reconciliation (beads_rust-3r45)
 // ============================================================================
 
-/// Schema marker for `br sync --reconcile` receipts.
+/// Schema marker for `agl sync --reconcile` receipts.
 pub const SYNC_RECONCILE_SCHEMA_VERSION: &str = "br.sync.reconcile.v1";
 
 /// Per-row action kind planned by additive reconciliation.
@@ -18424,12 +18424,12 @@ pub(crate) fn save_base_snapshot_from_jsonl_snapshot(
 /// Refresh `beads.base.jsonl` with the exact bytes of a finalized flush
 /// export (issue #378).
 ///
-/// After a clean `br sync --flush-only`, the database and the JSONL agree, so
+/// After a clean `agl sync --flush-only`, the database and the JSONL agree, so
 /// the JSONL that just reached disk IS the new common state future 3-way
 /// merges should diff against. Historically only the merge path wrote the
 /// anchor, which left flush-only workspaces (the common agent workflow)
-/// permanently anchor-less: `br doctor` warned `base_jsonl.missing_post_flush`
-/// forever while `br sync --status` reported "In sync".
+/// permanently anchor-less: `agl doctor` warned `base_jsonl.missing_post_flush`
+/// forever while `agl sync --status` reported "In sync".
 ///
 /// This is a byte copy (not a parse + re-serialize) so the anchor matches the
 /// on-disk export exactly. The write goes through the same validated
@@ -19182,7 +19182,7 @@ mod tests {
     #[test]
     fn trusted_group_jsonl_permission_child() {
         use std::os::unix::fs::PermissionsExt as _;
-        let Some(database) = std::env::var_os("BR_GROUP_JSONL_TEST_DATABASE") else {
+        let Some(database) = std::env::var_os("AGL_GROUP_JSONL_TEST_DATABASE") else {
             return;
         };
         let database = PathBuf::from(database);
@@ -24735,7 +24735,7 @@ mod tests {
 
         assert!(matches!(&err, BeadsError::SyncConflict { .. }));
         assert!(
-            err.to_string().contains("br sync --merge"),
+            err.to_string().contains("agl sync --merge"),
             "refusal must be actionable: {err}"
         );
         assert!(
@@ -25239,7 +25239,7 @@ mod tests {
             )
             .expect_err("comment-bearing displacement must preserve issue identity");
             assert!(error.to_string().contains("ID collision"), "{error}");
-            assert!(error.to_string().contains("br sync --merge"), "{error}");
+            assert!(error.to_string().contains("agl sync --merge"), "{error}");
             assert_eq!(
                 storage
                     .get_issue_for_export(&local_child.id)
@@ -25264,7 +25264,7 @@ mod tests {
     fn import_leaves_a_relocated_issue_with_local_edits_to_sync_merge() {
         // GitHub #512: the JSONL carries this clone's issue under a new id, but
         // the local copy has changed since. Replacing the local row would drop
-        // that change, so the import is refused in favour of `br sync --merge`.
+        // that change, so the import is refused in favour of `agl sync --merge`.
         let mut storage = SqliteStorage::open_memory().unwrap();
         let mut local_child = issue_created_at("bd-p.1", "child from B", 25, 100);
         local_child.description = Some("edited locally".to_string());
@@ -25285,7 +25285,7 @@ mod tests {
             Some("bd-"),
         )
         .expect_err("a changed local copy must not be overwritten");
-        assert!(err.to_string().contains("br sync --merge"), "{err}");
+        assert!(err.to_string().contains("agl sync --merge"), "{err}");
         let kept = storage.get_issue("bd-p.1").unwrap().expect("bd-p.1");
         assert_eq!(kept.description.as_deref(), Some("edited locally"));
     }
@@ -25295,7 +25295,7 @@ mod tests {
         // GitHub #512: the JSONL (for example a git merge that took the other
         // side's ledger) holds a different issue under a local id and does not
         // carry the local issue at all. Last-write-wins would silently keep
-        // one of them; refuse and point at `br sync --merge` instead.
+        // one of them; refuse and point at `agl sync --merge` instead.
         let mut storage = SqliteStorage::open_memory().unwrap();
         let local_child = issue_created_at("bd-p.1", "child from A", 20, 100);
         storage.create_issue(&local_child, "tester").unwrap();
@@ -25317,7 +25317,7 @@ mod tests {
         .expect_err("an unresolved id collision must not import");
         let message = err.to_string();
         assert!(message.contains("ID collision"), "{message}");
-        assert!(message.contains("br sync --merge"), "{message}");
+        assert!(message.contains("agl sync --merge"), "{message}");
 
         let kept = storage.get_issue("bd-p.1").unwrap().expect("bd-p.1");
         assert_eq!(kept.title, "child from A");
@@ -33158,7 +33158,7 @@ mod tests {
         assert!(
             error
                 .to_string()
-                .contains("another br process has the database open"),
+                .contains("another agl process has the database open"),
             "{error}"
         );
 

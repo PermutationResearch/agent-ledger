@@ -1,4 +1,4 @@
-//! Build script for `beads_rust`.
+//! Build script for `agent_ledger`.
 //!
 //! Uses vergen-gix for stable build/rustc metadata and quiet git probes for
 //! optional repository metadata.
@@ -73,7 +73,7 @@ fn emit_git_metadata() {
 ///
 /// vergen emits `rerun-if-changed=build.rs`, which switches off Cargo's
 /// default "rerun on any package file change", so without these triggers the
-/// build script never reruns after a commit or pull and `br version` keeps
+/// build script never reruns after a commit or pull and `agl version` keeps
 /// reporting the commit of an earlier build. Paths come from
 /// `git rev-parse --git-path`, which resolves linked worktrees (per-worktree
 /// `HEAD`/`index`, shared refs) correctly.
@@ -120,8 +120,8 @@ fn emit_env(key: &str, value: &str) {
     println!("cargo:rustc-env={key}={value}");
 }
 
-/// Expose the locked `fsqlite` version as `BR_FSQLITE_VERSION` so `br info`
-/// and `br doctor` can name the engine they were built against.
+/// Expose the locked `fsqlite` version as `AGL_FSQLITE_VERSION` so `agl info`
+/// and `agl doctor` can name the engine they were built against.
 fn emit_engine_version() {
     println!("cargo:rerun-if-changed=Cargo.lock");
     let Ok(lock) = std::fs::read_to_string("Cargo.lock") else {
@@ -136,7 +136,7 @@ fn emit_engine_version() {
                 .strip_prefix("version = \"")
                 .and_then(|rest| rest.strip_suffix('"'))
         {
-            emit_env("BR_FSQLITE_VERSION", version);
+            emit_env("AGL_FSQLITE_VERSION", version);
             return;
         }
     }

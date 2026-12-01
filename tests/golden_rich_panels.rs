@@ -1,7 +1,7 @@
 //! Golden snapshots for Rich-mode panel/table widths.
 //!
-//! The usual CLI test helpers force `NO_COLOR=1`, which makes `br` select plain
-//! output. These tests run `br` under `script(1)` so stdout is a pseudo-terminal
+//! The usual CLI test helpers force `NO_COLOR=1`, which makes `agl` select plain
+//! output. These tests run `agl` under `script(1)` so stdout is a pseudo-terminal
 //! and the Rich renderer observes the requested terminal width.
 
 mod common;
@@ -27,7 +27,7 @@ fn should_clear_inherited_br_env(key: &OsStr) -> bool {
         || key.starts_with("BEADS_")
         || matches!(
             key.as_ref(),
-            "BR_OUTPUT_FORMAT" | "TOON_DEFAULT_FORMAT" | "TOON_STATS" | "NO_COLOR"
+            "AGL_OUTPUT_FORMAT" | "TOON_DEFAULT_FORMAT" | "TOON_STATS" | "NO_COLOR"
         )
 }
 
@@ -40,7 +40,7 @@ fn clear_inherited_br_env(cmd: &mut Command) {
 }
 
 fn br_cmd() -> Command {
-    Command::new(assert_cmd::cargo::cargo_bin!("br"))
+    Command::new(assert_cmd::cargo::cargo_bin!("agl"))
 }
 
 fn run_setup_br(root: &Path, args: &[&str]) -> String {
@@ -53,10 +53,10 @@ fn run_setup_br(root: &Path, args: &[&str]) -> String {
     cmd.env("RUST_LOG", "error");
     cmd.env("RUST_BACKTRACE", "1");
 
-    let output = cmd.output().expect("run setup br command");
+    let output = cmd.output().expect("run setup agl command");
     assert!(
         output.status.success(),
-        "br setup command failed: {:?}\nstdout:\n{}\nstderr:\n{}",
+        "agl setup command failed: {:?}\nstdout:\n{}\nstderr:\n{}",
         args,
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr)
@@ -171,7 +171,7 @@ fn run_rich_br(root: &Path, width: usize, args: &[&str]) -> String {
     run_rich_br_with_env(root, width, &[], args)
 }
 
-/// Run br under a pseudo-terminal with extra `KEY=VALUE` assignments placed
+/// Run agl under a pseudo-terminal with extra `KEY=VALUE` assignments placed
 /// in front of the command (so they reach br, not `script`).
 fn run_rich_br_with_env(
     root: &Path,
@@ -179,7 +179,7 @@ fn run_rich_br_with_env(
     extra_env: &[(&str, &str)],
     args: &[&str],
 ) -> String {
-    let br_bin = assert_cmd::cargo::cargo_bin!("br");
+    let br_bin = assert_cmd::cargo::cargo_bin!("agl");
     let mut command_parts = vec![sh_quote(br_bin.as_os_str())];
     command_parts.extend(args.iter().map(|arg| sh_quote(OsStr::new(arg))));
     let env_prefix = extra_env
@@ -203,10 +203,10 @@ fn run_rich_br_with_env(
     cmd.env("RUST_LOG", "error");
     cmd.env("RUST_BACKTRACE", "1");
 
-    let output = cmd.output().expect("run br under pseudo-terminal");
+    let output = cmd.output().expect("run agl under pseudo-terminal");
     assert!(
         output.status.success(),
-        "rich br command failed at width {width}: {:?}\nstdout:\n{}\nstderr:\n{}",
+        "rich agl command failed at width {width}: {:?}\nstdout:\n{}\nstderr:\n{}",
         args,
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr)
@@ -455,7 +455,7 @@ fn plain_terminal_controls_preserve_diagnostics_without_ansi() {
             &[
                 ("NO_COLOR", no_color),
                 ("TERM", term),
-                ("RUST_LOG", "beads_rust=debug"),
+                ("RUST_LOG", "agent_ledger=debug"),
             ],
             &args,
         );
@@ -477,7 +477,7 @@ fn human_errors_honor_terminal_color_controls() {
         (true, Some(""), "xterm-256color", false),
         (false, None, "dumb", false),
     ] {
-        let binary = assert_cmd::cargo::cargo_bin!("br");
+        let binary = assert_cmd::cargo::cargo_bin!("agl");
         let command_line = format!(
             "{} show missing-1234 {}",
             sh_quote(binary.as_os_str()),
@@ -493,7 +493,7 @@ fn human_errors_honor_terminal_color_controls() {
         if let Some(value) = no_color {
             cmd.env("NO_COLOR", value);
         }
-        let output = cmd.output().expect("run failing br under pseudo-terminal");
+        let output = cmd.output().expect("run failing agl under pseudo-terminal");
         assert_eq!(output.status.code(), Some(3));
         let raw = String::from_utf8_lossy(&output.stdout);
         assert!(raw.contains("missing-1234"), "error missing: {raw}");

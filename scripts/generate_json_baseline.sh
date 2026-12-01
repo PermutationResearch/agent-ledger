@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # generate_json_baseline.sh - Capture JSON output baselines for backward compatibility testing
 #
-# This script creates test fixtures that capture the current JSON output from all br commands.
+# This script creates test fixtures that capture the current JSON output from all agl commands.
 # These baselines ensure that JSON output remains byte-identical after rich output integration.
 #
 # Usage: ./scripts/generate_json_baseline.sh
 #
 # Prerequisites:
-#   - br binary must be in PATH or built at target/release/br
+#   - agl binary must be in PATH or built at target/release/br
 #   - jq must be installed for JSON validation
 
 set -euo pipefail
@@ -20,16 +20,16 @@ log() { echo "[$(date '+%H:%M:%S')] $*"; }
 log_section() { echo ""; log "═══════════════════════════════════════════════════════════════════"; log "$*"; log "═══════════════════════════════════════════════════════════════════"; }
 log_error() { echo "[$(date '+%H:%M:%S')] ERROR: $*" >&2; }
 
-# Find br binary
+# Find agl binary
 find_br() {
-    if command -v br &> /dev/null; then
-        echo "br"
+    if command -v agl &> /dev/null; then
+        echo "agl"
     elif [[ -x "./target/release/br" ]]; then
         echo "./target/release/br"
     elif [[ -x "./target/debug/br" ]]; then
         echo "./target/debug/br"
     else
-        log_error "br binary not found. Build with: cargo build --release"
+        log_error "agl binary not found. Build with: cargo build --release"
         exit 1
     fi
 }
@@ -43,8 +43,8 @@ FIXTURE_DIR="$PROJECT_ROOT/tests/fixtures/json_baseline"
 mkdir -p "$FIXTURE_DIR"
 
 log_section "JSON Baseline Fixture Generator"
-log "br binary: $BR"
-log "br version: $($BR version 2>/dev/null || echo 'unknown')"
+log "agl binary: $BR"
+log "agl version: $($BR version 2>/dev/null || echo 'unknown')"
 log "Output directory: $FIXTURE_DIR"
 
 # Create temp workspace for test data
@@ -127,7 +127,7 @@ capture_fixture() {
     if [[ $exit_status -eq 0 ]]; then
         log "  ⚠ Output is not valid JSON, keeping for reference"
     else
-        log "  ✗ Command failed without valid JSON: br $*"
+        log "  ✗ Command failed without valid JSON: agl $*"
         echo "null" > "$output_file"
     fi
     return 0

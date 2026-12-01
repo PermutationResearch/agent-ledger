@@ -68,16 +68,16 @@ feature
     assert!(output.status.success());
 
     let payload: Value = serde_json::from_str(output.stdout.trim())
-        .expect("br list --json output must be valid JSON");
+        .expect("agl list --json output must be valid JSON");
     let issues = payload
         .get("issues")
         .and_then(Value::as_array)
-        .expect("expected `issues` array in br list --json output");
+        .expect("expected `issues` array in agl list --json output");
 
     let first = issues
         .iter()
         .find(|issue| issue.get("title").and_then(Value::as_str) == Some("First Issue"))
-        .expect("expected an issue with title \"First Issue\" in br list --json output");
+        .expect("expected an issue with title \"First Issue\" in agl list --json output");
 
     let labels: Vec<&str> = first
         .get("labels")
@@ -193,7 +193,7 @@ task
         "agent_context must be omitted from JSON when unset, got: {without_ctx}"
     );
 
-    // Confirm persistence: `br show --json` echoes the stored agent_context.
+    // Confirm persistence: `agl show --json` echoes the stored agent_context.
     let with_id = with_ctx
         .get("id")
         .and_then(Value::as_str)
@@ -302,7 +302,7 @@ task
     );
 }
 
-// `br create --dry-run --file <md>` validates the bulk import file and reports
+// `agl create --dry-run --file <md>` validates the bulk import file and reports
 // what would be created without persisting to storage or JSONL. (#300)
 #[test]
 fn test_markdown_import_dry_run_validates_without_persisting() {

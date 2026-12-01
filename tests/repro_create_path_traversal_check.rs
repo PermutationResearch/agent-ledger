@@ -1,7 +1,7 @@
-use beads_rust::cli::CreateArgs;
-use beads_rust::cli::commands::create;
-use beads_rust::config::CliOverrides;
-use beads_rust::output::OutputContext;
+use agent_ledger::cli::CreateArgs;
+use agent_ledger::cli::commands::create;
+use agent_ledger::config::CliOverrides;
+use agent_ledger::output::OutputContext;
 use std::fs;
 use std::path::PathBuf;
 use tempfile::TempDir;

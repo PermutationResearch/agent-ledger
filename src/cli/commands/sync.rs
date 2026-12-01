@@ -313,7 +313,7 @@ const HUMAN_WITNESS_LIMIT: usize = 32;
 /// divergent ids to grep for; counts always reflect the true totals.
 const RECONCILE_PREVIEW_LIMIT: usize = 50;
 
-/// Versioned receipt for `br sync --reconcile` (`br.sync.reconcile.v1`).
+/// Versioned receipt for `agl sync --reconcile` (`br.sync.reconcile.v1`).
 ///
 /// Emitted by both `--dry-run` (plan only, `applied: false`) and apply
 /// (`applied: true`, with the `apply` block present). Deletion is impossible
@@ -456,7 +456,7 @@ pub struct SyncStatus {
     /// `recoverable` / `unsafe`) computed from the cheap signals this
     /// command already evaluates: file-state probes plus the
     /// DB↔JSONL drift booleans above. Same write-gate vocabulary as
-    /// `br doctor --json` (beads_rust#334; docs/reliability/HEALTH_CONTRACT.md).
+    /// `agl doctor --json` (beads_rust#334; docs/reliability/HEALTH_CONTRACT.md).
     pub workspace_health: String,
     /// Anomaly evidence backing `workspace_health`, in the same shape
     /// doctor emits (`anomalies[].code` / `severity` / `message`).
@@ -467,18 +467,18 @@ pub struct SyncStatus {
     pub coverage: Option<SyncCoverageProbe>,
     /// True when `coverage` shows the DB and JSONL hold different issue
     /// sets even though the timestamp/hash signals report "in sync" —
-    /// recover with `br sync --reconcile` (lossless) or
+    /// recover with `agl sync --reconcile` (lossless) or
     /// `--import-only --rebuild` (JSONL-authoritative).
     pub coverage_drift: bool,
     /// Stable VCS-observation slot for the canonical JSONL export.
     ///
     /// Sync deliberately never probes Git. The object therefore reports
-    /// `reason: "not_probed"` and points to the explicit `br vcs-status`
+    /// `reason: "not_probed"` and points to the explicit `agl vcs-status`
     /// diagnostic that owns the separate, user-requested VCS capability.
     pub git_export: GitExportStatus,
 }
 
-/// VCS-observation state carried by `br sync --status`.
+/// VCS-observation state carried by `agl sync --status`.
 ///
 /// The legacy fields remain optional so existing machine consumers keep a
 /// stable shape, but sync itself has no process or VCS authority and never
@@ -518,7 +518,7 @@ impl GitExportStatus {
         Self {
             available: false,
             reason: "not_probed",
-            diagnostic_command: "br vcs-status --json",
+            diagnostic_command: "agl vcs-status --json",
             tracked: None,
             worktree_clean: None,
             index_clean: None,
@@ -2141,7 +2141,7 @@ fn execute_status(
                 println!("  Status: COVERAGE DRIFT — DB and JSONL hold different issue sets");
             }
             println!(
-                "  Recover: `br sync --reconcile --dry-run` (lossless preview) or `br sync --import-only --rebuild` (JSONL-authoritative)"
+                "  Recover: `agl sync --reconcile --dry-run` (lossless preview) or `agl sync --import-only --rebuild` (JSONL-authoritative)"
             );
         } else {
             println!("  Status: In sync");
@@ -2172,7 +2172,7 @@ fn render_status_rich(status: &SyncStatus, ctx: &OutputContext) {
     } else if status.coverage_drift {
         (
             "✗",
-            "Coverage drift: DB and JSONL hold different issue sets (see `br sync --reconcile --dry-run`)",
+            "Coverage drift: DB and JSONL hold different issue sets (see `agl sync --reconcile --dry-run`)",
             theme.error.clone(),
         )
     } else {
@@ -2596,7 +2596,7 @@ fn execute_flush(
 
         // Even with nothing to export, maintain the merge anchor from the
         // clean JSONL (issues #378/#394): a missing anchor is materialized
-        // and a stale anchor is replaced, making `br sync --flush-only` an
+        // and a stale anchor is replaced, making `agl sync --flush-only` an
         // idempotent recovery command for the doctor's
         // `base_jsonl.missing_post_flush` / stale-anchor findings.
         //
@@ -2618,9 +2618,9 @@ fn execute_flush(
                         "Refusing a no-op flush because the JSONL changed since its last certified \
                          sync (stored hash {stored_content_hash}, observed hash \
                          {observed_content_hash}). The merge anchor was not changed.\n\
-                         Inspect/reconcile with `br sync --merge`, accept the JSONL intentionally with \
-                         `br sync --import-only --force`, or replace it from the database with \
-                         `br sync --flush-only --force`."
+                         Inspect/reconcile with `agl sync --merge`, accept the JSONL intentionally with \
+                         `agl sync --import-only --force`, or replace it from the database with \
+                         `agl sync --flush-only --force`."
                     )));
                 }
             }
@@ -2635,9 +2635,9 @@ fn execute_flush(
                 return Err(BeadsError::Config(
                     "Cannot certify a no-op flush because the stored JSONL content hash is \
                      missing. The merge anchor was not changed.\n\
-                     Inspect/reconcile with `br sync --merge`, accept the JSONL intentionally \
-                     with `br sync --import-only --force`, or replace it from the database with \
-                     `br sync --flush-only --force`."
+                     Inspect/reconcile with `agl sync --merge`, accept the JSONL intentionally \
+                     with `agl sync --import-only --force`, or replace it from the database with \
+                     `agl sync --flush-only --force`."
                         .to_string(),
                 ));
             }
@@ -2751,7 +2751,7 @@ fn execute_flush(
         if !unknown_ids.is_empty() {
             return Err(BeadsError::SyncConflict {
                 message: format!(
-                    "Refusing to export stale database: JSONL contains issues absent from the database: {}. Run `br sync --merge` first",
+                    "Refusing to export stale database: JSONL contains issues absent from the database: {}. Run `agl sync --merge` first",
                     unknown_ids
                         .iter()
                         .map(|id| id.as_str())
@@ -2770,7 +2770,7 @@ fn execute_flush(
                 .all(|id| db_ids.contains(id) || purged_ids.contains(id))
         {
             return Err(BeadsError::SyncConflict {
-                message: "Refusing to export stale database: JSONL changed since the last import/export. Run `br sync --merge` to reconcile local and peer changes, or use `--force` to intentionally replace JSONL".to_string(),
+                message: "Refusing to export stale database: JSONL changed since the last import/export. Run `agl sync --merge` to reconcile local and peer changes, or use `--force` to intentionally replace JSONL".to_string(),
             });
         }
     }
@@ -2814,7 +2814,7 @@ fn execute_flush(
     // Refresh the merge anchor to match (issue #378): historically only the
     // merge path wrote `beads.base.jsonl`, leaving flush-only workspaces
     // permanently anchor-less and tripping the doctor's
-    // `base_jsonl.missing_post_flush` warning while `br sync --status`
+    // `base_jsonl.missing_post_flush` warning while `agl sync --status`
     // reported "In sync". Skip when the export had per-record errors — a
     // partial export must not become the merge base. Publish the anchor
     // BEFORE clearing dirty/export metadata so an anchor publication failure
@@ -3925,10 +3925,10 @@ fn execute_import(
     // Post-import VACUUM + REINDEX to eliminate B-tree/index corruption
     // artifacts that frankensqlite's bulk-insert and metadata-update paths
     // can leave behind.  This mirrors what `rebuild_database_family` (used
-    // by `br doctor --repair` and auto recovery) does at the equivalent
+    // by `agl doctor --repair` and auto recovery) does at the equivalent
     // chokepoint.
     //
-    // Without this, large `br sync --import-only` runs can produce a DB
+    // Without this, large `agl sync --import-only` runs can produce a DB
     // where C sqlite3's `PRAGMA integrity_check` reports free-space or
     // index-entry corruption.  Force/rebuild imports hit this through
     // `reset_data_tables()` + bulk import (issue #248); the FrankenTorch
@@ -4057,7 +4057,7 @@ fn execute_import(
             }
             if salvage.needs_flush_set {
                 ctx.warning(&format!(
-                    "{} preserved database record(s) require `br sync --flush-only` to restore JSONL coverage",
+                    "{} preserved database record(s) require `agl sync --flush-only` to restore JSONL coverage",
                     salvage.database_records_requiring_export
                 ));
             }
@@ -4131,7 +4131,7 @@ fn execute_import(
             }
             if salvage.needs_flush_set {
                 println!(
-                    "  Follow-up: {} preserved database record(s) require `br sync --flush-only`",
+                    "  Follow-up: {} preserved database record(s) require `agl sync --flush-only`",
                     salvage.database_records_requiring_export
                 );
             }
@@ -4438,7 +4438,7 @@ fn render_reconcile_receipt_text(receipt: &SyncReconcileReceipt) {
         }
         if apply.needs_flush_set {
             println!(
-                "  Local state still diverges from JSONL; database marked for flush (run: br sync --flush-only)"
+                "  Local state still diverges from JSONL; database marked for flush (run: agl sync --flush-only)"
             );
         }
     } else {
@@ -5100,7 +5100,7 @@ fn render_source_repo_path_migration_receipt(
         println!("  Result: already normalized; no mutation required");
     } else if !receipt.applied {
         println!(
-            "  Apply: br sync --migrate-source-repo-path --apply --expect-plan-sha256 {}",
+            "  Apply: agl sync --migrate-source-repo-path --apply --expect-plan-sha256 {}",
             receipt.plan_sha256
         );
     }
@@ -5477,7 +5477,7 @@ fn execute_merge(
     {
         return Err(BeadsError::SyncConflict {
             message:
-                "issues.jsonl contains no issues and does not establish deletion intent for the locally exported issues. Restore issues.jsonl (for example from git) or rewrite it from the database with `br sync --flush-only --force`; pass --force-jsonl to accept deleting them"
+                "issues.jsonl contains no issues and does not establish deletion intent for the locally exported issues. Restore issues.jsonl (for example from git) or rewrite it from the database with `agl sync --flush-only --force`; pass --force-jsonl to accept deleting them"
                     .to_string(),
         });
     }
@@ -6603,7 +6603,7 @@ mod tests {
         let status = GitExportStatus::not_probed();
         assert!(!status.available, "{status:?}");
         assert_eq!(status.reason, "not_probed");
-        assert_eq!(status.diagnostic_command, "br vcs-status --json");
+        assert_eq!(status.diagnostic_command, "agl vcs-status --json");
         assert!(status.tracked.is_none(), "{status:?}");
         assert!(status.worktree_clean.is_none(), "{status:?}");
         assert!(status.index_clean.is_none(), "{status:?}");
@@ -6616,7 +6616,7 @@ mod tests {
             serde_json::json!({
                 "available": false,
                 "reason": "not_probed",
-                "diagnostic_command": "br vcs-status --json"
+                "diagnostic_command": "agl vcs-status --json"
             })
         );
     }
@@ -7452,7 +7452,7 @@ mod tests {
                 .expect("rename-prefix conflict");
         assert!(reason.contains("`--rename-prefix`"), "reason: {reason}");
         assert!(
-            reason.contains("`br sync --import-only --force --rename-prefix`"),
+            reason.contains("`agl sync --import-only --force --rename-prefix`"),
             "reason: {reason}"
         );
     }
@@ -7486,7 +7486,7 @@ mod tests {
                 .expect("combined conflict");
         assert!(reason.contains("`--rename-prefix`"), "reason: {reason}");
         assert!(
-            reason.contains("`br sync --import-only --force --rebuild --rename-prefix`"),
+            reason.contains("`agl sync --import-only --force --rebuild --rename-prefix`"),
             "reason: {reason}"
         );
     }
@@ -7508,7 +7508,7 @@ mod tests {
         .expect("rename-prefix conflict");
         assert!(
             reason.contains(
-                "`br --db '/tmp/custom db.sqlite' sync --import-only --force --rename-prefix`"
+                "`agl --db '/tmp/custom db.sqlite' sync --import-only --force --rename-prefix`"
             ),
             "reason: {reason}"
         );
@@ -7528,7 +7528,7 @@ mod tests {
                 .expect("rename-prefix conflict");
         assert!(
             reason
-                .contains("`br sync --import-only --allow-external-jsonl --force --rename-prefix`"),
+                .contains("`agl sync --import-only --allow-external-jsonl --force --rename-prefix`"),
             "reason: {reason}"
         );
     }
@@ -7553,7 +7553,7 @@ mod tests {
             .expect("rename-prefix conflict");
         assert!(
             reason.contains(
-                "`br --json --allow-stale --no-auto-import --no-auto-flush --lock-timeout 17 sync --import-only --force --rename-prefix`"
+                "`agl --json --allow-stale --no-auto-import --no-auto-flush --lock-timeout 17 sync --import-only --force --rename-prefix`"
             ),
             "reason: {reason}"
         );

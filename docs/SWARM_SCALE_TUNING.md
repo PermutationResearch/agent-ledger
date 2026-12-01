@@ -1,6 +1,6 @@
 # Swarm-Scale Tuning
 
-This guide is for running `br` on high-RAM, high-core agent hosts, especially
+This guide is for running `agl` on high-RAM, high-core agent hosts, especially
 machines with 256GB+ RAM and 64+ CPU cores. The operating model is conservative:
 keep the issue tracker local, keep writes explicit, use Agent Mail for edit
 reservations, and collect evidence before enabling any new adaptive path.
@@ -16,27 +16,27 @@ Use this profile for ordinary agent panes and CI-style automation.
 Validated:
 
 ```bash
-RUST_LOG=error br ready --json --limit 1
-RUST_LOG=error br sync --status --json
-RUST_LOG=error br schema all --format json
+RUST_LOG=error agl ready --json --limit 1
+RUST_LOG=error agl sync --status --json
+RUST_LOG=error agl schema all --format json
 ```
 
 Default recommendations:
 
 - Prefer `--json` or `--robot` for all machine parsing.
-- Set `RUST_LOG=error` unless debugging `br` internals.
-- Keep mutation commands explicit. `br sync` does not run Git, and `br` does
+- Set `RUST_LOG=error` unless debugging `agl` internals.
+- Keep mutation commands explicit. `agl sync` does not run Git, and `agl` does
   not install hooks or daemons. Git visibility is an explicit
-  `br vcs-status` request.
-- Use `br sync --status --json` as a cheap pre-commit state check.
-- Use `br sync --flush-only` at the end of a mutation session before staging
+  `agl vcs-status` request.
+- Use `agl sync --status --json` as a cheap pre-commit state check.
+- Use `agl sync --flush-only` at the end of a mutation session before staging
   `.beads/issues.jsonl`.
 
 Manual, optional shell profile:
 
 ```bash
 export RUST_LOG=error
-export BR_AGENT_NAME="${AGENT_NAME:-agent}"
+export AGL_AGENT_NAME="${AGENT_NAME:-agent}"
 ```
 
 ## High-Core Build Hygiene
@@ -67,14 +67,14 @@ directory when disk pressure is not urgent.
 
 ## Lock Timeouts
 
-`br` serializes local mutations through `.beads/.write.lock`. On large swarms,
+`agl` serializes local mutations through `.beads/.write.lock`. On large swarms,
 short timeouts are useful for probes and long timeouts are useful for committed
 write work.
 
 Validated flag discovery:
 
 ```bash
-br --help | rg -- '--lock-timeout|--db|--no-db'
+agl --help | rg -- '--lock-timeout|--db|--no-db'
 ```
 
 Recommended profiles:
@@ -88,13 +88,13 @@ Recommended profiles:
 Manual, replace `<id>` with the bead being claimed:
 
 ```bash
-RUST_LOG=error br update <id> --claim --lock-timeout 60000 --json
+RUST_LOG=error agl update <id> --claim --lock-timeout 60000 --json
 ```
 
 Validated inspection commands:
 
 ```bash
-RUST_LOG=error br sync --status --json
+RUST_LOG=error agl sync --status --json
 git status --short
 ```
 
@@ -104,7 +104,7 @@ against the conservative locked path, or temporarily disable the optimization
 while debugging, set:
 
 ```bash
-BR_DISABLE_READ_ONLY_FAST_OPEN=1 RUST_LOG=error br list --json --limit 1
+AGL_DISABLE_READ_ONLY_FAST_OPEN=1 RUST_LOG=error agl list --json --limit 1
 ```
 
 Only truthy values (`1`, `true`, `yes`, `on`) disable the fast path. Unset or
@@ -112,17 +112,17 @@ false-like values keep the default fast-open behavior.
 
 ## Agent Mail And Beads
 
-Use `br` for task state and Agent Mail for collision avoidance.
+Use `agl` for task state and Agent Mail for collision avoidance.
 
 Manual workflow sequence:
 
 ```text
-1. br ready --json
+1. agl ready --json
 2. Agent Mail file_reservation_paths(..., reason="<bead-id>")
-3. br update <bead-id> --claim --json
+3. agl update <bead-id> --claim --json
 4. Work in the reserved files
-5. br close <bead-id> --reason "<summary>" --json
-6. br sync --flush-only
+5. agl close <bead-id> --reason "<summary>" --json
+6. agl sync --flush-only
 7. Agent Mail release_file_reservations(...)
 ```
 
@@ -133,8 +133,8 @@ performance artifacts, reserve the exact run directory pattern before writing.
 Manual degraded-coordination fallback, only when Agent Mail is unavailable:
 
 ```bash
-br update <id> --status in_progress --assignee "$AGENT_NAME" --json
-br comments add <id> --author "$AGENT_NAME" \
+agl update <id> --status in_progress --assignee "$AGENT_NAME" --json
+agl comments add <id> --author "$AGENT_NAME" \
   --message "degraded-coordination: Agent Mail unavailable; files: src/foo.rs, tests/foo.rs" \
   --json
 ```
@@ -151,16 +151,16 @@ from work hidden behind stale `in_progress` claims.
 Manual command shape:
 
 ```bash
-RUST_LOG=error br ready --json
-bv --robot-next
-RUST_LOG=error br list --status in_progress --json
-RUST_LOG=error br coordination status --json
+RUST_LOG=error agl ready --json
+aglv --robot-next
+RUST_LOG=error agl list --status in_progress --json
+RUST_LOG=error agl coordination status --json
 ```
 
 Interpretation:
 
-- Empty `br ready --json` plus empty `in_progress` output means the ready queue
-  is actually dry; move to `bv --robot-alerts` or backlog planning.
+- Empty `agl ready --json` plus empty `in_progress` output means the ready queue
+  is actually dry; move to `aglv --robot-alerts` or backlog planning.
 - Empty ready output plus `in_progress` claims means inspect claim age,
   assignee, latest comments, and Agent Mail evidence before reclaiming.
 - `classification: "no_mail_snapshot"` means gather Agent Mail evidence; it is
@@ -169,10 +169,10 @@ Interpretation:
   touching the bead.
 
 Manual snapshot correlation, using files exported by the coordination layer
-outside `br`:
+outside `agl`:
 
 ```bash
-RUST_LOG=error br coordination status \
+RUST_LOG=error agl coordination status \
   --reservations reservations.jsonl \
   --agents agents.jsonl \
   --json
@@ -183,16 +183,16 @@ then copy the suggested audit comment and claim command only when policy allows
 it:
 
 ```bash
-RUST_LOG=error br coordination status --reservations reservations.jsonl --agents agents.jsonl --json \
+RUST_LOG=error agl coordination status --reservations reservations.jsonl --agents agents.jsonl --json \
   | jq '.claims[] | select(.reclaim_allowed_by_policy == true) | {id: .issue.id, suggested_commands}'
 ```
 
-`br coordination status` is read-only. It does not call Agent Mail, run git,
+`agl coordination status` is read-only. It does not call Agent Mail, run git,
 create reservations, release reservations, or auto-reclaim work.
 
 ## MCP Serve Topology
 
-`br serve` is optional and requires the `mcp` feature. It runs over stdio, not a
+`agl serve` is optional and requires the `mcp` feature. It runs over stdio, not a
 TCP port, and it uses the same SQLite/JSONL workspace and lock model as the CLI.
 
 Validated feature discovery:
@@ -216,7 +216,7 @@ Topology guidance:
 - Use direct CLI calls for simple scripts and batch shell pipelines.
 - Agent Mail remains the reservation layer. MCP is an API surface, not a lock
   manager.
-- `beads://coordination/status` mirrors `br coordination status --json` for
+- `beads://coordination/status` mirrors `agl coordination status --json` for
   MCP-native agents, but it has no live Agent Mail access; use CLI snapshots for
   reservation correlation.
 
@@ -243,9 +243,9 @@ artifact.
 | --- | --- | --- |
 | Performance evidence ledger smoke | `cargo test --test bench_cold_warm_start perf_evidence_smoke_bundle_records_list_json_command -- --nocapture` | Manual smoke artifact run |
 | CI contention replay | `cargo test --test bench_contention_replay contention_ci_profile_records_and_replays_trace -- --nocapture` | Manual smoke artifact run |
-| Manual 64-worker contention profile | `BR_CONTENTION_64=1 cargo test --test bench_contention_replay manual_64_worker_contention_profile_records_replayable_trace -- --ignored --nocapture` | Manual 64-core host run |
-| Bounded synthetic RSS profile | `BR_E2E_STRESS=1 BR_SYNTHETIC_EVIDENCE_ISSUES=1024 cargo test --test bench_synthetic_scale stress_synthetic_evidence_profile -- --ignored --nocapture` | Manual stress artifact run |
-| Million-issue synthetic corpus generator | `BR_E2E_STRESS=1 BR_SYNTHETIC_MILLION=1 cargo test --test bench_synthetic_scale stress_synthetic_million -- --ignored --nocapture` | Manual high-RAM corpus run |
+| Manual 64-worker contention profile | `AGL_CONTENTION_64=1 cargo test --test bench_contention_replay manual_64_worker_contention_profile_records_replayable_trace -- --ignored --nocapture` | Manual 64-core host run |
+| Bounded synthetic RSS profile | `AGL_E2E_STRESS=1 AGL_SYNTHETIC_EVIDENCE_ISSUES=1024 cargo test --test bench_synthetic_scale stress_synthetic_evidence_profile -- --ignored --nocapture` | Manual stress artifact run |
+| Million-issue synthetic corpus generator | `AGL_E2E_STRESS=1 AGL_SYNTHETIC_MILLION=1 cargo test --test bench_synthetic_scale stress_synthetic_million -- --ignored --nocapture` | Manual high-RAM corpus run |
 
 The manual 64-worker and synthetic profiles are intentionally expensive. Run
 them on a host sized for the workload, with an explicit artifact directory when
@@ -255,9 +255,9 @@ Manual bounded synthetic run:
 
 ```bash
 ARTIFACT_DIR="tests/artifacts/perf/beads-perf-$(date -u +%Y%m%dT%H%M%SZ)-swarm"
-BR_E2E_STRESS=1 \
-BR_SYNTHETIC_EVIDENCE_ISSUES=1024 \
-BR_SYNTHETIC_EVIDENCE_DIR="$ARTIFACT_DIR" \
+AGL_E2E_STRESS=1 \
+AGL_SYNTHETIC_EVIDENCE_ISSUES=1024 \
+AGL_SYNTHETIC_EVIDENCE_DIR="$ARTIFACT_DIR" \
 cargo test --test bench_synthetic_scale stress_synthetic_evidence_profile -- --ignored --nocapture
 ```
 
@@ -289,8 +289,8 @@ For swarm failures, preserve evidence first.
 Validated diagnostic commands:
 
 ```bash
-RUST_LOG=error br sync --status --json
-RUST_LOG=error br doctor --json
+RUST_LOG=error agl sync --status --json
+RUST_LOG=error agl doctor --json
 git status --short
 ```
 
@@ -299,8 +299,8 @@ Then classify:
 | Symptom | First response |
 | --- | --- |
 | Write lock timeout | Inspect active panes and Agent Mail reservations; do not kill processes blindly. |
-| JSONL newer than DB | Use `br sync --status --json` and decide between import/merge paths explicitly. |
-| DB newer than JSONL | Run `br sync --flush-only` before staging `.beads/issues.jsonl`. |
+| JSONL newer than DB | Use `agl sync --status --json` and decide between import/merge paths explicitly. |
+| DB newer than JSONL | Run `agl sync --flush-only` before staging `.beads/issues.jsonl`. |
 | Snapshot/cache mismatch | Disable the adaptive path and rerun the direct command. |
 | Controller chose a surprising path | Keep its evidence output, switch to conservative mode, then file a bead with the artifact path. |
 
@@ -316,7 +316,7 @@ Validated closeout command shape:
 cargo fmt --check
 cargo check --all-targets
 cargo clippy --all-targets -- -D warnings
-br sync --status --json
+agl sync --status --json
 ```
 
 Also run:

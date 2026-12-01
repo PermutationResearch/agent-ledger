@@ -25,8 +25,8 @@
 
 mod common;
 
-use beads_rust::storage::SqliteStorage;
-use beads_rust::sync::{
+use agent_ledger::storage::SqliteStorage;
+use agent_ledger::sync::{
     ExportConfig, ImportConfig, PreflightCheckStatus, preflight_export, preflight_import,
 };
 use common::cli::{BrWorkspace, run_br};

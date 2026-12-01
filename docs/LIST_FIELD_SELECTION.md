@@ -1,6 +1,6 @@
 # Compact structured issue discovery
 
-`br list` supports explicit column selection in JSON and TOON output through
+`agl list` supports explicit column selection in JSON and TOON output through
 `--fields`. This extends the existing CSV argument; ordinary text output and
 CSV behavior are unchanged. The CLI help/completion inventory still describes
 the older CSV surface; this guide documents the additional structured behavior.
@@ -9,28 +9,28 @@ the older CSV surface; this guide documents the additional structured behavior.
 
 ```bash
 # Complete matching work surface, without descriptions or other long text.
-br list --json --fields id,title,status,priority,issue_type
+agl list --json --fields id,title,status,priority,issue_type
 
 # Include ownership when it is needed for the decision.
-br list --status open --json --fields id,title,assignee,priority
+agl list --status open --json --fields id,title,assignee,priority
 
 # Retain relationship evidence explicitly.
-br list --json --fields id,title,labels,dependency_count,dependent_count
+agl list --json --fields id,title,labels,dependency_count,dependent_count
 
 # Same selection in TOON.
-br list --format toon --fields id,title,status,priority
+agl list --format toon --fields id,title,status,priority
 
 # Explicit pagination remains available and disclosed in the envelope.
-br list --json --fields id,title --sort title --limit 20 --offset 20
+agl list --json --fields id,title --sort title --limit 20 --offset 20
 
 # A filter can inspect a column that is absent from the result.
-br list --json --fields id,title --desc-contains regression
+agl list --json --fields id,title --desc-contains regression
 ```
 
 Omitting `--fields` preserves the existing full issue schema. Selection does
 not change which issues match, their ordering, or the default unlimited list.
 The `issues`, `total`, `limit`, `offset`, and `has_more` envelope is retained.
-Use `br show <id> --json` to retrieve a selected issue's full details later.
+Use `agl show <id> --json` to retrieve a selected issue's full details later.
 
 A selected optional field with no value is emitted as `null`; selected labels
 are an array, including `[]` when empty. Priority and relation counts remain

@@ -1,4 +1,4 @@
-//! Configuration management for `beads_rust`.
+//! Configuration management for `agent_ledger`.
 //!
 //! Configuration sources and precedence (highest wins):
 //! 1. CLI overrides
@@ -375,7 +375,7 @@ fn discover_beads_dir_candidate_with_env_and_ceiling(
 ///   checkout has a `.git` directory and is unaffected);
 /// - the candidate has no explicit `redirect` file (an explicit redirect is
 ///   the operator's decision and is honored by `routing::follow_redirects`);
-/// - the candidate has no local database (a worktree where `br init` ran, or
+/// - the candidate has no local database (a worktree where `agl init` ran, or
 ///   that already imported once, keeps its own store — no rug-pull);
 /// - the primary checkout's `.beads` actually exists and is a different
 ///   directory.
@@ -488,7 +488,7 @@ fn primary_beads_dir_from_git_file(git_file: &Path) -> Option<PathBuf> {
 ///
 /// When `--db` is explicitly provided and the path itself lives under `.beads/`,
 /// derives the beads_dir from that path (e.g., `/path/to/.beads/beads.db` →
-/// `/path/to/.beads/`), allowing br to work from any directory.
+/// `/path/to/.beads/`), allowing agl to work from any directory.
 ///
 /// For external database overrides that live outside `.beads/`, falls back to
 /// normal workspace discovery so commands can still use the current project's
@@ -674,7 +674,7 @@ fn discover_beads_dir_candidate_with_cli_from(
 /// Environment variables that select the database, in precedence order.
 ///
 /// `BD_DB` / `BD_DATABASE` are the historical names carried over from the Go
-/// implementation; `BEADS_DB` is the name the `br` documentation uses and is
+/// implementation; `BEADS_DB` is the name the `agl` documentation uses and is
 /// accepted as an alias so the documented variable is not inert.
 pub(crate) const DB_OVERRIDE_ENV_KEYS: [&str; 3] = ["BD_DB", "BD_DATABASE", "BEADS_DB"];
 
@@ -873,7 +873,7 @@ fn open_sqlite_storage_with_recovery_after_fast_open_miss(
     // barriers under the authority it just acquired, before any open that
     // could recover or migrate: a valid database on a stale schema routes to
     // the reviewed migration workflow instead of auto-migrating, and a
-    // pending sync merge refuses writable recovery until `br sync --merge`
+    // pending sync merge refuses writable recovery until `agl sync --merge`
     // reconciles it. Missing files and non-SQLite bytes classify Absent and
     // keep the normal recovery path.
     if !database_was_missing {
@@ -885,7 +885,7 @@ fn open_sqlite_storage_with_recovery_after_fast_open_miss(
             Ok(pending) => {
                 return Err(BeadsError::SyncConflict {
                     message: format!(
-                        "Refusing writable fast-open fallback because {}; run `br sync --merge` to resume and verify artifact reconciliation first",
+                        "Refusing writable fast-open fallback because {}; run `agl sync --merge` to resume and verify artifact reconciliation first",
                         pending.diagnostic()
                     ),
                 });
@@ -1301,7 +1301,7 @@ pub(crate) fn quarantine_orphaned_sidecars(db_path: &Path, beads_dir: &Path) {
 
 /// Back up the current database family and reopen a fresh handle. Used
 /// by the deferred-import recovery path when we want to install a blank
-/// DB and let an explicit `br sync --import-only` populate it.
+/// DB and let an explicit `agl sync --import-only` populate it.
 fn prepare_fresh_storage_for_deferred_import(
     db_path: &Path,
     beads_dir: &Path,
@@ -1380,7 +1380,7 @@ fn automatic_recovery_preservation_refusal(
         message: format!(
             "Automatic database recovery refused because unflushed-state preservation could not be established:\n- {}\n\
              The database was not replaced. Keep the current database family at '{}' and any previously retained recovery files in '{}'. \
-             Run `br doctor` to inspect the damage, then use `br doctor --repair` for explicit best-effort repair and review its preservation warnings. \
+             Run `agl doctor` to inspect the damage, then use `agl doctor --repair` for explicit best-effort repair and review its preservation warnings. \
              A repair can only preserve state it can read; retained files are not proof that unreadable changes can be recovered.",
             warnings.join("\n- "),
             db_path.display(),
@@ -1452,7 +1452,7 @@ fn should_attempt_jsonl_recovery_after_open(
 
 /// Stable diagnostic prefix fsqlite emits when the `-wal-cert` sidecar holds
 /// a durable-certificate record whose envelope version this engine build does
-/// not decode (GitHub #441: upgrading `br` across an fsqlite engine
+/// not decode (GitHub #441: upgrading `agl` across an fsqlite engine
 /// generation leaves the old sidecar behind, and every cert-regenerating
 /// write fails with this message while reads stay healthy).
 ///
@@ -3040,14 +3040,14 @@ pub(crate) const FSQLITE_NAMESPACE_SIDECAR_SUFFIXES: &[&str] =
 /// next to the classic `-wal` file.
 pub(crate) const FSQLITE_WAL_CERT_SIDECAR_SUFFIXES: &[&str] = &["-wal-cert", "-wal-cert-head"];
 
-/// The engine-managed sidecar suffixes produced by br's fsqlite
+/// The engine-managed sidecar suffixes produced by agl's fsqlite
 /// configuration — the classic `-wal`/`-shm`/`-journal` set plus the
 /// namespace-admission, WAL-durability-certificate and migration-state sidecars.
 ///
-/// This is deliberately scoped to the sidecars br can actually create: it
-/// does not enumerate fsqlite suffixes gated behind features br never
+/// This is deliberately scoped to the sidecars agl can actually create: it
+/// does not enumerate fsqlite suffixes gated behind features agl never
 /// enables (e.g. WAL-FEC `-wal-fec*`, `-wal-seg-*` segments, or the
-/// advisory `-lock-*` files fsqlite self-removes). If br ever turns on one
+/// advisory `-lock-*` files fsqlite self-removes). If agl ever turns on one
 /// of those features, add its suffix here and to the coverage tests so the
 /// temp-file reaper (#299) keeps up.
 pub(crate) fn db_sidecar_suffixes() -> impl Iterator<Item = &'static &'static str> {
@@ -4284,7 +4284,7 @@ pub struct OpenStorageResult {
     /// `open_storage_with_cli` call (either because the file didn't exist, or
     /// because a recoverable anomaly was detected after opening). Callers that
     /// would otherwise re-run a full rebuild (e.g.
-    /// `br sync --import-only --rebuild`) can skip the redundant work — the DB
+    /// `agl sync --import-only --rebuild`) can skip the redundant work — the DB
     /// is already a fresh import.
     pub auto_rebuilt: bool,
     allow_external_jsonl: bool,
@@ -4447,7 +4447,7 @@ impl OpenStorageResult {
     ///
     /// On success, `auto_rebuilt` is set to `true` so downstream code can
     /// detect that the storage is now a fresh import of the JSONL and skip
-    /// redundant rebuilds (for example, `br sync --import-only --rebuild`
+    /// redundant rebuilds (for example, `agl sync --import-only --rebuild`
     /// short-circuits when it sees this flag).
     ///
     /// # Errors
@@ -5074,7 +5074,7 @@ impl OpenStorageResult {
         if let Some(receipt) = self.storage.pending_sync_merge_receipt()? {
             return Err(BeadsError::SyncConflict {
                 message: format!(
-                    "Committed sync merge {} is pending {:?} reconciliation; refusing auto-flush. Run `br sync --merge` first.",
+                    "Committed sync merge {} is pending {:?} reconciliation; refusing auto-flush. Run `agl sync --merge` first.",
                     receipt.receipt_id, receipt.phase
                 ),
             });
@@ -5152,8 +5152,8 @@ impl OpenStorageResult {
 ///
 /// This is the single resolution point for the `.br_history` knobs:
 /// `sync.history_enabled` / `no-history` (#293) from the layer and
-/// `BR_HISTORY_MIN_INTERVAL_SECS` (#313) from the environment. Every export
-/// path — `br sync --flush-only`, `--no-db` flushes, the per-mutation CLI
+/// `AGL_HISTORY_MIN_INTERVAL_SECS` (#313) from the environment. Every export
+/// path — `agl sync --flush-only`, `--no-db` flushes, the per-mutation CLI
 /// auto-flush, routed external-project auto-flushes and the MCP flush — must
 /// obtain its history configuration here so no caller can silently fall back
 /// to the compiled-in defaults (GitHub #484).
@@ -5660,16 +5660,16 @@ pub fn no_auto_flush_from_layer(layer: &ConfigLayer) -> Option<bool> {
 /// want `issues.jsonl` to be the single durable state file can flip this and
 /// stop the `.br_history/` directory from being created.
 /// Resolve an override for the `.br_history` snapshot throttle (#313) from the
-/// `BR_HISTORY_MIN_INTERVAL_SECS` environment variable.
+/// `AGL_HISTORY_MIN_INTERVAL_SECS` environment variable.
 ///
-/// The throttle collapses bursts of `br` mutations into at most one snapshot per
+/// The throttle collapses bursts of `agl` mutations into at most one snapshot per
 /// interval (default 5s — see [`crate::sync::history::HistoryConfig`]). Set this
 /// to `0` to disable the throttle (snapshot on every export), or to a larger
 /// value to snapshot less often. Returns `None` when unset/unparsable so the
 /// default applies.
 #[must_use]
 pub fn history_min_interval_secs_from_env() -> Option<u64> {
-    std::env::var("BR_HISTORY_MIN_INTERVAL_SECS")
+    std::env::var("AGL_HISTORY_MIN_INTERVAL_SECS")
         .ok()
         .and_then(|v| v.trim().parse::<u64>().ok())
 }
@@ -6172,7 +6172,7 @@ impl CliOverrides {
     /// The marker holds a live `Arc` clone of the flock guard, so a caller
     /// that releases its own guard but keeps a marked `CliOverrides` alive
     /// would silently keep the workspace lock held. Long-lived commands that
-    /// only needed startup authority for a gate check (e.g. `br serve`) must
+    /// only needed startup authority for a gate check (e.g. `agl serve`) must
     /// clear the marker alongside dropping the guard.
     pub fn clear_database_family_lock_marker(&mut self) {
         self.held_write_lock_beads_dir = None;
@@ -6434,8 +6434,8 @@ pub struct StartupConfig {
 }
 
 const STARTUP_CACHE_VERSION: u32 = 2;
-const STARTUP_CACHE_ENABLE_ENV: &str = "BR_STARTUP_CACHE";
-const STARTUP_CACHE_DIR_ENV: &str = "BR_STARTUP_CACHE_DIR";
+const STARTUP_CACHE_ENABLE_ENV: &str = "AGL_STARTUP_CACHE";
+const STARTUP_CACHE_DIR_ENV: &str = "AGL_STARTUP_CACHE_DIR";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 struct StartupCacheRecord {
@@ -6781,7 +6781,7 @@ pub enum PoisonedStartupCacheKind {
 }
 
 /// Inspect the current workspace's startup-cache file and return it if it is
-/// poisoned (unreadable or unparseable). Used by `br doctor` (detector) and
+/// poisoned (unreadable or unparseable). Used by `agl doctor` (detector) and
 /// the `--repair` quarantine fixer.
 ///
 /// This intentionally checks only the exact cache key the production startup
@@ -6971,7 +6971,7 @@ pub fn default_issue_type_from_layer(layer: &ConfigLayer) -> Result<IssueType> {
 /// `display.*` is a startup-key prefix (see [`is_startup_key`]), so both the
 /// `--no-color` override (`CliOverrides::display_color`) and a `display.color`
 /// entry in `config.yaml` land in the STARTUP map. Reading only the runtime
-/// map silently ignored both, which is why `br --no-color list` still
+/// map silently ignored both, which is why `agl --no-color list` still
 /// coloured its output (GitHub #498). Check both maps so the key is found
 /// wherever a layer stored it.
 #[must_use]
@@ -7140,11 +7140,11 @@ pub fn claim_exclusive_from_layer(layer: &ConfigLayer) -> bool {
 ///
 /// Startup-only keys can only be set in YAML config files, not in the database.
 /// These include path settings, behavior flags, and git-related options.
-/// One configuration key br reads, with its accepted spellings.
+/// One configuration key agl reads, with its accepted spellings.
 ///
 /// This registry is the machine-readable answer to "which keys does
-/// `.beads/config.yaml` actually honor?" It backs `br config schema`, the
-/// unknown-key warning in `br config set`, and the `config.unknown_keys`
+/// `.beads/config.yaml` actually honor?" It backs `agl config schema`, the
+/// unknown-key warning in `agl config set`, and the `config.unknown_keys`
 /// doctor check. Every getter in this module must have a row here; the
 /// registry unit tests grep the getters to prove it.
 #[derive(Debug, Clone, Copy, Serialize)]
@@ -7162,7 +7162,7 @@ pub struct ConfigKeySpec {
     pub description: &'static str,
 }
 
-/// Every key br reads from its configuration layers.
+/// Every key agl reads from its configuration layers.
 pub const KNOWN_CONFIG_KEYS: &[ConfigKeySpec] = &[
     ConfigKeySpec {
         key: "issue_prefix",
@@ -7197,14 +7197,14 @@ pub const KNOWN_CONFIG_KEYS: &[ConfigKeySpec] = &[
         aliases: &["default-priority"],
         value_type: "priority",
         default: Some("2"),
-        description: "Priority for `br create` when --priority is not given (0-4 or P0-P4)",
+        description: "Priority for `agl create` when --priority is not given (0-4 or P0-P4)",
     },
     ConfigKeySpec {
         key: "default_type",
         aliases: &["default-type"],
         value_type: "issue_type",
         default: Some("task"),
-        description: "Issue type for `br create` when --type is not given",
+        description: "Issue type for `agl create` when --type is not given",
     },
     ConfigKeySpec {
         key: "display.color",
@@ -7278,7 +7278,7 @@ pub const KNOWN_CONFIG_KEYS: &[ConfigKeySpec] = &[
         aliases: &["claim-exclusive", "claim.exclusive"],
         value_type: "bool",
         default: Some("false"),
-        description: "Refuse `br update --claim` on an issue another actor already holds",
+        description: "Refuse `agl update --claim` on an issue another actor already holds",
     },
     ConfigKeySpec {
         key: "lock_timeout",
@@ -7299,7 +7299,7 @@ pub const KNOWN_CONFIG_KEYS: &[ConfigKeySpec] = &[
 /// Table prefixes under which any sub-key is accepted.
 const KNOWN_CONFIG_KEY_PREFIXES: &[&str] = &["external_projects.", "external-projects."];
 
-/// Whether `key` (any accepted spelling) is one br reads, one of the
+/// Whether `key` (any accepted spelling) is one agl reads, one of the
 /// classic-bd startup keys it tolerates for compatibility, or a sub-key of a
 /// known table.
 #[must_use]
@@ -8249,7 +8249,7 @@ labels:
 
     #[test]
     fn discover_keeps_linked_worktree_workspace_with_local_database() {
-        // A worktree that ran `br init` (or already imported once) owns its
+        // A worktree that ran `agl init` (or already imported once) owns its
         // database; discovery must not rug-pull it to the primary checkout.
         let temp = crate::util::test_helpers::isolated_temp_dir();
         let (_primary_beads, worktree) = linked_worktree_fixture(temp.path());
@@ -9876,7 +9876,7 @@ routing:
                 "{message}"
             );
             assert!(message.contains("could not be opened"), "{message}");
-            assert!(message.contains("br doctor --repair"), "{message}");
+            assert!(message.contains("agl doctor --repair"), "{message}");
             assert!(message.contains(".br_recovery"), "{message}");
             assert_eq!(fs::read(&db_path).unwrap(), b"not a sqlite database");
             assert_eq!(fs::read(&jsonl_path).unwrap(), jsonl_before);
@@ -10231,7 +10231,7 @@ routing:
 
         assert!(matches!(error, BeadsError::SyncConflict { .. }));
         assert!(error.to_string().contains("bd-unreadable"), "{error}");
-        assert!(error.to_string().contains("br doctor --repair"), "{error}");
+        assert!(error.to_string().contains("agl doctor --repair"), "{error}");
         assert_eq!(
             context.storage.pending_event_attribution_for_review(),
             attribution
@@ -10315,7 +10315,7 @@ routing:
             "Automatic database recovery refused",
             "could not be opened",
             "unflushed",
-            "br doctor --repair",
+            "agl doctor --repair",
             ".br_recovery",
         ] {
             assert!(message.contains(diagnostic), "{message}");
@@ -10403,7 +10403,7 @@ routing:
         for diagnostic in [
             "Automatic database recovery refused",
             "could not be opened",
-            "br doctor --repair",
+            "agl doctor --repair",
             ".br_recovery",
         ] {
             assert!(message.contains(diagnostic), "{message}");
@@ -10533,7 +10533,7 @@ routing:
     fn run_compaction_test_in_subprocess(name: &str) -> bool {
         // The checkpoint requires a sole opener. A separate test process keeps
         // parallel tests' child processes from inheriting this fixture's lease.
-        const CHILD_ENV: &str = "BR_TEST_ISOLATED_COMPACTION";
+        const CHILD_ENV: &str = "AGL_TEST_ISOLATED_COMPACTION";
         if std::env::var(CHILD_ENV).as_deref() == Ok(name) {
             return false;
         }
@@ -11457,7 +11457,7 @@ routing:
         let error = open_storage_with_cli(&beads_dir, &cli)
             .expect_err("external JSONL does not establish preservation of an unreadable DB");
         assert!(matches!(error, BeadsError::SyncConflict { .. }));
-        assert!(error.to_string().contains("br doctor --repair"), "{error}");
+        assert!(error.to_string().contains("agl doctor --repair"), "{error}");
         assert!(
             error
                 .to_string()
@@ -11514,7 +11514,7 @@ routing:
                 assert!(matches!(error, BeadsError::SyncConflict { .. }));
                 assert!(error.to_string().contains("orphaned sidecar"), "{error}");
                 assert!(error.to_string().contains(suffix), "{error}");
-                assert!(error.to_string().contains("br doctor --repair"), "{error}");
+                assert!(error.to_string().contains("agl doctor --repair"), "{error}");
                 assert!(!db_path.exists(), "refusal must not install a blank DB");
                 assert_eq!(
                     fs::read(&sidecar).unwrap(),
@@ -12842,7 +12842,7 @@ routing:
 
         let error = open_storage_with_cli(&beads_dir, &CliOverrides::default())
             .expect_err("unreadable family must not be replaced automatically");
-        assert!(error.to_string().contains("br doctor --repair"), "{error}");
+        assert!(error.to_string().contains("agl doctor --repair"), "{error}");
         assert_eq!(fs::read(&db_path).unwrap(), b"not a sqlite database");
         assert_eq!(
             fs::read_to_string(wal_dir.join("sentinel.txt")).unwrap(),
@@ -12896,7 +12896,7 @@ routing:
 
         let error = open_storage_with_cli(&beads_dir, &CliOverrides::default())
             .expect_err("unreadable family must not be replaced automatically");
-        assert!(error.to_string().contains("br doctor --repair"), "{error}");
+        assert!(error.to_string().contains("agl doctor --repair"), "{error}");
         assert_eq!(fs::read(&db_path).unwrap(), b"not a sqlite database");
         assert_eq!(
             fs::read_to_string(journal_dir.join("sentinel.txt")).unwrap(),
@@ -13189,7 +13189,7 @@ routing:
     fn quarantine_truncated_wal_sidecar_leaves_zero_byte_wal_in_place() {
         // Regression for beads_rust#291. A 0-byte WAL is the documented
         // post-`PRAGMA wal_checkpoint(TRUNCATE)` resting state, which
-        // SqliteStorage::Drop runs on every mutating br invocation. The
+        // SqliteStorage::Drop runs on every mutating agl invocation. The
         // pre-fix heuristic quarantined that healthy hand-off as corruption
         // and flooded `.beads/.br_recovery/` with empty-file artifacts at
         // ~1 entry / 2 invocations on multi-agent repos.

@@ -10,7 +10,7 @@ pager 0.4.3, btree/vdbe 0.4.1, others 0.4.0) qualified under `beads_rust-otrgz`;
 bd-u2kmg) and the INSERT-conflict provisional-rowid cleanup
 ([`725e31ee7`](https://github.com/Dicklesworthstone/frankensqlite/commit/725e31ee7),
 bd-55kh5) noted under §7's `beads_rust-f3r4` rowid-discard limitation.
-Asupersync stays exactly 0.5.0 across br, engine and FastMCP. Full 0.4.4
+Asupersync stays exactly 0.5.0 across agl, engine and FastMCP. Full 0.4.4
 qualification receipts (lib 3,092, model 172, linearizability 25, repro 164,
 schema-migration suite, all-target/all-features check, denied-warning clippy
 lib/bins+tests, MCP 22+1, retained-family stress 8×60/8×90) live in
@@ -18,7 +18,7 @@ lib/bins+tests, MCP 22+1, retained-family stress 8×60/8×90) live in
 
 **Owner bead:** `beads_rust-dk45` (Track B of the 2026-09-01 bridge plan)
 
-This document is the record of how `br` relates to its storage engine, what
+This document is the record of how `agl` relates to its storage engine, what
 went wrong in August 2026, what contains it today, and what must pass before
 the engine is changed again. It exists because the August incident was
 reconstructed from one bead's comment trail; nothing in `docs/` said any of
@@ -28,21 +28,21 @@ this.
 
 ## 1. The decision: FrankenSQLite only, no C SQLite
 
-`br` links no C SQLite. The storage engine is
+`agl` links no C SQLite. The storage engine is
 [FrankenSQLite](https://github.com/Dicklesworthstone/frankensqlite) (`fsqlite`
 family of crates, pinned in `Cargo.toml`, published on crates.io), driven
 through the synchronous `src/franken_sync.rs` bridge over the engine's async
 API.
 
 Why:
-- Rust safety checks throughout br (`unsafe_code = "deny"` in `Cargo.toml`,
+- Rust safety checks throughout agl (`unsafe_code = "deny"` in `Cargo.toml`,
   with three documented platform carve-outs for inode locking, SIGPIPE, and
   Windows process exit; none implements the storage engine);
 - a single Rust toolchain for build, test, release, and `cargo install --git`;
 - concurrent-writer support the classic engine does not offer.
 
 What would change the decision: an engine defect that cannot be contained on
-the br side **and** cannot be fixed upstream. In August 2026 a stock-SQLite
+the agl side **and** cannot be fixed upstream. In August 2026 a stock-SQLite
 backend was built as an emergency alternative (`811c8277`, `783c1140`, released
 once as v0.5.4) and the operator rejected it; it was reverted in `a704e8b8` and
 `be9fc296`. That rejection is the standing decision.
@@ -52,7 +52,7 @@ once as v0.5.4) and the operator rejected it; it was reverted in `a704e8b8` and
 | Date | Event |
 |---|---|
 | 2026-08-27 | v0.5.3 (fsqlite 0.3.11) malforms migrated databases under concurrent multi-process writes: GH #457 (page aliasing), #458 (field-shifted import record), #460 (freelist corruption), #461 (`comments add` destroying prior comment bodies in `issues.jsonl`). |
-| 2026-08-28 | Root cause isolated upstream: FrankenSQLite's multi-process checkpoint did not register against peer processes' read snapshots (frankensqlite #399; #385 and #329 own the fix). The engine-side discriminator showed four concurrent br-shaped processes stay clean when they never checkpoint, corrupt after several rounds with PASSIVE checkpoints at exit, and corrupt in the first round with the `wal_checkpoint(TRUNCATE)` br ran at process exit. |
+| 2026-08-28 | Root cause isolated upstream: FrankenSQLite's multi-process checkpoint did not register against peer processes' read snapshots (frankensqlite #399; #385 and #329 own the fix). The engine-side discriminator showed four concurrent br-shaped processes stay clean when they never checkpoint, corrupt after several rounds with PASSIVE checkpoints at exit, and corrupt in the first round with the `wal_checkpoint(TRUNCATE)` agl ran at process exit. |
 | 2026-08-28 | Containment landed in `dedfbed7` (see §3). Stress receipts on worker hz3 against the real 975-issue family: before, 8 workers × 60 s left 32 self-heal recovery artifacts and "invalid B-tree page type flag: 0x00" reads; after, 8 × 60 s and 8 × 90 s ended with `integrity_check` ok, DB == JSONL, zero new artifacts, zero corruption signatures. |
 | 2026-08-29 | `v0.5.4` (tag on `47fd9d0e`, the stock-SQLite build with `rusqlite 0.40.2 bundled`, no `fsqlite` dependency) was published at 04:39 UTC and superseded about an hour later by v0.5.5 on FrankenSQLite 0.3.12 with the containment below; v0.5.6 (0.3.12) and v0.5.7 (0.3.13) followed the same day. Anyone still on v0.5.4 is running the rejected backend and should upgrade. |
 | 2026-09-01 | fsqlite 0.3.14 (`ebc34bd7`). GH #476 (read-only inspection appearing to write the header) traced to the WAL-index reader-mark array, which any WAL-correct reader must write; contract restated in `3d4fdc0f` and pinned at the storage layer by `beads_rust-dk45.2`. |
@@ -87,7 +87,7 @@ Implemented in `src/sync/mod.rs` (`DatabaseOpenerLease`) and
   trigger an engine checkpoint during commit while peers still hold leases.
 
 Consequence for operators: under a busy swarm the WAL can grow because
-checkpoints are skipped while peers are present; `br doctor` reports `wal_size`
+checkpoints are skipped while peers are present; `agl doctor` reports `wal_size`
 and the sole-opener state (`beads_rust-dk45.5` adds an `engine` block with the
 lease holder).
 
@@ -100,7 +100,7 @@ FrankenSQLite namespace policy can be enabled for one exact database path:
 
 ```bash
 FSQLITE_TRUSTED_UNIX_DATABASE=/absolute/resolved/workspace/.beads/beads.db \
-FSQLITE_TRUSTED_UNIX_GID=989 br list
+FSQLITE_TRUSTED_UNIX_GID=989 agl list
 ```
 
 Set both variables on every participating invocation, before any database is
@@ -126,7 +126,7 @@ pass the trusted-group policy. This preserves sharing across atomic exports;
 external exports and private candidates retain the owner-only default.
 Private read snapshots validate and admit the original namespace before
 copying and keep it bound through recovery; private candidates keep the
-single-UID policy. This mechanism targets br's sequential single-writer
+single-UID policy. This mechanism targets agl's sequential single-writer
 tracker operations, not the engine's owner-only `.fsqlite-shm` MVCC transport.
 
 The engine must include the trusted-group namespace implementation; an older
@@ -137,11 +137,11 @@ disposable numeric UIDs/GID without modifying system accounts.
 
 ### Missing shared WAL index at startup
 
-Stock SQLite readers, including `bv`, may update `-shm` even with `mode=ro`
+Stock SQLite readers, including `aglv`, may update `-shm` even with `mode=ro`
 and `query_only=1`. A checksum-valid initialized empty index beside a
 header-only WAL is valid SQLite state (GH #555). The pinned engine binds it
 to the WAL generation on its first write under SQLite WAL locks (upstream
-GH #443); br does not quarantine it or start automatic recovery. An invalid
+GH #443); agl does not quarantine it or start automatic recovery. An invalid
 checksum or any WAL bytes beyond the header do not receive this exemption.
 Never restore old `-shm` bytes over a live reader's locks or use `immutable=1`
 on the live tracker: those approaches can invalidate reader state or hide
@@ -209,16 +209,16 @@ the suffix lists; `doctor`'s family walk reads the same constants):
 
 | File | Owner | Purpose | Doctor treatment |
 |---|---|---|---|
-| `beads.db` | br | main database | `db.exists`, `db.open`, `sqlite.integrity_check` |
+| `beads.db` | agl | main database | `db.exists`, `db.open`, `sqlite.integrity_check` |
 | `beads.db-wal`, `-shm`, `-journal` | engine | classic WAL / WAL-index / rollback journal | `db.sidecars`, `wal_size`; `-shm` reader marks (offsets 100..120) are the one thing a read-only open may write |
-| `beads.db-wal-cert`, `-wal-cert-head` | engine (0.2+) | parallel-WAL durability certificates | derived state; a certificate written by a different engine generation makes every cert-regenerating write fail while reads stay healthy (GH #441); br quarantines it into `.br_recovery/` so the engine regenerates it |
+| `beads.db-wal-cert`, `-wal-cert-head` | engine (0.2+) | parallel-WAL durability certificates | derived state; a certificate written by a different engine generation makes every cert-regenerating write fail while reads stay healthy (GH #441); agl quarantines it into `.br_recovery/` so the engine regenerates it |
 | `beads.db-fsqlite-ns-gate`, `-fsqlite-ns-use` | engine (0.1.18+) | multi-process namespace admission | `db.namespace_identity` compares the recorded generation with the main file before any live engine open; distinguishes a mismatch from unavailable evidence and absent sidecars. `permissions.db_sidecars` flags group/other exposure beyond what the linked engine admits; namespace identity diagnosis preserves the files and offers no namespace fixer |
 | `beads.db.fsqlite-migration-state` | engine | migration bookkeeping | carried with the family |
-| `.br-db-write-<hash>.lock`, `.br-db-openers-<hash>.lock`, `.br-db-openers-<hash>.transition.lock` | br | write authority, opener registration and serialized checkpoint admission | `write_lock`, engine block |
-| `.br_recovery/` | br | forensic backups taken before recovery rebuilds (whole family) | `db.recovery_artifacts` (info), `db.recovery_artifacts.aged` (warn past `RECOVERY_AGED_TTL_DAYS = 30`), `db.foreign_recovery_debris` |
-| `.br_history/` | br | bounded JSONL snapshots (`br history`) | `br_history.size` |
+| `.br-db-write-<hash>.lock`, `.br-db-openers-<hash>.lock`, `.br-db-openers-<hash>.transition.lock` | agl | write authority, opener registration and serialized checkpoint admission | `write_lock`, engine block |
+| `.br_recovery/` | agl | forensic backups taken before recovery rebuilds (whole family) | `db.recovery_artifacts` (info), `db.recovery_artifacts.aged` (warn past `RECOVERY_AGED_TTL_DAYS = 30`), `db.foreign_recovery_debris` |
+| `.br_history/` | agl | bounded JSONL snapshots (`agl history`) | `br_history.size` |
 
-Recovery artifacts are never removed automatically; `br doctor --repair`
+Recovery artifacts are never removed automatically; `agl doctor --repair`
 offers to quarantine only the aged ones. Removal is an operator decision.
 
 FrankenSQLite 0.3.16 can rebind a copied namespace record to the current inode
@@ -232,7 +232,7 @@ a mismatch does not establish that its WAL or certificates are disposable.
 
 FrankenSQLite 0.3.18 also admits an existing namespace sidecar whose group/other
 exposure does not exceed the database file's exposure to the same principals;
-group permissions require matching groups. The br permission probe already
+group permissions require matching groups. The agl permission probe already
 selects this rule from the linked engine version. This permits mount-imposed
 modes on FAT/exFAT or WSL drives without treating an admitted mode as a repair
 finding. Owner, regular-file and single-hard-link requirements still apply.
@@ -248,7 +248,7 @@ array (`SHM_READ_MARK_RANGE`). The contract is enforced three ways:
   (no WAL, live uncheckpointed WAL, leftover `-shm`);
 - the doctor test for pending-merge inspection (`assert_database_family_read_only`);
 - the runtime doctor check `db.read_only_open_observational`, which runs the
-  same probe on a private copy of the family in every `br doctor`, so an
+  same probe on a private copy of the family in every `agl doctor`, so an
   engine bump that starts writing on open is caught on the installed engine
   rather than in a user's workspace.
 
@@ -265,12 +265,12 @@ or manual):
    pass every post-condition listed in the script header (integrity ok, DB ==
    JSONL, no new `.br_recovery/` artifacts, no doctor errors, no unexpected
    stderr signatures). Attach both receipts to the PR.
-4. `br doctor --json` on the stressed copy: `db.read_only_open_observational`
+4. `agl doctor --json` on the stressed copy: `db.read_only_open_observational`
    and `db.sidecars` ok.
 5. `cargo test --test model_based_storage` (random operation sequences against
    the engine-free reference model) and
    `cargo test --test linearizability_multiprocess -- --nocapture` (eight
-   concurrent `br` process streams for 30 s; every per-issue history must
+   concurrent `agl` process streams for 30 s; every per-issue history must
    linearize against the sequential model and the published JSONL must equal
    the linearized final state) green. Both run in the CI and release
    reliability jobs; a violation writes the merged history and the failing
@@ -282,7 +282,7 @@ A release without these receipts is not a release.
 
 ## 7. Open upstream escalations
 
-| Bead | Symptom in br | Upstream |
+| Bead | Symptom in agl | Upstream |
 |---|---|---|
 | `beads_rust-otrgz`, `beads_rust-nx2sh` (published engine fix adopted) | Concurrent CLI reads could make MCP startup's authority-bound pending-sync inspection fail with database busy before FastMCP dispatch. The same-current-source startup probe failed 10/20 rounds on 0.4.0 and passed 20/20 with the published fix. | The read-only WAL bootstrap formerly requested exclusive maintenance while adopting an existing WAL locally. The [`683a241b` fix](https://github.com/Dicklesworthstone/frankensqlite/commit/683a241bc3830a500bfcb8f9e5380e57fdebcf9c) uses local mode adoption and shared-snapshot validation; published facade/core 0.4.2 and pager 0.4.3 carry it. Qualification passed 3,161 library cases, all 22 MCP protocol cases, 25 multiprocess linearizability cases and 172 model-based cases, plus both real-family stress gates and the full concurrency/replay targets. Exact inputs, ignores and receipts are in `UPGRADE_LOG.md`; these passes do not replace release qualification. |
 | `beads_rust-ro3m` (engine fix verified) | Grouped/HAVING IN-subquery counts returned NULL with bound parameters and trailing predicates on 0.3.15/0.3.16. All four original `grouped_having_in_subquery_count_with_bound_params` variants pass on 0.3.18 (2026-09-07); the probe is now a normal regression test and the multi-label AND count detour is removed. `multi_label_and_count_matches_list` guards the public result. | [frankensqlite#407](https://github.com/Dicklesworthstone/frankensqlite/issues/407), fixed after the v0.3.16 tag; the pinned 0.3.18 release carries the correction |
@@ -301,14 +301,14 @@ issue link.
 When filing upstream, include:
 
 ```
-Engine: fsqlite <version> (Cargo.lock), br <version> (<commit>)
+Engine: fsqlite <version> (Cargo.lock), agl <version> (<commit>)
 Platform: <os/arch>, filesystem <type>
 Workload: <br-stress.sh args or command sequence>, N processes, duration
 Symptom: <exact error text or integrity_check output>
 Artifacts: .br_recovery/<ts>/ listing, doctor --json (engine block, db.* checks),
            byte offsets when a family file changed unexpectedly
 Repro: <tests/repro_*.rs name or shell sequence, minimal>
-Containment on br side: <what br does today to avoid it>
+Containment on agl side: <what agl does today to avoid it>
 ```
 
 Link the upstream issue from the bead and from this table.

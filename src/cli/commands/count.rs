@@ -63,7 +63,7 @@ fn execute_inner(args: &CountArgs, ctx: &OutputContext, storage: &SqliteStorage)
     let types = parse_trimmed_values(&args.types)?;
     let priorities = crate::validation::parse_priority_filter(&args.priority)?;
 
-    // `--status all` is the same meta-value `br lint` accepts: no status
+    // `--status all` is the same meta-value `agl lint` accepts: no status
     // filter, every status included (beads_rust-6ilv).
     if super::status_filter_requests_all(&args.status) {
         filters.include_closed = true;

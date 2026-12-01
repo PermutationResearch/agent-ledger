@@ -175,7 +175,7 @@ fn collect_info_output(args: &InfoArgs, cli: &config::CliOverrides) -> Result<In
         daemon_connected: false,
         resolved_prefix,
         daemon_fallback_reason: Some("no-daemon".to_string()),
-        daemon_detail: Some("br runs in direct mode only".to_string()),
+        daemon_detail: Some("agl runs in direct mode only".to_string()),
         issue_count: snapshot.issue_count,
         config: snapshot.config_map,
         schema: snapshot.schema,

@@ -1,4 +1,4 @@
-# br Configuration
+# agl Configuration
 
 ## Configuration Precedence (High to Low)
 
@@ -43,7 +43,7 @@ sync:
 
 | Variable | Description |
 |----------|-------------|
-| `USER` | Fallback actor identity for the audit trail, used when neither `--actor` nor the `actor` config key is set. `BR_ACTOR` is only a shell convention in this skill's snippets, which pass it through as `--actor`; `br` itself does not read it. |
+| `USER` | Fallback actor identity for the audit trail, used when neither `--actor` nor the `actor` config key is set. `AGL_ACTOR` is only a shell convention in this skill's snippets, which pass it through as `--actor`; `agl` itself does not read it. |
 | `BEADS_DIR` | Use this `.beads` directory instead of discovering one from the working directory |
 | `BEADS_DB` (aliases: `BD_DB`, `BD_DATABASE`) | Override database path |
 | `BEADS_JSONL` | Override JSONL path (requires `--allow-external-jsonl`) |
@@ -54,9 +54,9 @@ sync:
 ## Config Commands
 
 ```bash
-br config list                       # Show all config
-br config get id.prefix              # Get specific value
-br config set defaults.priority=1    # Set value
+agl config list                       # Show all config
+agl config get id.prefix              # Get specific value
+agl config set defaults.priority=1    # Set value
 ```
 
 ---

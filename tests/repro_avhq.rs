@@ -3,7 +3,7 @@
 //! retain their bytes. An ordinary mutation must refuse an orphan WAL that
 //! holds frames because its unflushed state cannot be established without
 //! the main database; a header-only WAL holds none, so the rebuild from
-//! JSONL proceeds. Explicit `br init` still quarantines the orphans before
+//! JSONL proceeds. Explicit `agl init` still quarantines the orphans before
 //! creating a fresh database.
 mod common;
 
@@ -22,7 +22,7 @@ const ORPHANS: [(&str, &[u8]); 3] = [
 ];
 
 fn br(root: &Path, args: &[&str]) -> Output {
-    Command::new(env!("CARGO_BIN_EXE_br"))
+    Command::new(env!("CARGO_BIN_EXE_agl"))
         .current_dir(root)
         .args(args)
         .env("HOME", root)
@@ -65,7 +65,7 @@ fn assert_orphans_quarantined(beads_dir: &Path) {
             );
         }
         // The stale bytes must be preserved under `.br_recovery/`, whether
-        // br's own quarantine moved them (`<name>.<stamp>.orphaned-sidecar`)
+        // agl's own quarantine moved them (`<name>.<stamp>.orphaned-sidecar`)
         // or the JSONL rebuild's family backup did (`<name>.vacuum-*.bak`).
         let preserved = quarantined
             .iter()
@@ -97,7 +97,7 @@ fn assert_preservation_refusal(refused: &Output) {
         "unflushed",
         "beads.db-wal",
         ".br_recovery",
-        "br doctor --repair",
+        "agl doctor --repair",
     ] {
         assert!(message.contains(detail), "missing {detail:?}: {message}");
     }

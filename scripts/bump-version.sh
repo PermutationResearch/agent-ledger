@@ -11,8 +11,8 @@
 #
 # Touches, by exact anchored line replacement (no regex sweeps over code):
 #   Cargo.toml                    version = "…"           (the [package] line)
-#   Cargo.lock                    via `cargo update -p beads_rust --offline`
-#   README.md                     the `# br <version>` line under "Verify Installation"
+#   Cargo.lock                    via `cargo update -p agent_ledger --offline`
+#   README.md                     the `# agl <version>` line under "Verify Installation"
 #   .claude-plugin/plugin.json    "version": "…"
 #   packaging/homebrew/br.rb      version "…"
 #   packaging/scoop/br.json       "version": "…" and the release download URLs
@@ -64,7 +64,7 @@ replace_line() {
 }
 
 replace_line Cargo.toml '^version = "[^"]+"$' "version = \"$NEW\""
-replace_line README.md '^# br [0-9]+\.[0-9]+\.[0-9]+' "# br $NEW"
+replace_line README.md '^# agl [0-9]+\.[0-9]+\.[0-9]+' "# agl $NEW"
 replace_line .claude-plugin/plugin.json '^[[:space:]]*"version": "[^"]+",?$' "\"version\": \"$NEW\","
 replace_line packaging/homebrew/br.rb '^[[:space:]]*version "[^"]+"$' "version \"$NEW\""
 replace_line packaging/aur/PKGBUILD '^pkgver=' "pkgver=$NEW"
@@ -103,10 +103,10 @@ if ! grep -qE "^## v$NEW( |$)" CHANGELOG.md; then
 fi
 
 if [ -z "$DRY" ]; then
-  if cargo update -p beads_rust --offline >/dev/null 2>&1; then
+  if cargo update -p agent_ledger --offline >/dev/null 2>&1; then
     echo "  Cargo.lock: updated"
   else
-    echo "bump-version: 'cargo update -p beads_rust --offline' failed; run it manually before committing" >&2
+    echo "bump-version: 'cargo update -p agent_ledger --offline' failed; run it manually before committing" >&2
   fi
 fi
 

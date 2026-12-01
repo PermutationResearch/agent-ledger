@@ -271,7 +271,7 @@ pub(super) struct MigrationContext {
     pub(super) write_authority: Arc<DatabaseFamilyWriteLock>,
 }
 
-/// Execute `br doctor migrate-schema ...`.
+/// Execute `agl doctor migrate-schema ...`.
 ///
 /// # Errors
 ///
@@ -344,7 +344,7 @@ struct EngineRecoveryReceipt {
     logical_after: Option<LogicalDatabaseWitness>,
     /// Set when the database already had corrupt secondary indexes: the
     /// recovered family is byte-for-byte the durable pre-state, and a private
-    /// rehearsal proved `br doctor --repair-indexes` clears it (GH #523).
+    /// rehearsal proved `agl doctor --repair-indexes` clears it (GH #523).
     #[serde(skip_serializing_if = "Option::is_none")]
     index_corruption: Option<IndexCorruptionFinding>,
     error: Option<String>,
@@ -425,7 +425,7 @@ struct IndexCorruptionFinding {
 }
 
 impl IndexCorruptionFinding {
-    const REMEDIATION: &'static str = "br doctor --repair-indexes";
+    const REMEDIATION: &'static str = "agl doctor --repair-indexes";
 
     /// One-line summary for operator-facing messages.
     fn summary(&self) -> String {
@@ -477,7 +477,7 @@ enum PreexistingIndexCorruption {
     /// Restore engine admission (the durable bytes are unchanged) and report
     /// the damage in the receipt. Explicit `migrate-schema recover` uses
     /// this, so the damage can never lock the operator out of
-    /// `br doctor --repair-indexes`, which needs an admitted engine.
+    /// `agl doctor --repair-indexes`, which needs an admitted engine.
     Admit,
 }
 
@@ -518,7 +518,7 @@ fn execute_recover(
                 println!("{}", IndexCorruptionFinding::MISSING_ROWS_WARNING);
             }
         } else {
-            println!("Run `br doctor migrate-schema plan` to review the schema migration.");
+            println!("Run `agl doctor migrate-schema plan` to review the schema migration.");
         }
     }
     Ok(())
@@ -722,8 +722,8 @@ pub fn recover_wal_index_for_startup(
             message: format!(
                 "automatic WAL index recovery already failed for this exact database family \
                  at stage {} ({}); its pre-recovery state is retained at {}. The database was \
-                 not copied again. Run `br doctor migrate-schema recover` to retry explicitly, \
-                 or `br doctor` for diagnosis.",
+                 not copied again. Run `agl doctor migrate-schema recover` to retry explicitly, \
+                 or `agl doctor` for diagnosis.",
                 prior.stage,
                 prior.error.as_deref().unwrap_or("no recorded error"),
                 prior.backup_path
@@ -863,7 +863,7 @@ fn recover_engine_admission_with_lease(
         .try_exclusive()
         .ok_or_else(|| BeadsError::SyncConflict {
             message:
-                "engine recovery requires a verified sole opener; close peer br processes and retry"
+                "engine recovery requires a verified sole opener; close peer agl processes and retry"
                     .to_string(),
         })?;
     let result = recover_engine_admission(migration, strict_wal, policy);
@@ -1434,7 +1434,7 @@ fn install_retained_index(
 /// outside the newest [`RECOVERY_RUNS_KEPT`] and older than
 /// [`RECOVERY_RUN_MIN_AGE_DAYS`].
 ///
-/// Deliberately narrow. Only directories br created under
+/// Deliberately narrow. Only directories agl created under
 /// `.br_recovery/schema-migrations/` with a recovery receipt for this
 /// database count as recovery runs. A run is removed only when it finished
 /// with agreeing, recognized preparation/completion receipts and the intact
@@ -2342,7 +2342,7 @@ fn build_plan(db_path: &Path) -> Result<MigrationPlanReceipt> {
                 logical_witness,
                 forecast: Some(forecast),
                 apply_command: Some(format!(
-                    "br doctor migrate-schema apply --plan-token {plan_token}"
+                    "agl doctor migrate-schema apply --plan-token {plan_token}"
                 )),
                 plan_token: Some(plan_token),
                 note: "the current schema has a repairable page-layout diagnostic; apply will \
@@ -2370,7 +2370,7 @@ fn build_plan(db_path: &Path) -> Result<MigrationPlanReceipt> {
         return Err(BeadsError::internal(format!(
             "reviewed schema migration is available only from source schemas 13, 14, 15, 16, 17, and 18 \
              to {target}; observed unsupported source version {from}. Run \
-             `br doctor migrate-schema heal` instead: it rebuilds this database from issues.jsonl, \
+             `agl doctor migrate-schema heal` instead: it rebuilds this database from issues.jsonl, \
              keeps database-only issues, and retains the old database as a backup"
         )));
     }
@@ -2422,7 +2422,7 @@ fn build_plan(db_path: &Path) -> Result<MigrationPlanReceipt> {
         logical_witness,
         forecast: Some(forecast),
         apply_command: Some(format!(
-            "br doctor migrate-schema apply --plan-token {plan_token}"
+            "agl doctor migrate-schema apply --plan-token {plan_token}"
         )),
         plan_token: Some(plan_token),
         note: if integrity_clean {
@@ -2515,7 +2515,7 @@ fn apply_with_plan_token(
         return Err(BeadsError::internal(format!(
             "schema migration plan token is stale or belongs to a different database state \
              (provided {plan_token}, recomputed {recomputed_token}); run \
-             `br doctor migrate-schema plan` again"
+             `agl doctor migrate-schema plan` again"
         )));
     }
     let forecast = plan
@@ -2682,7 +2682,7 @@ fn apply_with_plan_token(
         logical_after,
         attested,
         attestation_errors,
-        undo_command: format!("br doctor migrate-schema undo {run_id}"),
+        undo_command: format!("agl doctor migrate-schema undo {run_id}"),
     };
     let commit_ready: CommitReadyMigrationReceipt = read_json(&run_dir.join("commit-ready.json"))?;
     validate_applied_against_commit_ready(&applied, &commit_ready, &run_dir)?;
@@ -2902,7 +2902,7 @@ fn resume_commit_ready_migration(
         {
             return Err(BeadsError::internal(format!(
                 "schema migration plan token was already consumed by completed run {}; \
-                 run `br doctor migrate-schema plan` again for the current database state",
+                 run `agl doctor migrate-schema plan` again for the current database state",
                 applied.run_id
             )));
         }
@@ -3008,7 +3008,7 @@ fn resume_commit_ready_migration(
         logical_after: Some(logical_live),
         attested: true,
         attestation_errors: Vec::new(),
-        undo_command: format!("br doctor migrate-schema undo {}", marker.run_id),
+        undo_command: format!("agl doctor migrate-schema undo {}", marker.run_id),
     };
     validate_applied_against_commit_ready(&applied, &marker, &run_dir)?;
     write_json_new(&applied_path, &applied)?;
@@ -5468,7 +5468,7 @@ fn integrity_check_is_clean(integrity_check: &str) -> bool {
 /// bytes were just proven unchanged, so the damage was already in the durable
 /// family. When rebuilding the user indexes on a further private copy clears
 /// it without changing the schema or any row, it is the damage
-/// `br doctor --repair-indexes` fixes, and refusing engine admission would only
+/// `agl doctor --repair-indexes` fixes, and refusing engine admission would only
 /// lock the operator out of that command (GH #523). Anything else refuses.
 fn admit_preexisting_index_damage(
     probe_db: &Path,
@@ -5481,7 +5481,7 @@ fn admit_preexisting_index_damage(
         return Err(BeadsError::internal(format!(
             "private engine recovery did not produce clean integrity ({summary}), and \
              rebuilding every index on a private copy did not repair it, so the damage is not \
-             confined to indexes. The live database was not touched; run `br doctor` for \
+             confined to indexes. The live database was not touched; run `agl doctor` for \
              diagnosis"
         )));
     }
@@ -5503,7 +5503,7 @@ fn admit_preexisting_index_damage(
                 "private engine recovery did not produce clean integrity because the database \
                  already has corrupt indexes ({summary}). A private rehearsal showed that \
                  rebuilding them repairs it without changing any row. The live database was not \
-                 touched. Run `br doctor migrate-schema recover` to restore the WAL index, then \
+                 touched. Run `agl doctor migrate-schema recover` to restore the WAL index, then \
                  `{}` to rebuild the indexes.{warning}",
                 IndexCorruptionFinding::REMEDIATION
             )))
@@ -5532,7 +5532,7 @@ fn integrity_summary(integrity_check: &str) -> String {
     summary
 }
 
-/// Rehearse `br doctor --repair-indexes` on a private copy of `db_path`'s
+/// Rehearse `agl doctor --repair-indexes` on a private copy of `db_path`'s
 /// family made in the new directory `rehearsal_dir`: rebuild every user
 /// index, then require clean integrity with the schema and every row
 /// unchanged from `before`. `false` means the damage is not confined to
@@ -7716,7 +7716,7 @@ mod tests {
     fn schema_witness_survives_vacuum_into_reserialization() {
         let temp = TempDir::new().expect("tempdir");
         let db_path = temp.path().join("beads.db");
-        drop(crate::storage::SqliteStorage::open(&db_path).expect("create the full br schema"));
+        drop(crate::storage::SqliteStorage::open(&db_path).expect("create the full agl schema"));
         let source = logical_witness(&db_path).expect("source witness");
 
         let candidate_path = temp.path().join("candidate.db");
@@ -7735,7 +7735,7 @@ mod tests {
             candidate.schema_sha256,
             source.schema_sha256,
             "VACUUM INTO re-serialized DDL must hash identically (fsqlite {})",
-            option_env!("BR_FSQLITE_VERSION").unwrap_or("unknown")
+            option_env!("AGL_FSQLITE_VERSION").unwrap_or("unknown")
         );
         assert!(logical_witnesses_match_except_integrity(
             &source, &candidate

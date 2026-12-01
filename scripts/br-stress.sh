@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# scripts/br-stress.sh — multi-process mixed read/write stress for a br binary
+# scripts/br-stress.sh — multi-process mixed read/write stress for a agl binary
 # against a throwaway copy of a real `.beads/` family.
 #
 # This is the release gate that caught GitHub #457: single-process checks were
@@ -14,7 +14,7 @@
 #   * every row from Python sqlite3 `PRAGMA integrity_check` == the single `ok`
 #   * DB issue rows == JSONL records, and every JSONL line parses
 #   * no `.br_recovery/` artifacts created after the warm-up rebuild
-#   * no `br doctor` ERROR findings
+#   * no `agl doctor` ERROR findings
 #   * no unexpected error signatures in worker stderr (claim conflicts and
 #     lock-timeout retries are expected under contention and are reported
 #     but do not fail the run)
@@ -30,7 +30,7 @@ BR="${1:?usage: br-stress.sh <br-binary> <src-.beads-dir> [workers] [seconds]}"
 SRC="${2:?usage: br-stress.sh <br-binary> <src-.beads-dir> [workers] [seconds]}"
 WORKERS="${3:-8}"
 SECS="${4:-60}"
-COMMAND_TIMEOUT="${BR_STRESS_COMMAND_TIMEOUT_SECONDS:-60}"
+COMMAND_TIMEOUT="${AGL_STRESS_COMMAND_TIMEOUT_SECONDS:-60}"
 
 for value in "$WORKERS" "$SECS" "$COMMAND_TIMEOUT"; do
     if [[ ! "$value" =~ ^[1-9][0-9]*$ ]]; then
@@ -40,7 +40,7 @@ for value in "$WORKERS" "$SECS" "$COMMAND_TIMEOUT"; do
 done
 
 if [[ ! -x "$BR" ]]; then
-    echo "br binary not executable: $BR" >&2
+    echo "agl binary not executable: $BR" >&2
     exit 2
 fi
 if [[ ! -f "$SRC/issues.jsonl" ]]; then
@@ -56,7 +56,7 @@ WORK="$(mktemp -d "${TMPDIR:-/tmp}/br-stress-XXXXXX")"
 cd "$WORK" || exit 2
 mkdir .beads commands || exit 2
 
-# A live br workspace has a persistent advisory write lock. Open it read-only
+# A live agl workspace has a persistent advisory write lock. Open it read-only
 # and hold a shared lock while copying; never create or modify source files.
 # A checked-out JSONL-only corpus may lack that lock: the before/after content
 # and inode witness below still has to match, and the receipt names that case.

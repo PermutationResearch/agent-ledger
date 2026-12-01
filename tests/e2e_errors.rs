@@ -1,6 +1,6 @@
 mod common;
 
-use beads_rust::storage::SqliteStorage;
+use agent_ledger::storage::SqliteStorage;
 use common::cli::{BrWorkspace, extract_json_payload, run_br, run_br_with_env};
 use serde_json::Value;
 use std::fs;
@@ -988,7 +988,7 @@ fn e2e_auto_flush_failure_is_visible_in_json_mode() {
     assert!(
         warning["warning"]["recovery"]
             .as_str()
-            .is_some_and(|recovery| recovery.contains("br sync --flush-only")),
+            .is_some_and(|recovery| recovery.contains("agl sync --flush-only")),
         "warning should tell operators how to repair export debt: {}",
         update.stderr
     );
@@ -1001,7 +1001,7 @@ fn e2e_auto_flush_failure_is_visible_in_json_mode() {
 
 #[test]
 fn e2e_sync_flush_checks_conflict_markers_before_noop_short_circuit() {
-    // Regression: `br sync --flush-only` can return early when the DB has
+    // Regression: `agl sync --flush-only` can return early when the DB has
     // nothing dirty. That early return must not hide unresolved JSONL merge
     // markers, because a user running sync for safety should still be told
     // the working tree contains an unresolved beads data conflict.
@@ -1065,7 +1065,7 @@ fn e2e_sync_flush_checks_conflict_markers_before_noop_short_circuit() {
 #[test]
 #[allow(clippy::too_many_lines)]
 fn e2e_sync_rebuild_preserves_unflushed_tombstones_across_delegation() {
-    // Regression: `br sync --import-only --rebuild` on an existing DB used
+    // Regression: `agl sync --import-only --rebuild` on an existing DB used
     // to lose tombstones that had not yet been flushed to JSONL. The
     // in-place path preserves them via `snapshot_tombstones` +
     // `restore_preserved_issues` across `reset_data_tables`, but the new
@@ -1128,7 +1128,7 @@ fn e2e_sync_rebuild_preserves_unflushed_tombstones_across_delegation() {
         rebuild.stderr
     );
 
-    // The surviving tombstone must still be queryable via `br show`. If the
+    // The surviving tombstone must still be queryable via `agl show`. If the
     // delegation had silently wiped it, `show` would either report
     // "Issue not found" or return the resurrected-as-open version from the
     // JSONL.
@@ -2198,7 +2198,7 @@ fn e2e_structured_error_not_initialized() {
     let error = &json["error"];
     assert_eq!(error["code"], "NOT_INITIALIZED");
     assert!(!error["retryable"].as_bool().unwrap());
-    assert!(error["hint"].as_str().unwrap().contains("br init"));
+    assert!(error["hint"].as_str().unwrap().contains("agl init"));
 }
 
 #[test]
@@ -2212,7 +2212,7 @@ fn e2e_partially_applied_close_batch_json_checkpoints_before_error_exit() {
 }
 
 fn assert_partial_close_error_checkpoints(json: bool) {
-    // The process-level half of the defect. `br close <blocked> <closeable>`
+    // The process-level half of the defect. `agl close <blocked> <closeable>`
     // exited 0 while printing "Warning: Skipped ..." and leaving the blocked
     // issue untouched, because the terminal error was gated on
     // `closed_count == 0`. docs/agent/ERRORS.md tells callers to parse stdout
@@ -2704,8 +2704,8 @@ fn e2e_acceptance_presence_refusals_preserve_batch_fields_comments_and_export() 
 fn prerequisite_database_state(
     workspace: &BrWorkspace,
 ) -> (std::collections::BTreeMap<String, String>, Vec<u8>) {
-    use beads_rust::franken_sync::SqliteValue;
-    use beads_rust::franken_sync::compat::{OpenFlags, open_with_flags};
+    use agent_ledger::franken_sync::SqliteValue;
+    use agent_ledger::franken_sync::compat::{OpenFlags, open_with_flags};
 
     let connection = open_with_flags(
         &workspace.root.join(".beads/beads.db").to_string_lossy(),
@@ -2848,7 +2848,7 @@ fn assert_stored_prerequisite_handoff(
             .get_events(id, 0)
             .unwrap()
             .iter()
-            .filter(|event| event.event_type == beads_rust::model::EventType::StatusChanged)
+            .filter(|event| event.event_type == agent_ledger::model::EventType::StatusChanged)
             .count(),
         1
     );
@@ -3395,7 +3395,7 @@ fn assert_class_transition_and_global_route(workspace: &BrWorkspace, bug: &str, 
     let events = storage.get_events(bug, 0).unwrap();
     let transitions: Vec<_> = events
         .iter()
-        .filter(|event| event.event_type == beads_rust::model::EventType::StatusChanged)
+        .filter(|event| event.event_type == agent_ledger::model::EventType::StatusChanged)
         .collect();
     assert_eq!(transitions.len(), 1);
     assert_eq!(transitions[0].actor, "class-router");
@@ -3513,7 +3513,7 @@ fn assert_corrected_class_batch(workspace: &BrWorkspace, bug: &str, task: &str) 
             events
                 .iter()
                 .filter(|event| event.actor == "batch-router"
-                    && event.event_type == beads_rust::model::EventType::StatusChanged)
+                    && event.event_type == agent_ledger::model::EventType::StatusChanged)
                 .count(),
             1
         );
@@ -4014,7 +4014,7 @@ workflow:
 #[test]
 fn e2e_workflow_capacity_leaf_work_excludes_aggregate_parents_and_reports_rollup() {
     // GitHub #384 phase 3, end to end: an epic -> parent -> child chain
-    // occupies one leaf_work slot, not three, and `br show` reports the
+    // occupies one leaf_work slot, not three, and `agl show` reports the
     // parent's derived rollup without mutating its explicit status.
     let _log = common::test_log(
         "e2e_workflow_capacity_leaf_work_excludes_aggregate_parents_and_reports_rollup",
@@ -4156,7 +4156,7 @@ fn e2e_structured_error_issue_not_found() {
     assert_eq!(error["code"], "ISSUE_NOT_FOUND");
     assert!(!error["retryable"].as_bool().unwrap());
     assert!(error["context"]["searched_id"].is_string());
-    assert!(error["hint"].as_str().unwrap().contains("br list"));
+    assert!(error["hint"].as_str().unwrap().contains("agl list"));
 }
 
 #[test]
@@ -5469,7 +5469,7 @@ fn e2e_sync_rebuild_accepts_legacy_prefixed_ids_without_renaming() {
     // Regression for GitHub #440: on a migrated workspace whose issues.jsonl
     // mixes legacy `<project>-<n>` ids with `bd-*` ids, ANY path that
     // re-ingests the workspace's own sidecar (automatic post-write recovery,
-    // `br sync --import-only --rebuild`) used to fail with
+    // `agl sync --import-only --rebuild`) used to fail with
     // "Prefix mismatch at line N: expected 'bd', found issue '<legacy id>'",
     // blocking every CLI write path. The configured prefix is the default for
     // NEW ids, not a project-wide invariant: recovery must round-trip mixed
@@ -5662,7 +5662,7 @@ fn e2e_docs_shaped_mistakes_have_actionable_hints() {
     );
     let hint = error["hint"].as_str().expect("label hint");
     assert!(
-        hint.contains("br label add <issue...> backend") && hint.contains("-l backend"),
+        hint.contains("agl label add <issue...> backend") && hint.contains("-l backend"),
         "hint: {hint}"
     );
     assert_hint_flags_exist(&workspace, &["label", "add"], hint, "label_add_help");
@@ -5676,7 +5676,7 @@ fn e2e_docs_shaped_mistakes_have_actionable_hints() {
         remove_hint["hint"]
             .as_str()
             .unwrap()
-            .contains("br label remove <issue...> backend"),
+            .contains("agl label remove <issue...> backend"),
         "remove hint: {}",
         remove_hint["hint"]
     );
@@ -5855,7 +5855,7 @@ fn e2e_docs_shaped_mistakes_have_actionable_hints() {
     );
     let hint = error["hint"].as_str().expect("overwrite hint");
     assert!(
-        hint.contains("--force") && hint.contains("br show"),
+        hint.contains("--force") && hint.contains("agl show"),
         "hint: {hint}"
     );
     assert_hint_flags_exist(&workspace, &["update"], hint, "update_help");
@@ -5876,7 +5876,7 @@ fn e2e_docs_shaped_mistakes_have_actionable_hints() {
     );
     assert!(forced.status.success(), "stderr: {}", forced.stderr);
 
-    // 6. A bare `br sync` lists the modes it needs, and each exists.
+    // 6. A bare `agl sync` lists the modes it needs, and each exists.
     let bare_sync = run_br(&workspace, ["sync", "--json"], "sync_bare_json");
     assert_eq!(bare_sync.status.code(), Some(4));
     let error = error_payload(&bare_sync.stdout, "sync_bare_json");

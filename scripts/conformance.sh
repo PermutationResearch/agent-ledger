@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Conformance test runner - compares br and bd outputs for parity.
+# Conformance test runner - compares agl and bd outputs for parity.
 #
 # Usage:
 #   scripts/conformance.sh                  # Run conformance tests
@@ -11,13 +11,13 @@
 # Environment:
 #   HARNESS_ARTIFACTS=1       Enable artifact logging to target/test-artifacts/
 #   HARNESS_PRESERVE_SUCCESS=1  Keep artifacts even on success
-#   BR_BINARY=/path/to/br     Override br binary location
+#   AGL_BINARY=/path/to/br     Override agl binary location
 #   BD_BINARY=/path/to/bd     Override bd binary location (required)
 #   CONFORMANCE_TIMEOUT=180   Per-test timeout in seconds (default: 120)
 #   CONFORMANCE_STRICT=1      Fail on any normalization differences
 #
 # Requirements:
-#   - Both br (Rust) and bd (Go) binaries must be available
+#   - Both agl (Rust) and bd (Go) binaries must be available
 #   - bd is typically found at /data/projects/beads/.bin/beads
 #
 # Output:
@@ -47,7 +47,7 @@ CHECK_BD=0
 TIMEOUT="${CONFORMANCE_TIMEOUT:-120}"
 
 # Binary paths
-BR_BIN="${BR_BINARY:-}"
+AGL_BIN="${AGL_BINARY:-}"
 BD_BIN="${BD_BINARY:-}"
 
 log() {
@@ -131,7 +131,7 @@ done
 log "Checking for bd (Go beads) binary..."
 if ! BD_PATH=$(find_bd); then
     error "bd binary not found!"
-    error "Conformance tests require both br (Rust) and bd (Go) binaries."
+    error "Conformance tests require both agl (Rust) and bd (Go) binaries."
     error "Set BD_BINARY=/path/to/bd or install bd."
     if [[ "$JSON_OUTPUT" -eq 1 ]]; then
         echo '{"error": "bd_not_found", "message": "bd binary required for conformance tests"}'
@@ -148,21 +148,21 @@ if [[ "$CHECK_BD" -eq 1 ]]; then
     exit 0
 fi
 
-# Ensure br build is up to date
-log "Building br binary..."
+# Ensure agl build is up to date
+log "Building agl binary..."
 cd "$PROJECT_ROOT"
 cargo build --release --quiet 2>/dev/null || cargo build --release
 
-BR_PATH="${BR_BINARY:-$(cargo metadata --format-version=1 2>/dev/null | jq -r '.target_directory')/release/br}"
-if [[ ! -x "$BR_PATH" ]]; then
-    BR_PATH="$PROJECT_ROOT/target/release/br"
+AGL_PATH="${AGL_BINARY:-$(cargo metadata --format-version=1 2>/dev/null | jq -r '.target_directory')/release/br}"
+if [[ ! -x "$AGL_PATH" ]]; then
+    AGL_PATH="$PROJECT_ROOT/target/release/br"
 fi
-log "Using br at: $BR_PATH"
-BR_VERSION=$("$BR_PATH" version 2>/dev/null | head -1 || echo "unknown")
-log "br version: $BR_VERSION"
+log "Using agl at: $AGL_PATH"
+AGL_VERSION=$("$AGL_PATH" version 2>/dev/null | head -1 || echo "unknown")
+log "agl version: $AGL_VERSION"
 
 # Export binary paths for tests
-export BR_BINARY="$BR_PATH"
+export AGL_BINARY="$AGL_PATH"
 export BD_BINARY="$BD_PATH"
 
 # Create artifacts directory
@@ -231,8 +231,8 @@ cat > "$SUMMARY_FILE" << EOF
   "total": $((PASSED + FAILED)),
   "duration_s": $TOTAL_DURATION,
   "binaries": {
-    "br": "$BR_PATH",
-    "br_version": "$BR_VERSION",
+    "agl": "$AGL_PATH",
+    "br_version": "$AGL_VERSION",
     "bd": "$BD_PATH",
     "bd_version": "$BD_VERSION"
   },
@@ -251,7 +251,7 @@ fi
 log "============================================"
 log "Conformance Results: $PASSED passed, $FAILED failed, $SKIPPED skipped"
 log "Duration: ${TOTAL_DURATION}s"
-log "br: $BR_VERSION | bd: $BD_VERSION"
+log "br: $AGL_VERSION | bd: $BD_VERSION"
 log "Artifacts: $ARTIFACTS_DIR/conformance"
 log "============================================"
 

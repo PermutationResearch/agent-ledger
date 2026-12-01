@@ -38,11 +38,11 @@ fn strict_json_default_build_explicitly_reports_mcp_unavailable() {
 fn strict_json_command_families_honor_mode_precedence() {
     for (mode, flags, environment) in [
         ("explicit", vec!["--json"], vec![]),
-        ("environment", vec![], vec![("BR_OUTPUT_FORMAT", "json")]),
+        ("environment", vec![], vec![("AGL_OUTPUT_FORMAT", "json")]),
         (
             "explicit_over_quiet_toon_dumb_terminal",
             vec!["--json", "--quiet", "--no-color"],
-            vec![("BR_OUTPUT_FORMAT", "toon"), ("TERM", "dumb")],
+            vec![("AGL_OUTPUT_FORMAT", "toon"), ("TERM", "dumb")],
         ),
     ] {
         let workspace = init_workspace();

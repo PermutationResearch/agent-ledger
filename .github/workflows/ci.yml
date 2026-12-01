@@ -129,7 +129,7 @@ jobs:
       - name: Failure-corpus replay and doctor/recovery postconditions
         run: cargo test --test workspace_failure_replay -- --nocapture
         env:
-          RUST_LOG: beads_rust=debug
+          RUST_LOG: agent_ledger=debug
 
       - name: Crash-injection sync matrix
         run: cargo test --test e2e_sync_failure_injection -- --nocapture
@@ -140,7 +140,7 @@ jobs:
       - name: Long-lived single-workspace stress
         run: cargo test --test e2e_workspace_scenarios scenario_long_lived_single_workspace_stress_suite -- --nocapture
         env:
-          BR_LONG_STRESS_ITERATIONS: 8
+          AGL_LONG_STRESS_ITERATIONS: 8
           HARNESS_ARTIFACTS: 1
           NO_COLOR: 1
 
@@ -154,19 +154,19 @@ jobs:
       # .beads family (bead dk45.4); fails on any corruption post-condition.
       - name: Multi-process mixed-workload stress
         run: |
-          cargo build --bin br
+          cargo build --bin agl
           scripts/br-stress.sh "$(pwd)/target/debug/br" .beads 8 60
         env:
           NO_COLOR: 1
 
-      # Eight concurrent br process streams for 30 s; every per-issue history
+      # Eight concurrent agl process streams for 30 s; every per-issue history
       # must linearize against the sequential model and the published JSONL
       # must equal the linearized final state (bead dk45.8).
       - name: Multi-process linearizability check
         run: cargo test --test linearizability_multiprocess -- --nocapture
         env:
           NO_COLOR: 1
-          BR_LINEARIZABILITY_ARTIFACT_DIR: target/test-artifacts/linearizability
+          AGL_LINEARIZABILITY_ARTIFACT_DIR: target/test-artifacts/linearizability
 
       - name: Upload reliability artifacts
         if: always()
@@ -207,7 +207,7 @@ jobs:
         with:
           tool: cargo-insta@1.46.1
 
-      - name: Build release br binary (used by shell harnesses)
+      - name: Build release agl binary (used by shell harnesses)
         run: cargo build --release
 
       # l6xl: snapshot freshness — fails CI on any *.snap.new alongside *.snap
@@ -233,7 +233,7 @@ jobs:
       # yyxo: filesystem-witness regression for sync allowlist (PC-1 / PC-RECOVERY)
       - name: Sync safety witness (beads_rust-yyxo)
         run: |
-          export BR_BIN="$(pwd)/target/release/br"
+          export AGL_BIN="$(pwd)/target/release/br"
           bash tests/e2e_scripts/sync_safety_witness.sh
 
       # mjmk: 50-iter concurrency no-flake harness — readers race writer.
@@ -241,7 +241,7 @@ jobs:
       # is a local pre-merge check.
       - name: Concurrency witness 5-iter smoke (beads_rust-mjmk)
         run: |
-          export BR_BIN="$(pwd)/target/release/br"
+          export AGL_BIN="$(pwd)/target/release/br"
           ITER_OVERRIDE=5 bash tests/e2e_scripts/concurrency_witness_logged.sh
 
       - name: Upload audit-gate event logs
@@ -310,21 +310,21 @@ jobs:
 
       - name: Verify binary runs (Windows)
         if: runner.os == 'Windows'
-        run: ./target/${{ matrix.target }}/release/br.exe --version
+        run: ./target/${{ matrix.target }}/release/agl.exe --version
 
       - name: Upload artifact (Unix)
         if: runner.os != 'Windows'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
         with:
-          name: br-${{ matrix.name }}
+          name: agl-${{ matrix.name }}
           path: target/${{ matrix.target }}/release/br
 
       - name: Upload artifact (Windows)
         if: runner.os == 'Windows'
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
         with:
-          name: br-${{ matrix.name }}
-          path: target/${{ matrix.target }}/release/br.exe
+          name: agl-${{ matrix.name }}
+          path: target/${{ matrix.target }}/release/agl.exe
 
   bench-build:
     name: Build matched benchmark artifacts
@@ -335,8 +335,8 @@ jobs:
     outputs:
       pins: ${{ steps.benchmark_artifacts.outputs.pins }}
     env:
-      BR_PERF_BASELINE_REVISION: ${{ vars.BR_PERF_BASELINE_REVISION || '081100e4e35920f08b8c6faf6daa350da2cb030a' }}
-      BR_PERF_EVIDENCE: ${{ github.workspace }}/target/perf-evidence
+      AGL_PERF_BASELINE_REVISION: ${{ vars.AGL_PERF_BASELINE_REVISION || '081100e4e35920f08b8c6faf6daa350da2cb030a' }}
+      AGL_PERF_EVIDENCE: ${{ github.workspace }}/target/perf-evidence
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
@@ -346,12 +346,12 @@ jobs:
       - name: Validate pinned benchmark source
         run: |
           set -euo pipefail
-          if [[ ! "$BR_PERF_BASELINE_REVISION" =~ ^[0-9a-f]{40}$ ]] ||
-             [[ "$BR_PERF_BASELINE_REVISION" == 0000000000000000000000000000000000000000 ]]; then
+          if [[ ! "$AGL_PERF_BASELINE_REVISION" =~ ^[0-9a-f]{40}$ ]] ||
+             [[ "$AGL_PERF_BASELINE_REVISION" == 0000000000000000000000000000000000000000 ]]; then
             echo 'benchmark_gate: inconclusive: baseline must be a full nonzero commit SHA'
             exit 2
           fi
-          if ! git cat-file -e "$BR_PERF_BASELINE_REVISION^{commit}"; then
+          if ! git cat-file -e "$AGL_PERF_BASELINE_REVISION^{commit}"; then
             echo 'benchmark_gate: inconclusive: pinned baseline source is unavailable'
             exit 2
           fi
@@ -368,56 +368,56 @@ jobs:
         id: benchmark_build
         run: |
           set -euo pipefail
-          mkdir -p "$BR_PERF_EVIDENCE"
+          mkdir -p "$AGL_PERF_EVIDENCE"
           baseline_source="$RUNNER_TEMP/br-perf-baseline"
           baseline_target="$RUNNER_TEMP/br-perf-baseline-target"
-          git worktree add --detach "$baseline_source" "$BR_PERF_BASELINE_REVISION"
-          cargo build --manifest-path "$baseline_source/Cargo.toml" --target-dir "$baseline_target" --release --locked --bin br
-          cargo build --release --locked --bin br
+          git worktree add --detach "$baseline_source" "$AGL_PERF_BASELINE_REVISION"
+          cargo build --manifest-path "$baseline_source/Cargo.toml" --target-dir "$baseline_target" --release --locked --bin agl
+          cargo build --release --locked --bin agl
           # The debug driver times external release CLIs; building the driver in
           # debug keeps Cargo's test panic strategy from replacing release/br.
-          cargo test --locked --test bench_synthetic_scale --no-run --message-format=json > "$BR_PERF_EVIDENCE/build-artifacts.jsonl"
+          cargo test --locked --test bench_synthetic_scale --no-run --message-format=json > "$AGL_PERF_EVIDENCE/build-artifacts.jsonl"
           {
-            printf 'BR_PERF_BASELINE_BINARY=%s/release/br\n' "$baseline_target"
-            printf 'BR_PERF_BASELINE_SHA256=%s\n' "$(sha256sum "$baseline_target/release/br" | cut -d ' ' -f1)"
-            printf 'BR_PERF_BASELINE_LOCKFILE=%s/Cargo.lock\n' "$baseline_source"
-            printf 'BR_PERF_BASELINE_LOCK_SHA256=%s\n' "$(sha256sum "$baseline_source/Cargo.lock" | cut -d ' ' -f1)"
-            printf 'BR_PERF_BASELINE_SOURCE=%s\n' "$BR_PERF_BASELINE_REVISION"
-            printf 'BR_PERF_CANDIDATE_BINARY=%s/target/release/br\n' "$GITHUB_WORKSPACE"
-            printf 'BR_PERF_CANDIDATE_SHA256=%s\n' "$(sha256sum target/release/br | cut -d ' ' -f1)"
-            printf 'BR_PERF_CANDIDATE_LOCKFILE=%s/Cargo.lock\n' "$GITHUB_WORKSPACE"
-            printf 'BR_PERF_CANDIDATE_LOCK_SHA256=%s\n' "$(sha256sum Cargo.lock | cut -d ' ' -f1)"
-            printf 'BR_PERF_CANDIDATE_SOURCE=%s\n' "$(git rev-parse HEAD)"
+            printf 'AGL_PERF_BASELINE_BINARY=%s/release/br\n' "$baseline_target"
+            printf 'AGL_PERF_BASELINE_SHA256=%s\n' "$(sha256sum "$baseline_target/release/br" | cut -d ' ' -f1)"
+            printf 'AGL_PERF_BASELINE_LOCKFILE=%s/Cargo.lock\n' "$baseline_source"
+            printf 'AGL_PERF_BASELINE_LOCK_SHA256=%s\n' "$(sha256sum "$baseline_source/Cargo.lock" | cut -d ' ' -f1)"
+            printf 'AGL_PERF_BASELINE_SOURCE=%s\n' "$AGL_PERF_BASELINE_REVISION"
+            printf 'AGL_PERF_CANDIDATE_BINARY=%s/target/release/br\n' "$GITHUB_WORKSPACE"
+            printf 'AGL_PERF_CANDIDATE_SHA256=%s\n' "$(sha256sum target/release/br | cut -d ' ' -f1)"
+            printf 'AGL_PERF_CANDIDATE_LOCKFILE=%s/Cargo.lock\n' "$GITHUB_WORKSPACE"
+            printf 'AGL_PERF_CANDIDATE_LOCK_SHA256=%s\n' "$(sha256sum Cargo.lock | cut -d ' ' -f1)"
+            printf 'AGL_PERF_CANDIDATE_SOURCE=%s\n' "$(git rev-parse HEAD)"
           } >> "$GITHUB_ENV"
           python3 - <<'PY'
           import json, os, pathlib
-          records = pathlib.Path(os.environ['BR_PERF_EVIDENCE'], 'build-artifacts.jsonl').read_text().splitlines()
+          records = pathlib.Path(os.environ['AGL_PERF_EVIDENCE'], 'build-artifacts.jsonl').read_text().splitlines()
           executables = {row['executable'] for line in records if (row := json.loads(line)).get('reason') == 'compiler-artifact'
                          and row.get('target', {}).get('name') == 'bench_synthetic_scale' and row.get('executable')}
           if len(executables) != 1:
               raise SystemExit('benchmark_gate: inconclusive: expected one compiled measurement driver')
           with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as env:
-              env.write('BR_PERF_HARNESS=' + executables.pop() + '\n')
+              env.write('AGL_PERF_HARNESS=' + executables.pop() + '\n')
           PY
 
       - name: Package benchmark artifacts
         id: benchmark_artifacts
         env:
           # Runner context is available at step scope, outside cached target/.
-          BR_PERF_ARTIFACT_DIR: ${{ runner.temp }}/br-perf-artifacts
+          AGL_PERF_ARTIFACT_DIR: ${{ runner.temp }}/br-perf-artifacts
         run: |
           python3 - <<'PY'
           import hashlib, json, os, pathlib, shutil
-          directory = pathlib.Path(os.environ['BR_PERF_ARTIFACT_DIR'])
+          directory = pathlib.Path(os.environ['AGL_PERF_ARTIFACT_DIR'])
           directory.mkdir(parents=True, exist_ok=False)
-          pins = {f'BR_PERF_{side}_{field}': os.environ[f'BR_PERF_{side}_{field}']
+          pins = {f'AGL_PERF_{side}_{field}': os.environ[f'AGL_PERF_{side}_{field}']
                   for side in ('BASELINE', 'CANDIDATE') for field in ('SOURCE', 'SHA256', 'LOCK_SHA256')}
           files = (
-              ('baseline-br', 'BR_PERF_BASELINE_BINARY', 'BR_PERF_BASELINE_SHA256'),
-              ('candidate-br', 'BR_PERF_CANDIDATE_BINARY', 'BR_PERF_CANDIDATE_SHA256'),
-              ('baseline-Cargo.lock', 'BR_PERF_BASELINE_LOCKFILE', 'BR_PERF_BASELINE_LOCK_SHA256'),
-              ('candidate-Cargo.lock', 'BR_PERF_CANDIDATE_LOCKFILE', 'BR_PERF_CANDIDATE_LOCK_SHA256'),
-              ('measurement-driver', 'BR_PERF_HARNESS', 'BR_PERF_HARNESS_SHA256'),
+              ('baseline-br', 'AGL_PERF_BASELINE_BINARY', 'AGL_PERF_BASELINE_SHA256'),
+              ('candidate-br', 'AGL_PERF_CANDIDATE_BINARY', 'AGL_PERF_CANDIDATE_SHA256'),
+              ('baseline-Cargo.lock', 'AGL_PERF_BASELINE_LOCKFILE', 'AGL_PERF_BASELINE_LOCK_SHA256'),
+              ('candidate-Cargo.lock', 'AGL_PERF_CANDIDATE_LOCKFILE', 'AGL_PERF_CANDIDATE_LOCK_SHA256'),
+              ('measurement-driver', 'AGL_PERF_HARNESS', 'AGL_PERF_HARNESS_SHA256'),
           )
           for name, source, digest in files:
               destination = directory / name
@@ -427,7 +427,7 @@ jobs:
               if digest in pins and actual != pins[digest]:
                   raise SystemExit(f'benchmark_gate: inconclusive: {name} changed after build')
               pins[digest] = actual
-          shutil.copyfile(pathlib.Path(os.environ['BR_PERF_EVIDENCE'], 'build-artifacts.jsonl'), directory / 'build-artifacts.jsonl')
+          shutil.copyfile(pathlib.Path(os.environ['AGL_PERF_EVIDENCE'], 'build-artifacts.jsonl'), directory / 'build-artifacts.jsonl')
           with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as output:
               output.write('pins=' + json.dumps(pins, sort_keys=True) + '\n')
           PY
@@ -452,17 +452,17 @@ jobs:
         issue_count: [1000, 10000]
         flush: [default-auto-flush, diagnostic-no-auto-flush]
     env:
-      BR_PERF_ARTIFACT_PINS: ${{ needs.bench-build.outputs.pins }}
-      BR_PERF_ARTIFACT_DIR: ${{ github.workspace }}/target/perf-artifacts
-      BR_PERF_SHARD_ISSUE_COUNT: ${{ matrix.issue_count }}
-      BR_PERF_SHARD_FLUSH: ${{ matrix.flush }}
+      AGL_PERF_ARTIFACT_PINS: ${{ needs.bench-build.outputs.pins }}
+      AGL_PERF_ARTIFACT_DIR: ${{ github.workspace }}/target/perf-artifacts
+      AGL_PERF_SHARD_ISSUE_COUNT: ${{ matrix.issue_count }}
+      AGL_PERF_SHARD_FLUSH: ${{ matrix.flush }}
       # Fixed before collecting: 99 blocks permit a finite p95 upper endpoint.
       # Budgets still require prospective calibration, never a failed baseline.
-      BR_PERF_ABBA_BLOCKS: '99'
-      BR_PERF_BUDGETS_JSON: ${{ vars.BR_PERF_BUDGETS_JSON }}
-      BR_PERF_QUIET_RUNNER: '1'
-      BR_PERF_NEGATIVE_EXTRA_WORK: '1'
-      BR_PERF_EVIDENCE: ${{ github.workspace }}/target/perf-evidence
+      AGL_PERF_ABBA_BLOCKS: '99'
+      AGL_PERF_BUDGETS_JSON: ${{ vars.AGL_PERF_BUDGETS_JSON }}
+      AGL_PERF_QUIET_RUNNER: '1'
+      AGL_PERF_NEGATIVE_EXTRA_WORK: '1'
+      AGL_PERF_EVIDENCE: ${{ github.workspace }}/target/perf-evidence
     steps:
       - name: Download benchmark artifacts
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c  # v8.0.1
@@ -476,23 +476,23 @@ jobs:
           python3 - <<'PY'
           import hashlib, json, os, pathlib, re
           try:
-              directory = pathlib.Path(os.environ['BR_PERF_ARTIFACT_DIR']).resolve(strict=True)
-              pins = json.loads(os.environ['BR_PERF_ARTIFACT_PINS'])
-              keys = {f'BR_PERF_{side}_{field}' for side in ('BASELINE', 'CANDIDATE') for field in ('SOURCE', 'SHA256', 'LOCK_SHA256')} | {'BR_PERF_HARNESS_SHA256'}
+              directory = pathlib.Path(os.environ['AGL_PERF_ARTIFACT_DIR']).resolve(strict=True)
+              pins = json.loads(os.environ['AGL_PERF_ARTIFACT_PINS'])
+              keys = {f'AGL_PERF_{side}_{field}' for side in ('BASELINE', 'CANDIDATE') for field in ('SOURCE', 'SHA256', 'LOCK_SHA256')} | {'AGL_PERF_HARNESS_SHA256'}
               if not isinstance(pins, dict) or set(pins) != keys:
                   raise ValueError('incomplete artifact pins')
               for key, value in pins.items():
                   size = 40 if key.endswith('_SOURCE') else 64
                   if not isinstance(value, str) or not re.fullmatch(f'[0-9a-f]{{{size}}}', value) or int(value, 16) == 0:
                       raise ValueError(f'invalid artifact pin: {key}')
-              if pins['BR_PERF_CANDIDATE_SOURCE'] != os.environ['GITHUB_SHA']:
+              if pins['AGL_PERF_CANDIDATE_SOURCE'] != os.environ['GITHUB_SHA']:
                   raise ValueError('candidate artifact source differs from this workflow revision')
               files = (
-                  ('baseline-br', 'BR_PERF_BASELINE_BINARY', 'BR_PERF_BASELINE_SHA256'),
-                  ('candidate-br', 'BR_PERF_CANDIDATE_BINARY', 'BR_PERF_CANDIDATE_SHA256'),
-                  ('baseline-Cargo.lock', 'BR_PERF_BASELINE_LOCKFILE', 'BR_PERF_BASELINE_LOCK_SHA256'),
-                  ('candidate-Cargo.lock', 'BR_PERF_CANDIDATE_LOCKFILE', 'BR_PERF_CANDIDATE_LOCK_SHA256'),
-                  ('measurement-driver', 'BR_PERF_HARNESS', 'BR_PERF_HARNESS_SHA256'),
+                  ('baseline-br', 'AGL_PERF_BASELINE_BINARY', 'AGL_PERF_BASELINE_SHA256'),
+                  ('candidate-br', 'AGL_PERF_CANDIDATE_BINARY', 'AGL_PERF_CANDIDATE_SHA256'),
+                  ('baseline-Cargo.lock', 'AGL_PERF_BASELINE_LOCKFILE', 'AGL_PERF_BASELINE_LOCK_SHA256'),
+                  ('candidate-Cargo.lock', 'AGL_PERF_CANDIDATE_LOCKFILE', 'AGL_PERF_CANDIDATE_LOCK_SHA256'),
+                  ('measurement-driver', 'AGL_PERF_HARNESS', 'AGL_PERF_HARNESS_SHA256'),
               )
               paths = {}
               for name, variable, digest in files:
@@ -519,24 +519,24 @@ jobs:
         if: matrix.issue_count == 1000 && matrix.flush == 'default-auto-flush'
         run: |
           set -euo pipefail
-          directory="$BR_PERF_EVIDENCE/planted-ready"
+          directory="$AGL_PERF_EVIDENCE/planted-ready"
           mkdir -p "$directory"
           # This 100% threshold tests sensitivity to 20 real ready invocations;
           # it is a diagnostic control, never an accepted workload SLO.
           set +e
           (
             set -e
-            unset BR_PERF_BUDGETS_JSON
-            export BR_PERF_OUTPUT="$directory"
-            export BR_PERF_WORKLOAD=1000-ready-default-auto-flush
-            export BR_PERF_NEGATIVE_EXTRA_WORK=20 BR_PERF_BUDGET_PCT=100
-            export BR_PERF_ABBA_BLOCKS=10 BR_PERF_QUIET_RUNNER=1
-            export BR_PERF_BASELINE_BINARY="$BR_PERF_CANDIDATE_BINARY"
-            export BR_PERF_BASELINE_SHA256="$BR_PERF_CANDIDATE_SHA256"
-            export BR_PERF_BASELINE_LOCKFILE="$BR_PERF_CANDIDATE_LOCKFILE"
-            export BR_PERF_BASELINE_LOCK_SHA256="$BR_PERF_CANDIDATE_LOCK_SHA256"
-            export BR_PERF_BASELINE_SOURCE="$BR_PERF_CANDIDATE_SOURCE"
-            timeout --signal=TERM --kill-after=10s 1800s "$BR_PERF_HARNESS" --exact release_abba::release_cli_abba_1k_10k --ignored --nocapture
+            unset AGL_PERF_BUDGETS_JSON
+            export AGL_PERF_OUTPUT="$directory"
+            export AGL_PERF_WORKLOAD=1000-ready-default-auto-flush
+            export AGL_PERF_NEGATIVE_EXTRA_WORK=20 AGL_PERF_BUDGET_PCT=100
+            export AGL_PERF_ABBA_BLOCKS=10 AGL_PERF_QUIET_RUNNER=1
+            export AGL_PERF_BASELINE_BINARY="$AGL_PERF_CANDIDATE_BINARY"
+            export AGL_PERF_BASELINE_SHA256="$AGL_PERF_CANDIDATE_SHA256"
+            export AGL_PERF_BASELINE_LOCKFILE="$AGL_PERF_CANDIDATE_LOCKFILE"
+            export AGL_PERF_BASELINE_LOCK_SHA256="$AGL_PERF_CANDIDATE_LOCK_SHA256"
+            export AGL_PERF_BASELINE_SOURCE="$AGL_PERF_CANDIDATE_SOURCE"
+            timeout --signal=TERM --kill-after=10s 1800s "$AGL_PERF_HARNESS" --exact release_abba::release_cli_abba_1k_10k --ignored --nocapture
           ) 2>&1 | tee "$directory/collector.log"
           pipeline_status=("${PIPESTATUS[@]}")
           set -e
@@ -546,7 +546,7 @@ jobs:
           if (( pipeline_status[1] != 0 )); then exit "${pipeline_status[1]}"; fi
           python3 - <<'PY'
           import json, math, os, pathlib
-          directory = pathlib.Path(os.environ['BR_PERF_EVIDENCE'], 'planted-ready')
+          directory = pathlib.Path(os.environ['AGL_PERF_EVIDENCE'], 'planted-ready')
           name = '1000-ready-default-auto-flush'
           def finite(value):
               return type(value) in (int, float) and math.isfinite(value)
@@ -628,7 +628,7 @@ jobs:
                   if metadata.get('sampling_protocol') != 'abba_two_per_side_iid_blocks_assumed_v1':
                       raise ValueError('missing or invalid control block sampling protocol')
                   for key, suffix in (('binary_sha256', 'SHA256'), ('lockfile_sha256', 'LOCK_SHA256'), ('source_revision', 'SOURCE')):
-                      if metadata[key] != os.environ[f'BR_PERF_CANDIDATE_{suffix}']:
+                      if metadata[key] != os.environ[f'AGL_PERF_CANDIDATE_{suffix}']:
                           raise ValueError(f'control {key} differs from candidate artifact pin')
                   samples, exits = receipt['samples_ms'], receipt['exit_codes']
                   if not isinstance(samples, list) or len(samples) != 20 or any(type(value) not in (int, float) or not math.isfinite(value) or value <= 0 for value in samples):
@@ -673,36 +673,36 @@ jobs:
         if: ${{ !cancelled() && steps.benchmark_artifacts.outcome == 'success' }}
         run: |
           set -euo pipefail
-          if [[ "$BR_PERF_SHARD_ISSUE_COUNT" != 1000 && "$BR_PERF_SHARD_ISSUE_COUNT" != 10000 ]] ||
-             [[ "$BR_PERF_SHARD_FLUSH" != default-auto-flush && "$BR_PERF_SHARD_FLUSH" != diagnostic-no-auto-flush ]]; then
+          if [[ "$AGL_PERF_SHARD_ISSUE_COUNT" != 1000 && "$AGL_PERF_SHARD_ISSUE_COUNT" != 10000 ]] ||
+             [[ "$AGL_PERF_SHARD_FLUSH" != default-auto-flush && "$AGL_PERF_SHARD_FLUSH" != diagnostic-no-auto-flush ]]; then
             echo 'benchmark_gate: inconclusive: invalid workload shard'
             exit 2
           fi
           # No compilation occurs on measurement runners. Each collector owns
           # its unchanged initial/per-sample load admission and 300s settling.
-          unset BR_PERF_BUDGET_PCT BR_PERF_WORKLOAD
-          export BR_PERF_NEGATIVE_EXTRA_WORK=1
-          if [[ -z "$BR_PERF_BUDGETS_JSON" ]]; then
-            unset BR_PERF_BUDGETS_JSON
+          unset AGL_PERF_BUDGET_PCT AGL_PERF_WORKLOAD
+          export AGL_PERF_NEGATIVE_EXTRA_WORK=1
+          if [[ -z "$AGL_PERF_BUDGETS_JSON" ]]; then
+            unset AGL_PERF_BUDGETS_JSON
           fi
           overall=0
           for command in version ready list show create update close; do
-            workload="$BR_PERF_SHARD_ISSUE_COUNT-$command-$BR_PERF_SHARD_FLUSH"
+            workload="$AGL_PERF_SHARD_ISSUE_COUNT-$command-$AGL_PERF_SHARD_FLUSH"
             for cohort in aa ab; do
-              directory="$BR_PERF_EVIDENCE/$cohort/$workload"
+              directory="$AGL_PERF_EVIDENCE/$cohort/$workload"
               mkdir -p "$directory"
               set +e
               (
                 set -e
-                export BR_PERF_OUTPUT="$directory" BR_PERF_WORKLOAD="$workload"
+                export AGL_PERF_OUTPUT="$directory" AGL_PERF_WORKLOAD="$workload"
                 if [[ "$cohort" == aa ]]; then
-                  export BR_PERF_BASELINE_BINARY="$BR_PERF_CANDIDATE_BINARY"
-                  export BR_PERF_BASELINE_SHA256="$BR_PERF_CANDIDATE_SHA256"
-                  export BR_PERF_BASELINE_LOCKFILE="$BR_PERF_CANDIDATE_LOCKFILE"
-                  export BR_PERF_BASELINE_LOCK_SHA256="$BR_PERF_CANDIDATE_LOCK_SHA256"
-                  export BR_PERF_BASELINE_SOURCE="$BR_PERF_CANDIDATE_SOURCE"
+                  export AGL_PERF_BASELINE_BINARY="$AGL_PERF_CANDIDATE_BINARY"
+                  export AGL_PERF_BASELINE_SHA256="$AGL_PERF_CANDIDATE_SHA256"
+                  export AGL_PERF_BASELINE_LOCKFILE="$AGL_PERF_CANDIDATE_LOCKFILE"
+                  export AGL_PERF_BASELINE_LOCK_SHA256="$AGL_PERF_CANDIDATE_LOCK_SHA256"
+                  export AGL_PERF_BASELINE_SOURCE="$AGL_PERF_CANDIDATE_SOURCE"
                 fi
-                timeout --signal=TERM --kill-after=10s 1800s "$BR_PERF_HARNESS" --exact release_abba::release_cli_abba_1k_10k --ignored --nocapture
+                timeout --signal=TERM --kill-after=10s 1800s "$AGL_PERF_HARNESS" --exact release_abba::release_cli_abba_1k_10k --ignored --nocapture
               ) 2>&1 | tee "$directory/collector.log"
               pipeline_status=("${PIPESTATUS[@]}")
               set -e
@@ -728,16 +728,16 @@ jobs:
     needs: [bench-build, bench]
     if: ${{ always() && needs.bench-build.result == 'success' }}
     env:
-      BR_PERF_EVIDENCE: ${{ github.workspace }}/target/perf-evidence
-      BR_PERF_ABBA_BLOCKS: '99'
-      BR_PERF_BUDGETS_JSON: ${{ vars.BR_PERF_BUDGETS_JSON }}
-      BR_PERF_SHARDS_RESULT: ${{ needs.bench.result }}
-      BR_PERF_BASELINE_SOURCE: ${{ fromJSON(needs.bench-build.outputs.pins).BR_PERF_BASELINE_SOURCE }}
-      BR_PERF_BASELINE_SHA256: ${{ fromJSON(needs.bench-build.outputs.pins).BR_PERF_BASELINE_SHA256 }}
-      BR_PERF_BASELINE_LOCK_SHA256: ${{ fromJSON(needs.bench-build.outputs.pins).BR_PERF_BASELINE_LOCK_SHA256 }}
-      BR_PERF_CANDIDATE_SOURCE: ${{ fromJSON(needs.bench-build.outputs.pins).BR_PERF_CANDIDATE_SOURCE }}
-      BR_PERF_CANDIDATE_SHA256: ${{ fromJSON(needs.bench-build.outputs.pins).BR_PERF_CANDIDATE_SHA256 }}
-      BR_PERF_CANDIDATE_LOCK_SHA256: ${{ fromJSON(needs.bench-build.outputs.pins).BR_PERF_CANDIDATE_LOCK_SHA256 }}
+      AGL_PERF_EVIDENCE: ${{ github.workspace }}/target/perf-evidence
+      AGL_PERF_ABBA_BLOCKS: '99'
+      AGL_PERF_BUDGETS_JSON: ${{ vars.AGL_PERF_BUDGETS_JSON }}
+      AGL_PERF_SHARDS_RESULT: ${{ needs.bench.result }}
+      AGL_PERF_BASELINE_SOURCE: ${{ fromJSON(needs.bench-build.outputs.pins).AGL_PERF_BASELINE_SOURCE }}
+      AGL_PERF_BASELINE_SHA256: ${{ fromJSON(needs.bench-build.outputs.pins).AGL_PERF_BASELINE_SHA256 }}
+      AGL_PERF_BASELINE_LOCK_SHA256: ${{ fromJSON(needs.bench-build.outputs.pins).AGL_PERF_BASELINE_LOCK_SHA256 }}
+      AGL_PERF_CANDIDATE_SOURCE: ${{ fromJSON(needs.bench-build.outputs.pins).AGL_PERF_CANDIDATE_SOURCE }}
+      AGL_PERF_CANDIDATE_SHA256: ${{ fromJSON(needs.bench-build.outputs.pins).AGL_PERF_CANDIDATE_SHA256 }}
+      AGL_PERF_CANDIDATE_LOCK_SHA256: ${{ fromJSON(needs.bench-build.outputs.pins).AGL_PERF_CANDIDATE_LOCK_SHA256 }}
     steps:
       - name: Download every benchmark shard
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c  # v8.0.1
@@ -751,7 +751,7 @@ jobs:
         run: |
           python3 - <<'PY'
           import json, math, os, pathlib, re
-          root = pathlib.Path(os.environ['BR_PERF_EVIDENCE'])
+          root = pathlib.Path(os.environ['AGL_PERF_EVIDENCE'])
           names = [f'{count}-{command}-{flush}' for count in (1000, 10000)
                    for flush in ('default-auto-flush', 'diagnostic-no-auto-flush')
                    for command in ('version', 'ready', 'list', 'show', 'create', 'update', 'close')]
@@ -820,12 +820,12 @@ jobs:
                   raise ValueError('comparison decision is not established by the quantile bounds and budget')
 
           try:
-              if os.environ.get('BR_PERF_SHARDS_RESULT') != 'success':
+              if os.environ.get('AGL_PERF_SHARDS_RESULT') != 'success':
                   raise ValueError('one or more benchmark shards or the planted control failed')
-              blocks = int(os.environ['BR_PERF_ABBA_BLOCKS'])
+              blocks = int(os.environ['AGL_PERF_ABBA_BLOCKS'])
               if blocks < 10:
                   raise ValueError('insufficient declared ABBA blocks')
-              budgets = json.loads(os.environ.get('BR_PERF_BUDGETS_JSON') or '{}')
+              budgets = json.loads(os.environ.get('AGL_PERF_BUDGETS_JSON') or '{}')
               if not isinstance(budgets, dict) or set(budgets) != set(names) or any(type(v) not in (int, float) or not math.isfinite(v) or v < 0 for v in budgets.values()):
                   raise ValueError('missing or invalid calibrated per-workload budgets')
               decisions, paired_dimensions = {}, {}
@@ -873,7 +873,7 @@ jobs:
                               raise ValueError(f'{cohort}/{name}: workload identity mismatch')
                           artifact = 'CANDIDATE' if cohort == 'aa' or side == 1 else 'BASELINE'
                           for key, suffix in (('binary_sha256', 'SHA256'), ('lockfile_sha256', 'LOCK_SHA256'), ('source_revision', 'SOURCE')):
-                              if metadata[key] != os.environ[f'BR_PERF_{artifact}_{suffix}']:
+                              if metadata[key] != os.environ[f'AGL_PERF_{artifact}_{suffix}']:
                                   raise ValueError(f'{cohort}/{name}: {key} differs from built artifact pin')
                       if len(receipts[0]['samples_ms']) != len(receipts[1]['samples_ms']):
                           raise ValueError(f'{cohort}/{name}: unequal cohort sizes')
@@ -959,7 +959,7 @@ jobs:
           echo ""
           echo "=== Checking for build info ==="
           VERSION_OUTPUT=$(./bin/br --version 2>&1 || true)
-          if echo "$VERSION_OUTPUT" | grep -q "br\|beads"; then
+          if echo "$VERSION_OUTPUT" | grep -q "agl\|beads"; then
             echo "Version info present"
           else
             echo "Warning: Version output may be missing expected info"

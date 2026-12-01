@@ -1,10 +1,10 @@
 //! Inherited agent context (beads_rust#297).
 //!
 //! When a descendant bead is shown or transitioned into `in_progress`
-//! (via `br update --status in_progress` or `--claim`), the bead's
+//! (via `agl update --status in_progress` or `--claim`), the bead's
 //! ancestors' `agent_context` field is emitted alongside the normal
 //! output. This re-delivers governing instructions at the surface
-//! where the agent actually interacts with `br`, mitigating three
+//! where the agent actually interacts with `agl`, mitigating three
 //! failure modes:
 //!
 //! 1. **Cold-start miss** — agent claims a child and never reads the
@@ -16,7 +16,7 @@
 //!
 //! Emission is **opt-in** per project (off by default for backward
 //! compatibility): set `inherited_context.enabled: true` in
-//! `.beads/config.yaml`, or set `BR_INHERITED_CONTEXT=1` in the
+//! `.beads/config.yaml`, or set `AGL_INHERITED_CONTEXT=1` in the
 //! environment. The env var wins so operators can toggle behavior
 //! without committing config changes.
 //!
@@ -59,12 +59,12 @@ pub struct InheritedBlock {
 }
 
 /// Returns true when the project has opted in to inherited-context
-/// emission. The env var `BR_INHERITED_CONTEXT` (any non-empty,
+/// emission. The env var `AGL_INHERITED_CONTEXT` (any non-empty,
 /// non-"0", non-"false" value) wins; otherwise checks
 /// `.beads/config.yaml` for `inherited_context.enabled: true`.
 #[must_use]
 pub fn is_enabled(beads_dir: &Path) -> bool {
-    let env_val = std::env::var("BR_INHERITED_CONTEXT").ok();
+    let env_val = std::env::var("AGL_INHERITED_CONTEXT").ok();
     is_enabled_from_inputs(env_val.as_deref(), &beads_dir.join("config.yaml"))
 }
 
@@ -251,7 +251,7 @@ fn walk_to_root(
     }
 
     // Prefer the topmost epic (if any) over the chain's terminal
-    // ancestor. Per spec: "if no ancestor has type epic, br uses the
+    // ancestor. Per spec: "if no ancestor has type epic, agl uses the
     // chain's terminal ancestor".
     Ok(latest_epic.or(Some(current)))
 }
@@ -267,7 +267,7 @@ fn load_active_issue(storage: &SqliteStorage, id: &str) -> Result<Option<Issue>>
 }
 
 /// Render the inherited blocks as the canonical text-mode prefix that
-/// precedes a `br show` / `br update --status in_progress` output. The
+/// precedes a `agl show` / `agl update --status in_progress` output. The
 /// blocks are emitted root-first so the immediate parent sits adjacent
 /// to the child's content.
 #[must_use]

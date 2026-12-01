@@ -1,7 +1,7 @@
 //! Benchmark Comparison Tests: br (Rust) vs bd (Go) Performance
 //!
 //! This module provides comprehensive performance benchmarks comparing the Rust
-//! implementation (br) against the Go implementation (bd) for equivalent operations.
+//! implementation (agl) against the Go implementation (bd) for equivalent operations.
 //!
 //! Run with: cargo test benchmark_ --release -- --nocapture --ignored
 //!
@@ -66,7 +66,7 @@ impl BenchmarkWorkspace {
         let bd_root = root.join("bd_workspace");
         let log_dir = root.join("logs");
 
-        fs::create_dir_all(&br_root).expect("create br workspace");
+        fs::create_dir_all(&br_root).expect("create agl workspace");
         fs::create_dir_all(&bd_root).expect("create bd workspace");
         fs::create_dir_all(&log_dir).expect("create log dir");
 
@@ -78,14 +78,14 @@ impl BenchmarkWorkspace {
         }
     }
 
-    /// Initialize both br and bd workspaces
+    /// Initialize both agl and bd workspaces
     pub fn init_both(&self) -> (CmdOutput, CmdOutput) {
         let br_out = self.run_br(["init"], "init");
         let bd_out = self.run_bd(["init"], "init");
         (br_out, bd_out)
     }
 
-    /// Run br command in the br workspace
+    /// Run agl command in the agl workspace
     pub fn run_br<I, S>(&self, args: I, label: &str) -> CmdOutput
     where
         I: IntoIterator<Item = S>,
@@ -103,7 +103,7 @@ impl BenchmarkWorkspace {
         run_bd_cmd(&self.bd_root, &self.log_dir, args, &format!("bd_{label}"))
     }
 
-    /// Run br command and return duration only (for timing loops)
+    /// Run agl command and return duration only (for timing loops)
     pub fn time_br<I, S>(&self, args: I) -> Duration
     where
         I: IntoIterator<Item = S>,
@@ -397,7 +397,7 @@ where
     I: IntoIterator<Item = S>,
     S: AsRef<OsStr>,
 {
-    let mut cmd = Command::new(assert_cmd::cargo::cargo_bin!("br"));
+    let mut cmd = Command::new(assert_cmd::cargo::cargo_bin!("agl"));
     cmd.current_dir(cwd);
     cmd.args(args);
     cmd.env("NO_COLOR", "1");
@@ -620,16 +620,16 @@ where
 // BENCHMARK COMPARISON REPORT
 // ============================================================================
 
-/// Result of comparing br vs bd for a single benchmark
+/// Result of comparing agl vs bd for a single benchmark
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct BenchmarkComparison {
     pub name: String,
     pub description: String,
     pub br_stats: TimingStats,
     pub bd_stats: TimingStats,
-    /// Ratio of br time to bd time (< 1 means br is faster)
+    /// Ratio of agl time to bd time (< 1 means agl is faster)
     pub speedup_ratio: f64,
-    /// Percentage speedup (positive = br faster, negative = bd faster)
+    /// Percentage speedup (positive = agl faster, negative = bd faster)
     pub speedup_percent: f64,
 }
 
@@ -676,12 +676,12 @@ impl BenchmarkComparison {
 
         if self.speedup_percent > 0.0 {
             println!(
-                "Result: br is {:.1}% FASTER (ratio: {:.2}x)",
+                "Result: agl is {:.1}% FASTER (ratio: {:.2}x)",
                 self.speedup_percent, self.speedup_ratio
             );
         } else if self.speedup_percent < 0.0 {
             println!(
-                "Result: br is {:.1}% SLOWER (ratio: {:.2}x)",
+                "Result: agl is {:.1}% SLOWER (ratio: {:.2}x)",
                 -self.speedup_percent, self.speedup_ratio
             );
         } else {
@@ -797,7 +797,7 @@ impl BenchmarkReport {
                     .bd
                     .max_rss_kb
                     .map_or("n/a".to_string(), |rss| format!("{rss} KB"));
-                println!("br max RSS: {br_rss}");
+                println!("agl max RSS: {br_rss}");
                 println!("bd max RSS: {bd_rss}");
             }
         }
@@ -807,7 +807,7 @@ impl BenchmarkReport {
         println!("========================================");
         println!("Total benchmarks: {}", self.summary.total_benchmarks);
         println!(
-            "br faster: {} ({:.0}%)",
+            "agl faster: {} ({:.0}%)",
             self.summary.br_faster_count,
             100.0 * self.summary.br_faster_count as f64 / self.summary.total_benchmarks as f64
         );
@@ -895,7 +895,7 @@ fn benchmark_memory_usage_1000() -> Option<MemoryComparison> {
     let workspace = BenchmarkWorkspace::new();
     populate_workspace(&workspace, 1000);
 
-    let br_bin = assert_cmd::cargo::cargo_bin!("br");
+    let br_bin = assert_cmd::cargo::cargo_bin!("agl");
     let br_stats = time_binary_with_rss(&br_bin, &workspace.br_root, &["list", "--json"])
         .unwrap_or(MemoryStats { max_rss_kb: None });
 
@@ -921,7 +921,7 @@ fn benchmark_memory_sync_flush_1000() -> Option<MemoryComparison> {
     let workspace = BenchmarkWorkspace::new();
     populate_workspace(&workspace, 1000);
 
-    let br_bin = assert_cmd::cargo::cargo_bin!("br");
+    let br_bin = assert_cmd::cargo::cargo_bin!("agl");
     let br_stats = time_binary_with_rss(&br_bin, &workspace.br_root, &["sync", "--flush-only"])
         .unwrap_or(MemoryStats { max_rss_kb: None });
 
@@ -948,9 +948,9 @@ fn benchmark_memory_sync_import_1000() -> Option<MemoryComparison> {
 
     let br_workspace = BenchmarkWorkspace::new();
     let br_init = br_workspace.run_br(["init"], "init");
-    assert!(br_init.success, "br init failed: {}", br_init.stderr);
+    assert!(br_init.success, "agl init failed: {}", br_init.stderr);
     let br_jsonl_path = br_workspace.br_root.join(".beads").join("issues.jsonl");
-    fs::write(&br_jsonl_path, &jsonl_data).expect("write br issues.jsonl");
+    fs::write(&br_jsonl_path, &jsonl_data).expect("write agl issues.jsonl");
 
     let bd_workspace = BenchmarkWorkspace::new();
     let bd_init = bd_workspace.run_bd(["init"], "init");
@@ -958,7 +958,7 @@ fn benchmark_memory_sync_import_1000() -> Option<MemoryComparison> {
     let bd_jsonl_path = bd_workspace.bd_root.join(".beads").join("issues.jsonl");
     fs::write(&bd_jsonl_path, &jsonl_data).expect("write bd issues.jsonl");
 
-    let br_bin = assert_cmd::cargo::cargo_bin!("br");
+    let br_bin = assert_cmd::cargo::cargo_bin!("agl");
     let br_stats = time_binary_with_rss(&br_bin, &br_workspace.br_root, &["sync", "--import-only"])
         .unwrap_or(MemoryStats { max_rss_kb: None });
 
@@ -1098,20 +1098,20 @@ fn populate_workspace(workspace: &BenchmarkWorkspace, count: usize) {
     }
 }
 
-/// Generate JSONL data for import benchmarks using br as the source of truth.
+/// Generate JSONL data for import benchmarks using agl as the source of truth.
 fn generate_import_jsonl(count: usize) -> Vec<u8> {
     let workspace = BenchmarkWorkspace::new();
     let init = workspace.run_br(["init"], "init");
-    assert!(init.success, "br init failed: {}", init.stderr);
+    assert!(init.success, "agl init failed: {}", init.stderr);
 
     for i in 0..count {
         let title = format!("Import seed issue {}", i);
         let create = workspace.run_br(["create", &title, "--json"], "create");
-        assert!(create.success, "br create failed: {}", create.stderr);
+        assert!(create.success, "agl create failed: {}", create.stderr);
     }
 
     let flush = workspace.run_br(["sync", "--flush-only"], "sync_flush");
-    assert!(flush.success, "br sync flush failed: {}", flush.stderr);
+    assert!(flush.success, "agl sync flush failed: {}", flush.stderr);
 
     let jsonl_path = workspace.br_root.join(".beads").join("issues.jsonl");
     fs::read(&jsonl_path).expect("read issues.jsonl for import seed")
@@ -1273,13 +1273,13 @@ fn benchmark_sync_import(config: &BenchmarkConfig) -> BenchmarkComparison {
     let br_stats = run_benchmark(config, || {
         let workspace = BenchmarkWorkspace::new();
         let init = workspace.run_br(["init"], "init");
-        assert!(init.success, "br init failed: {}", init.stderr);
+        assert!(init.success, "agl init failed: {}", init.stderr);
 
         let jsonl_path = workspace.br_root.join(".beads").join("issues.jsonl");
-        fs::write(&jsonl_path, &jsonl_data).expect("write br issues.jsonl");
+        fs::write(&jsonl_path, &jsonl_data).expect("write agl issues.jsonl");
 
         let result = workspace.run_br(["sync", "--import-only"], "sync_import");
-        assert!(result.success, "br sync import failed: {}", result.stderr);
+        assert!(result.success, "agl sync import failed: {}", result.stderr);
         result.duration
     });
 
@@ -1447,7 +1447,7 @@ fn benchmark_comparison_quick() {
     let init_result = benchmark_init(&config);
     assert!(
         init_result.br_stats.mean_ms > 0.0,
-        "br init should have positive timing"
+        "agl init should have positive timing"
     );
     assert!(
         init_result.bd_stats.mean_ms > 0.0,
@@ -1459,7 +1459,7 @@ fn benchmark_comparison_quick() {
     let create_result = benchmark_create_single(&config);
     assert!(
         create_result.br_stats.mean_ms > 0.0,
-        "br create should have positive timing"
+        "agl create should have positive timing"
     );
     assert!(
         create_result.bd_stats.mean_ms > 0.0,
@@ -1486,19 +1486,19 @@ fn benchmark_infrastructure_works() {
 
     // Test init
     let (br_out, bd_out) = workspace.init_both();
-    assert!(br_out.success, "br init failed: {}", br_out.stderr);
+    assert!(br_out.success, "agl init failed: {}", br_out.stderr);
     assert!(bd_out.success, "bd init failed: {}", bd_out.stderr);
 
     // Test create
     let br_create = workspace.run_br(["create", "Test issue", "--json"], "create");
     let bd_create = workspace.run_bd(["create", "Test issue", "--json"], "create");
-    assert!(br_create.success, "br create failed: {}", br_create.stderr);
+    assert!(br_create.success, "agl create failed: {}", br_create.stderr);
     assert!(bd_create.success, "bd create failed: {}", bd_create.stderr);
 
     // Test timing functions
     let br_duration = workspace.time_br(["list", "--json"]);
     let bd_duration = workspace.time_bd(["list", "--json"]);
-    assert!(br_duration.as_millis() > 0, "br timing should be positive");
+    assert!(br_duration.as_millis() > 0, "agl timing should be positive");
     assert!(bd_duration.as_millis() > 0, "bd timing should be positive");
 
     info!("benchmark_infrastructure_works: all checks passed");
@@ -1612,14 +1612,14 @@ fn test_benchmark_comparison_calculations() {
 
     let comparison = BenchmarkComparison::new("test", "Test benchmark", br_stats, bd_stats);
 
-    // br is 2x faster (10ms vs 20ms), so ratio should be 0.5
+    // agl is 2x faster (10ms vs 20ms), so ratio should be 0.5
     assert!(
         (comparison.speedup_ratio - 0.5).abs() < 0.01,
         "Speedup ratio should be 0.5, was {}",
         comparison.speedup_ratio
     );
 
-    // Speedup percent should be 50% (br is 50% faster)
+    // Speedup percent should be 50% (agl is 50% faster)
     assert!(
         (comparison.speedup_percent - 50.0).abs() < 0.1,
         "Speedup percent should be 50%, was {}",
@@ -1823,9 +1823,9 @@ mod matched_arithmetic {
                     "--ignored",
                     "--nocapture",
                 ])
-                .env("BR_ARITHMETIC_GATE_CANDIDATE", candidate)
-                .env("BR_ARITHMETIC_GATE_BASELINE", reference)
-                .env("BR_ARITHMETIC_GATE_BUDGET", budget)
+                .env("AGL_ARITHMETIC_GATE_CANDIDATE", candidate)
+                .env("AGL_ARITHMETIC_GATE_BASELINE", reference)
+                .env("AGL_ARITHMETIC_GATE_BUDGET", budget)
                 .output()
                 .expect("run the arithmetic receipt gate as a real subprocess");
             let stdout = String::from_utf8_lossy(&output.stdout);
@@ -1839,13 +1839,13 @@ mod matched_arithmetic {
     /// process status comes directly from the same comparison used by release
     /// measurements; the input receipts here remain arithmetic controls.
     #[test]
-    #[ignore = "subprocess driver; requires BR_ARITHMETIC_GATE_* receipt inputs"]
+    #[ignore = "subprocess driver; requires AGL_ARITHMETIC_GATE_* receipt inputs"]
     fn receipt_gate_process_driver() {
         let candidate_path =
-            std::env::var_os("BR_ARITHMETIC_GATE_CANDIDATE").expect("candidate receipt path");
+            std::env::var_os("AGL_ARITHMETIC_GATE_CANDIDATE").expect("candidate receipt path");
         let baseline_path =
-            std::env::var_os("BR_ARITHMETIC_GATE_BASELINE").expect("baseline receipt path");
-        let budget = std::env::var("BR_ARITHMETIC_GATE_BUDGET")
+            std::env::var_os("AGL_ARITHMETIC_GATE_BASELINE").expect("baseline receipt path");
+        let budget = std::env::var("AGL_ARITHMETIC_GATE_BUDGET")
             .expect("explicit diagnostic budget")
             .parse::<f64>()
             .expect("numeric diagnostic budget");

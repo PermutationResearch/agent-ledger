@@ -15,15 +15,15 @@ fn should_clear_inherited_br_env(key: &OsStr) -> bool {
         || key.starts_with("BEADS_")
         || matches!(
             key.as_ref(),
-            "BR_DISABLE_READ_ONLY_FAST_OPEN"
-                | "BR_OUTPUT_FORMAT"
+            "AGL_DISABLE_READ_ONLY_FAST_OPEN"
+                | "AGL_OUTPUT_FORMAT"
                 | "TOON_DEFAULT_FORMAT"
                 | "TOON_STATS"
         )
 }
 
 fn br_command(root: &Path) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_br"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_agl"));
     command.current_dir(root);
     for (key, _) in std::env::vars_os() {
         if should_clear_inherited_br_env(&key) {
@@ -34,7 +34,7 @@ fn br_command(root: &Path) -> Command {
     command.env("NO_COLOR", "1");
     command.env("RUST_LOG", "error");
     // Pin discovery to this workspace: on hosts whose TMPDIR sits inside a
-    // checkout (RCH workers), `br init` would otherwise walk up to that
+    // checkout (RCH workers), `agl init` would otherwise walk up to that
     // repository's own tracker and refuse.
     command.env("BEADS_DIR", root.join(".beads"));
     command
@@ -85,7 +85,7 @@ fn wait_with_timeout(mut child: Child, timeout: Duration) -> Output {
                     assert_eq!(
                         output.status.code(),
                         Some(130),
-                        "br serve did not exit within {timeout:?} after SIGINT and stdin close; \
+                        "agl serve did not exit within {timeout:?} after SIGINT and stdin close; \
                          after SIGTERM it exited with {}\nstdout:\n{}\nstderr:\n{}",
                         output.status,
                         String::from_utf8_lossy(&output.stdout),
@@ -107,7 +107,7 @@ fn wait_with_timeout(mut child: Child, timeout: Duration) -> Output {
             assert_eq!(
                 output.status.code(),
                 Some(130),
-                "br serve did not exit within {timeout:?} after SIGINT and stdin close; \
+                "agl serve did not exit within {timeout:?} after SIGINT and stdin close; \
                  forced cleanup ended with {}\nstdout:\n{}\nstderr:\n{}",
                 output.status,
                 String::from_utf8_lossy(&output.stdout),
@@ -128,14 +128,14 @@ fn serve_sigint_returns_through_main_and_preserves_reopenable_db() {
         &br_command(root)
             .args(["init", "--prefix", "mcp"])
             .output()
-            .expect("run br init"),
+            .expect("run agl init"),
         "init",
     );
     assert_success(
         &br_command(root)
             .args(["create", "shutdown checkpoint proof", "--json"])
             .output()
-            .expect("run br create"),
+            .expect("run agl create"),
         "create",
     );
 
@@ -145,12 +145,12 @@ fn serve_sigint_returns_through_main_and_preserves_reopenable_db() {
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
         .spawn()
-        .expect("spawn br serve");
+        .expect("spawn agl serve");
 
     thread::sleep(Duration::from_millis(200));
     assert!(
-        child.try_wait().expect("poll br serve").is_none(),
-        "br serve exited before SIGINT"
+        child.try_wait().expect("poll agl serve").is_none(),
+        "agl serve exited before SIGINT"
     );
 
     send_sigint(child.id());
@@ -163,7 +163,7 @@ fn serve_sigint_returns_through_main_and_preserves_reopenable_db() {
     assert_eq!(
         output.status.code(),
         Some(130),
-        "serve must return through br main's cooperative shutdown path\nstdout:\n{}\nstderr:\n{}",
+        "serve must return through agl main's cooperative shutdown path\nstdout:\n{}\nstderr:\n{}",
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr)
     );

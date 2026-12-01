@@ -1,4 +1,4 @@
-//! Golden snapshot of the `.beads/` directory layout after `br init`.
+//! Golden snapshot of the `.beads/` directory layout after `agl init`.
 //!
 //! Freezes the set of files, their types, and text-file contents so that
 //! changes to the init sequence (new files, removed files, format changes)
@@ -18,7 +18,7 @@ use tempfile::TempDir;
 use walkdir::WalkDir;
 
 fn br_cmd() -> Command {
-    Command::cargo_bin("br").expect("br binary")
+    Command::cargo_bin("agl").expect("agl binary")
 }
 
 fn init_fresh_workspace() -> TempDir {
@@ -34,16 +34,16 @@ fn init_fresh_workspace() -> TempDir {
             || k.starts_with("BEADS_")
             || matches!(
                 k.as_ref(),
-                "BR_OUTPUT_FORMAT" | "TOON_DEFAULT_FORMAT" | "TOON_STATS"
+                "AGL_OUTPUT_FORMAT" | "TOON_DEFAULT_FORMAT" | "TOON_STATS"
             )
         {
             cmd.env_remove(&key);
         }
     }
-    let output = cmd.output().expect("run br init");
+    let output = cmd.output().expect("run agl init");
     assert!(
         output.status.success(),
-        "br init failed:\nstdout: {}\nstderr: {}",
+        "agl init failed:\nstdout: {}\nstderr: {}",
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr),
     );
@@ -61,7 +61,7 @@ fn is_binary(path: &std::path::Path) -> bool {
 fn is_transient_sqlite(name: &str) -> bool {
     // The sole-opener lease (`.br-db-openers-<hash>.lock`, #457) is a flock
     // target that persists beside the database by design; init's .gitignore
-    // covers it (`*.lock`) and `br doctor`'s engine block accounts for it.
+    // covers it (`*.lock`) and `agl doctor`'s engine block accounts for it.
     name.starts_with(".br-db-openers-")
         || name.ends_with("-wal")
         || name.ends_with("-wal-cert")

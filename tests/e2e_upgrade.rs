@@ -35,8 +35,8 @@ fn e2e_version_shows_version() {
         version.stderr
     );
     assert!(
-        version.stdout.contains("br version"),
-        "output should contain 'br version', got: {}",
+        version.stdout.contains("agl version"),
+        "output should contain 'agl version', got: {}",
         version.stdout
     );
 }
@@ -433,10 +433,10 @@ fn e2e_upgrade_feature_enabled() {
 // =============================================================================
 //
 // These tests perform actual upgrade operations and are gated behind the
-// BR_TEST_FULL_UPGRADE environment variable to prevent accidental execution.
+// AGL_TEST_FULL_UPGRADE environment variable to prevent accidental execution.
 //
 // To run these tests:
-//   BR_TEST_FULL_UPGRADE=1 cargo test e2e_upgrade_guarded
+//   AGL_TEST_FULL_UPGRADE=1 cargo test e2e_upgrade_guarded
 //
 // Safety:
 // - Tests use an isolated temp directory for the binary
@@ -446,11 +446,11 @@ fn e2e_upgrade_feature_enabled() {
 #[cfg(feature = "self_update")]
 /// Helper to check if full upgrade tests are enabled via environment variable.
 fn full_upgrade_tests_enabled() -> bool {
-    std::env::var("BR_TEST_FULL_UPGRADE").is_ok_and(|v| v == "1" || v.to_lowercase() == "true")
+    std::env::var("AGL_TEST_FULL_UPGRADE").is_ok_and(|v| v == "1" || v.to_lowercase() == "true")
 }
 
 #[cfg(feature = "self_update")]
-/// Helper to copy the br binary to an isolated temp directory.
+/// Helper to copy the agl binary to an isolated temp directory.
 /// Returns the path to the copied binary.
 fn setup_isolated_binary(workspace: &BrWorkspace) -> Option<std::path::PathBuf> {
     let bin_dir = workspace.root.join("bin");
@@ -459,7 +459,7 @@ fn setup_isolated_binary(workspace: &BrWorkspace) -> Option<std::path::PathBuf> 
     let target_binary = bin_dir.join("br");
 
     // Find the current test binary location
-    let current_binary = assert_cmd::cargo::cargo_bin!("br");
+    let current_binary = assert_cmd::cargo::cargo_bin!("agl");
 
     // Copy the binary to the isolated location
     std::fs::copy(current_binary, &target_binary).ok()?;
@@ -486,7 +486,7 @@ fn e2e_upgrade_guarded_full_upgrade_skipped_without_env() {
     }
 
     // Without the env var, we just verify the guard mechanism
-    eprintln!("Full upgrade tests are disabled. Set BR_TEST_FULL_UPGRADE=1 to enable.");
+    eprintln!("Full upgrade tests are disabled. Set AGL_TEST_FULL_UPGRADE=1 to enable.");
 }
 
 #[cfg(feature = "self_update")]
@@ -494,7 +494,7 @@ fn e2e_upgrade_guarded_full_upgrade_skipped_without_env() {
 fn e2e_upgrade_guarded_isolated_binary_setup() {
     // Skip if not enabled
     if !full_upgrade_tests_enabled() {
-        eprintln!("Skipping: BR_TEST_FULL_UPGRADE not set");
+        eprintln!("Skipping: AGL_TEST_FULL_UPGRADE not set");
         return;
     }
 
@@ -528,7 +528,7 @@ fn e2e_upgrade_guarded_isolated_binary_setup() {
 fn e2e_upgrade_guarded_full_upgrade_check_only() {
     // Skip if not enabled
     if !full_upgrade_tests_enabled() {
-        eprintln!("Skipping: BR_TEST_FULL_UPGRADE not set");
+        eprintln!("Skipping: AGL_TEST_FULL_UPGRADE not set");
         return;
     }
 
@@ -567,7 +567,7 @@ fn e2e_upgrade_guarded_full_upgrade_check_only() {
 fn e2e_upgrade_guarded_dry_run_isolated() {
     // Skip if not enabled
     if !full_upgrade_tests_enabled() {
-        eprintln!("Skipping: BR_TEST_FULL_UPGRADE not set");
+        eprintln!("Skipping: AGL_TEST_FULL_UPGRADE not set");
         return;
     }
 

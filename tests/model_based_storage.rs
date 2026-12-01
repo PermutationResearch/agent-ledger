@@ -15,13 +15,13 @@
 //! dependencies and predicted cycles must fail without changing issue data,
 //! events, or dirty tracking. Indices resolve against live issues so shrinking
 //! preserves meaningful operations. Set
-//! `BR_MODEL_CASES` to run more cases than the default.
+//! `AGL_MODEL_CASES` to run more cases than the default.
 mod common;
 
-use beads_rust::error::BeadsError;
-use beads_rust::franken_sync::Connection;
-use beads_rust::model::{Issue, IssueType, Priority, Status};
-use beads_rust::storage::{IssueUpdate, ListFilters, ReadyFilters, ReadySortPolicy, SqliteStorage};
+use agent_ledger::error::BeadsError;
+use agent_ledger::franken_sync::Connection;
+use agent_ledger::model::{Issue, IssueType, Priority, Status};
+use agent_ledger::storage::{IssueUpdate, ListFilters, ReadyFilters, ReadySortPolicy, SqliteStorage};
 use chrono::{DateTime, Utc};
 use fsqlite_types::SqliteValue;
 use proptest::prelude::*;
@@ -921,7 +921,7 @@ fn integrity_checker_rejects_trailing_corruption_and_malformed_results() {
 fn fresh_storage() -> (SqliteStorage, TempDir, std::path::PathBuf) {
     let (storage, mut dir) = common::test_db_with_dir();
     let db_path = dir.path().join(".beads").join("beads.db");
-    if std::env::var_os("BR_KEEP_TEMP").is_some() {
+    if std::env::var_os("AGL_KEEP_TEMP").is_some() {
         dir.disable_cleanup(true);
         eprintln!("[model] retaining database family: {}", db_path.display());
     }
@@ -977,23 +977,23 @@ fn run_sequence(ops: &[Op]) {
         );
         std::panic::resume_unwind(payload);
     }
-    if std::env::var_os("BR_KEEP_TEMP").is_some() {
+    if std::env::var_os("AGL_KEEP_TEMP").is_some() {
         let kept = dir.keep();
         eprintln!("[model] kept workspace {}", kept.display());
     }
 }
 
 fn configured_cases() -> u32 {
-    let cases = std::env::var("BR_MODEL_CASES").map_or(120, |value| {
+    let cases = std::env::var("AGL_MODEL_CASES").map_or(120, |value| {
         value
             .parse::<u32>()
-            .expect("BR_MODEL_CASES must be a positive integer")
+            .expect("AGL_MODEL_CASES must be a positive integer")
     });
-    assert!(cases > 0, "BR_MODEL_CASES=0 would skip the model campaign");
+    assert!(cases > 0, "AGL_MODEL_CASES=0 would skip the model campaign");
     eprintln!(
         "[model] cases={cases} max_ops=120 br={} engine={} source={} seed={:?}",
         env!("CARGO_PKG_VERSION"),
-        option_env!("BR_FSQLITE_VERSION").unwrap_or("unknown"),
+        option_env!("AGL_FSQLITE_VERSION").unwrap_or("unknown"),
         option_env!("VERGEN_GIT_SHA").unwrap_or("unknown"),
         std::env::var("PROPTEST_RNG_SEED").ok()
     );
@@ -1081,7 +1081,7 @@ fn model_predicts_the_parent_child_blocker_direction() {
     assert!(
         matches!(
             refused,
-            Err(beads_rust::error::BeadsError::DependencyCycle { .. })
+            Err(agent_ledger::error::BeadsError::DependencyCycle { .. })
         ),
         "the storage refuses the same edge as a cycle: {refused:?}"
     );

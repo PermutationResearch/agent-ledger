@@ -7,7 +7,7 @@
 //!
 //! These tests are opt-in only (long-running stress tests):
 //! ```bash
-//! BR_E2E_STRESS=1 cargo test --test bench_synthetic_scale -- --ignored --nocapture
+//! AGL_E2E_STRESS=1 cargo test --test bench_synthetic_scale -- --ignored --nocapture
 //! ```
 //!
 //! # Metrics Captured
@@ -35,11 +35,11 @@
 
 mod common;
 
-use beads_rust::coordination::{AgentMailAgentSnapshot, AgentMailReservationSnapshot};
-use beads_rust::franken_sync::Connection;
-use beads_rust::model::{Comment, Dependency, DependencyType, Issue, IssueType, Priority, Status};
-use beads_rust::storage::SqliteStorage;
-use beads_rust::util::hex_encode;
+use agent_ledger::coordination::{AgentMailAgentSnapshot, AgentMailReservationSnapshot};
+use agent_ledger::franken_sync::Connection;
+use agent_ledger::model::{Comment, Dependency, DependencyType, Issue, IssueType, Priority, Status};
+use agent_ledger::storage::SqliteStorage;
+use agent_ledger::util::hex_encode;
 use chrono::Utc;
 use common::binary_discovery::discover_binaries;
 use common::dataset_registry::KnownDataset;
@@ -65,23 +65,23 @@ use toon_rust::{DecodeOptions, try_decode as parse_toon};
 
 /// Check if stress tests are enabled.
 fn stress_tests_enabled() -> bool {
-    std::env::var("BR_E2E_STRESS").is_ok()
+    std::env::var("AGL_E2E_STRESS").is_ok()
 }
 
 /// Check if the manual million-issue profile is enabled.
 fn million_profile_enabled() -> bool {
-    std::env::var("BR_SYNTHETIC_MILLION").is_ok()
+    std::env::var("AGL_SYNTHETIC_MILLION").is_ok()
 }
 
 fn synthetic_seed_from_env(default_seed: u64) -> u64 {
-    std::env::var("BR_SYNTHETIC_SEED")
+    std::env::var("AGL_SYNTHETIC_SEED")
         .ok()
         .and_then(|seed| seed.parse().ok())
         .unwrap_or(default_seed)
 }
 
 fn synthetic_evidence_issue_count_from_env(default_count: usize) -> usize {
-    std::env::var("BR_SYNTHETIC_EVIDENCE_ISSUES")
+    std::env::var("AGL_SYNTHETIC_EVIDENCE_ISSUES")
         .ok()
         .and_then(|count| count.parse().ok())
         .filter(|count| *count > 0)
@@ -89,14 +89,14 @@ fn synthetic_evidence_issue_count_from_env(default_count: usize) -> usize {
 }
 
 fn synthetic_evidence_output_dir() -> PathBuf {
-    std::env::var_os("BR_SYNTHETIC_EVIDENCE_DIR")
+    std::env::var_os("AGL_SYNTHETIC_EVIDENCE_DIR")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("target/benchmark-results"))
 }
 
 fn coordination_evidence_output_dir() -> PathBuf {
-    std::env::var_os("BR_COORDINATION_EVIDENCE_DIR")
-        .or_else(|| std::env::var_os("BR_SYNTHETIC_EVIDENCE_DIR"))
+    std::env::var_os("AGL_COORDINATION_EVIDENCE_DIR")
+        .or_else(|| std::env::var_os("AGL_SYNTHETIC_EVIDENCE_DIR"))
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("tests/artifacts/perf/coordination-large-swarm-20260508"))
 }
@@ -191,7 +191,7 @@ impl SyntheticConfig {
             issue_count: tier.issue_count(),
             dependency_density: tier.dependency_density(),
             seed: 42, // Reproducible by default
-            base_dataset: Some(KnownDataset::BeadsRust),
+            base_dataset: Some(KnownDataset::AgentLedger),
             label_pool_size: 64,
             min_labels_per_issue: 0,
             max_labels_per_issue: 4,
@@ -227,7 +227,7 @@ impl SyntheticConfig {
             issue_count: ScaleTier::Million.issue_count(),
             dependency_density: ScaleTier::Million.dependency_density(),
             seed,
-            base_dataset: Some(KnownDataset::BeadsRust),
+            base_dataset: Some(KnownDataset::AgentLedger),
             label_pool_size: 512,
             min_labels_per_issue: 1,
             max_labels_per_issue: 6,
@@ -331,11 +331,11 @@ pub struct GenerationHealth {
     pub jsonl_valid: bool,
     /// Number of valid JSONL issue records.
     pub jsonl_issue_count: usize,
-    /// `br sync --import-only --json` ran and succeeded.
+    /// `agl sync --import-only --json` ran and succeeded.
     pub sync_import_ok: bool,
-    /// `br doctor --json` ran and succeeded after import.
+    /// `agl doctor --json` ran and succeeded after import.
     pub doctor_ok: bool,
-    /// `br sync --status --json` reported no dirty DB/JSONL divergence.
+    /// `agl sync --status --json` reported no dirty DB/JSONL divergence.
     pub sync_status_clean: bool,
 }
 
@@ -433,7 +433,7 @@ impl SyntheticDataset {
 
         if !init_output.status.success() {
             return Err(std::io::Error::other(format!(
-                "br init failed: {}",
+                "agl init failed: {}",
                 String::from_utf8_lossy(&init_output.stderr)
             )));
         }
@@ -443,7 +443,7 @@ impl SyntheticDataset {
             br_path,
             ["sync", "--import-only", "--json"],
             &root,
-            "br sync --import-only",
+            "agl sync --import-only",
         )?;
         let doctor_ok = doctor_workspace_is_healthy(br_path, &root)?;
         let sync_status_clean = sync_status_is_clean(br_path, &root)?;
@@ -528,7 +528,7 @@ impl SyntheticDataset {
 
         if !init_output.status.success() {
             return Err(std::io::Error::other(format!(
-                "br init failed: {}",
+                "agl init failed: {}",
                 String::from_utf8_lossy(&init_output.stderr)
             )));
         }
@@ -708,7 +708,7 @@ fn generate_synthetic_issue(
         id,
         title: generate_title(rng, index),
         description: Some(format!(
-            "Synthetic scale corpus issue {index}; seed={}; agents={}; generated for br large-workspace benchmarking.",
+            "Synthetic scale corpus issue {index}; seed={}; agents={}; generated for agl large-workspace benchmarking.",
             config.seed, config.simulated_agent_count
         )),
         status: if assignee.is_some() {
@@ -1068,8 +1068,8 @@ fn run_br_status<const N: usize>(
         .current_dir(workspace)
         .env("NO_COLOR", "1")
         .env("RUST_LOG", "error")
-        // A host with `br` in more than one $PATH directory makes every
-        // spawned `br doctor` emit a `br_path_dupes` WARN, failing corpus
+        // A host with `agl` in more than one $PATH directory makes every
+        // spawned `agl doctor` emit a `br_path_dupes` WARN, failing corpus
         // generation for a reason unrelated to the workspace under test.
         // Mirror tests/e2e_doctor_fixture_suite.rs and drop later
         // duplicates only.
@@ -1102,7 +1102,7 @@ fn doctor_workspace_is_healthy(br_path: &Path, workspace: &Path) -> std::io::Res
 
     if !matches!(output.status.code(), Some(0 | 1)) {
         return Err(std::io::Error::other(format!(
-            "br doctor failed: stdout={}; stderr={}",
+            "agl doctor failed: stdout={}; stderr={}",
             String::from_utf8_lossy(&output.stdout),
             String::from_utf8_lossy(&output.stderr)
         )));
@@ -1110,14 +1110,14 @@ fn doctor_workspace_is_healthy(br_path: &Path, workspace: &Path) -> std::io::Res
 
     let report: Value = serde_json::from_slice(&output.stdout).map_err(|error| {
         std::io::Error::other(format!(
-            "br doctor emitted invalid JSON: {error}; stdout={}",
+            "agl doctor emitted invalid JSON: {error}; stdout={}",
             String::from_utf8_lossy(&output.stdout)
         ))
     })?;
     let checks = report
         .get("checks")
         .and_then(Value::as_array)
-        .ok_or_else(|| std::io::Error::other("br doctor JSON omitted checks"))?;
+        .ok_or_else(|| std::io::Error::other("agl doctor JSON omitted checks"))?;
     let workspace_healthy = report
         .get("workspace_health")
         .and_then(Value::as_str)
@@ -1142,7 +1142,7 @@ fn sync_status_is_clean(br_path: &Path, workspace: &Path) -> std::io::Result<boo
 
     if !output.status.success() {
         return Err(std::io::Error::other(format!(
-            "br sync --status failed: stdout={}; stderr={}",
+            "agl sync --status failed: stdout={}; stderr={}",
             String::from_utf8_lossy(&output.stdout),
             String::from_utf8_lossy(&output.stderr)
         )));
@@ -1151,7 +1151,7 @@ fn sync_status_is_clean(br_path: &Path, workspace: &Path) -> std::io::Result<boo
     let value: serde_json::Value = serde_json::from_slice(&output.stdout).map_err(|err| {
         std::io::Error::new(
             std::io::ErrorKind::InvalidData,
-            format!("invalid br sync --status JSON: {err}"),
+            format!("invalid agl sync --status JSON: {err}"),
         )
     })?;
 
@@ -1180,12 +1180,12 @@ fn write_json_pretty<T: Serialize>(path: &Path, value: &T) -> std::io::Result<()
 fn reproduction_command_for(config: &SyntheticConfig) -> String {
     if config.issue_count >= ScaleTier::Million.issue_count() {
         format!(
-            "BR_E2E_STRESS=1 BR_SYNTHETIC_MILLION=1 BR_SYNTHETIC_SEED={} cargo test --test bench_synthetic_scale stress_synthetic_million -- --ignored --nocapture",
+            "AGL_E2E_STRESS=1 AGL_SYNTHETIC_MILLION=1 AGL_SYNTHETIC_SEED={} cargo test --test bench_synthetic_scale stress_synthetic_million -- --ignored --nocapture",
             config.seed
         )
     } else {
         format!(
-            "BR_E2E_STRESS=1 BR_SYNTHETIC_SEED={} cargo test --test bench_synthetic_scale -- --ignored --nocapture",
+            "AGL_E2E_STRESS=1 AGL_SYNTHETIC_SEED={} cargo test --test bench_synthetic_scale -- --ignored --nocapture",
             config.seed
         )
     }
@@ -1271,7 +1271,7 @@ pub struct SyntheticBenchmark {
     pub operations: Vec<OperationMetrics>,
     /// Summary statistics
     pub summary: BenchmarkSummary,
-    /// `br` binary path measured by the benchmark.
+    /// `agl` binary path measured by the benchmark.
     pub br_binary_path: String,
     /// Command that can reproduce this benchmark profile.
     pub reproduction_command: String,
@@ -1428,7 +1428,7 @@ fn run_measured_br_command(
         });
     }
 
-    let output = Command::new(br_path) // ubs:ignore - benchmark harness executes only discovered br binaries
+    let output = Command::new(br_path) // ubs:ignore - benchmark harness executes only discovered agl binaries
         .args(args)
         .current_dir(workspace)
         .env("NO_COLOR", "1")
@@ -1665,14 +1665,14 @@ fn write_benchmark_json(
 
 fn evidence_reproduction_command_for(config: &SyntheticConfig) -> String {
     format!(
-        "BR_E2E_STRESS=1 BR_SYNTHETIC_SEED={} BR_SYNTHETIC_EVIDENCE_ISSUES={} cargo test --test bench_synthetic_scale stress_synthetic_evidence_profile -- --ignored --nocapture",
+        "AGL_E2E_STRESS=1 AGL_SYNTHETIC_SEED={} AGL_SYNTHETIC_EVIDENCE_ISSUES={} cargo test --test bench_synthetic_scale stress_synthetic_evidence_profile -- --ignored --nocapture",
         config.seed, config.issue_count
     )
 }
 
 fn coordination_evidence_reproduction_command_for(config: &SyntheticConfig) -> String {
     format!(
-        "BR_E2E_STRESS=1 BR_SYNTHETIC_SEED={} BR_SYNTHETIC_EVIDENCE_ISSUES={} cargo test --test bench_synthetic_scale stress_coordination_large_swarm_evidence -- --ignored --nocapture",
+        "AGL_E2E_STRESS=1 AGL_SYNTHETIC_SEED={} AGL_SYNTHETIC_EVIDENCE_ISSUES={} cargo test --test bench_synthetic_scale stress_coordination_large_swarm_evidence -- --ignored --nocapture",
         config.seed, config.issue_count
     )
 }
@@ -2182,12 +2182,12 @@ Reproduce: `{}`\n",
 // =============================================================================
 
 /// Bounded evidence profile for streaming-output RSS/latency artifacts.
-/// Env gate: BR_E2E_STRESS=1
+/// Env gate: AGL_E2E_STRESS=1
 #[test]
-#[ignore = "stress test: BR_E2E_STRESS=1 cargo test --test bench_synthetic_scale stress_synthetic_evidence_profile -- --ignored --nocapture"]
+#[ignore = "stress test: AGL_E2E_STRESS=1 cargo test --test bench_synthetic_scale stress_synthetic_evidence_profile -- --ignored --nocapture"]
 fn stress_synthetic_evidence_profile() {
     if !stress_tests_enabled() {
-        eprintln!("Skipping stress test (set BR_E2E_STRESS=1 to enable)");
+        eprintln!("Skipping stress test (set AGL_E2E_STRESS=1 to enable)");
         return;
     }
 
@@ -2236,12 +2236,12 @@ fn stress_synthetic_evidence_profile() {
 }
 
 /// Coordination status evidence profile for a 100k issue / 10k+ claim swarm.
-/// Env gate: BR_E2E_STRESS=1
+/// Env gate: AGL_E2E_STRESS=1
 #[test]
-#[ignore = "stress test: BR_E2E_STRESS=1 cargo test --test bench_synthetic_scale stress_coordination_large_swarm_evidence -- --ignored --nocapture"]
+#[ignore = "stress test: AGL_E2E_STRESS=1 cargo test --test bench_synthetic_scale stress_coordination_large_swarm_evidence -- --ignored --nocapture"]
 fn stress_coordination_large_swarm_evidence() {
     if !stress_tests_enabled() {
-        eprintln!("Skipping stress test (set BR_E2E_STRESS=1 to enable)");
+        eprintln!("Skipping stress test (set AGL_E2E_STRESS=1 to enable)");
         return;
     }
 
@@ -2448,12 +2448,12 @@ fn stress_coordination_large_swarm_evidence() {
 }
 
 /// Small scale synthetic benchmark (10k issues).
-/// Env gate: BR_E2E_STRESS=1
+/// Env gate: AGL_E2E_STRESS=1
 #[test]
-#[ignore = "stress test: BR_E2E_STRESS=1 cargo test --test bench_synthetic_scale -- --ignored"]
+#[ignore = "stress test: AGL_E2E_STRESS=1 cargo test --test bench_synthetic_scale -- --ignored"]
 fn stress_synthetic_small() {
     if !stress_tests_enabled() {
-        eprintln!("Skipping stress test (set BR_E2E_STRESS=1 to enable)");
+        eprintln!("Skipping stress test (set AGL_E2E_STRESS=1 to enable)");
         return;
     }
 
@@ -2483,12 +2483,12 @@ fn stress_synthetic_small() {
 }
 
 /// Medium scale synthetic benchmark (50k issues).
-/// Env gate: BR_E2E_STRESS=1
+/// Env gate: AGL_E2E_STRESS=1
 #[test]
-#[ignore = "stress test: BR_E2E_STRESS=1 cargo test --test bench_synthetic_scale -- --ignored"]
+#[ignore = "stress test: AGL_E2E_STRESS=1 cargo test --test bench_synthetic_scale -- --ignored"]
 fn stress_synthetic_medium() {
     if !stress_tests_enabled() {
-        eprintln!("Skipping stress test (set BR_E2E_STRESS=1 to enable)");
+        eprintln!("Skipping stress test (set AGL_E2E_STRESS=1 to enable)");
         return;
     }
 
@@ -2518,12 +2518,12 @@ fn stress_synthetic_medium() {
 }
 
 /// Large scale synthetic benchmark (100k issues).
-/// Env gate: BR_E2E_STRESS=1
+/// Env gate: AGL_E2E_STRESS=1
 #[test]
-#[ignore = "stress test: BR_E2E_STRESS=1 cargo test --test bench_synthetic_scale -- --ignored"]
+#[ignore = "stress test: AGL_E2E_STRESS=1 cargo test --test bench_synthetic_scale -- --ignored"]
 fn stress_synthetic_large() {
     if !stress_tests_enabled() {
-        eprintln!("Skipping stress test (set BR_E2E_STRESS=1 to enable)");
+        eprintln!("Skipping stress test (set AGL_E2E_STRESS=1 to enable)");
         return;
     }
 
@@ -2553,12 +2553,12 @@ fn stress_synthetic_large() {
 }
 
 /// Extra-large scale synthetic benchmark (250k issues).
-/// Env gate: BR_E2E_STRESS=1
+/// Env gate: AGL_E2E_STRESS=1
 #[test]
-#[ignore = "stress test: BR_E2E_STRESS=1 cargo test --test bench_synthetic_scale -- --ignored"]
+#[ignore = "stress test: AGL_E2E_STRESS=1 cargo test --test bench_synthetic_scale -- --ignored"]
 fn stress_synthetic_xlarge() {
     if !stress_tests_enabled() {
-        eprintln!("Skipping stress test (set BR_E2E_STRESS=1 to enable)");
+        eprintln!("Skipping stress test (set AGL_E2E_STRESS=1 to enable)");
         return;
     }
 
@@ -2588,13 +2588,13 @@ fn stress_synthetic_xlarge() {
 }
 
 /// Manual million-issue synthetic benchmark with 10,000 simulated agents.
-/// Env gate: BR_E2E_STRESS=1 BR_SYNTHETIC_MILLION=1
+/// Env gate: AGL_E2E_STRESS=1 AGL_SYNTHETIC_MILLION=1
 #[test]
-#[ignore = "manual stress test: BR_E2E_STRESS=1 BR_SYNTHETIC_MILLION=1 cargo test --test bench_synthetic_scale stress_synthetic_million -- --ignored --nocapture"]
+#[ignore = "manual stress test: AGL_E2E_STRESS=1 AGL_SYNTHETIC_MILLION=1 cargo test --test bench_synthetic_scale stress_synthetic_million -- --ignored --nocapture"]
 fn stress_synthetic_million() {
     if !stress_tests_enabled() || !million_profile_enabled() {
         eprintln!(
-            "Skipping million-issue stress test (set BR_E2E_STRESS=1 BR_SYNTHETIC_MILLION=1)"
+            "Skipping million-issue stress test (set AGL_E2E_STRESS=1 AGL_SYNTHETIC_MILLION=1)"
         );
         return;
     }
@@ -2626,12 +2626,12 @@ fn stress_synthetic_million() {
 }
 
 /// Run all synthetic benchmarks in sequence.
-/// Env gate: BR_E2E_STRESS=1
+/// Env gate: AGL_E2E_STRESS=1
 #[test]
-#[ignore = "stress test: BR_E2E_STRESS=1 cargo test --test bench_synthetic_scale -- --ignored"]
+#[ignore = "stress test: AGL_E2E_STRESS=1 cargo test --test bench_synthetic_scale -- --ignored"]
 fn stress_synthetic_all() {
     if !stress_tests_enabled() {
-        eprintln!("Skipping stress test (set BR_E2E_STRESS=1 to enable)");
+        eprintln!("Skipping stress test (set AGL_E2E_STRESS=1 to enable)");
         return;
     }
 
@@ -2790,7 +2790,7 @@ fn synthetic_graph_workloads_cover_skewed_and_wide_profiles() {
 #[test]
 fn parse_time_max_rss_bytes_reads_gnu_time_output() {
     let stderr = "\
-Command being timed: \"br list --json\"\n\
+Command being timed: \"agl list --json\"\n\
 \tUser time (seconds): 0.03\n\
 \tMaximum resident set size (kbytes): 12345\n\
 \tExit status: 0\n";
@@ -2801,7 +2801,7 @@ Command being timed: \"br list --json\"\n\
 #[test]
 fn sha256_hex_hashes_stdout_for_evidence() {
     assert_eq!(
-        sha256_hex(b"br evidence\n"),
+        sha256_hex(b"agl evidence\n"),
         "8dfb2f8fd989532fa7371e6787180e687f541d91995e9a8c27378bc3afbd5406"
     );
 }
@@ -2867,7 +2867,7 @@ fn synthetic_ci_profile_benchmarks_graph_projection_workloads() {
     assert!(
         benchmark
             .reproduction_command
-            .contains("BR_SYNTHETIC_SEED=101")
+            .contains("AGL_SYNTHETIC_SEED=101")
     );
     let operation_names = benchmark
         .operations
@@ -2950,7 +2950,7 @@ fn synthetic_ci_profile_generates_valid_reproducible_manifest() {
     assert!(
         manifest
             .reproduction_command
-            .contains("BR_SYNTHETIC_SEED=99")
+            .contains("AGL_SYNTHETIC_SEED=99")
     );
 }
 
@@ -3189,7 +3189,7 @@ mod release_abba {
 
     fn quiet_runner() -> String {
         assert_eq!(
-            required("BR_PERF_QUIET_RUNNER"),
+            required("AGL_PERF_QUIET_RUNNER"),
             "1",
             "acknowledge the identified runner and its shared-host measurement protocol"
         );
@@ -3238,13 +3238,13 @@ mod release_abba {
     }
 
     fn artifact(side: &str, root: &Path) -> Artifact {
-        let binary = PathBuf::from(required(&format!("BR_PERF_{side}_BINARY")))
+        let binary = PathBuf::from(required(&format!("AGL_PERF_{side}_BINARY")))
             .canonicalize()
             .expect("existing executable");
         let binary_sha = sha256_hex(&fs::read(&binary).expect("read executable"));
         assert_eq!(
             binary_sha,
-            required(&format!("BR_PERF_{side}_SHA256")),
+            required(&format!("AGL_PERF_{side}_SHA256")),
             "executable differs from explicitly pinned artifact"
         );
         let version = query(&binary, root, &["version", "--json"]);
@@ -3260,9 +3260,9 @@ mod release_abba {
             || "no-default-features".to_string(),
             |value| serde_json::to_string(value).unwrap(),
         );
-        let lock = fs::read(required(&format!("BR_PERF_{side}_LOCKFILE")))
+        let lock = fs::read(required(&format!("AGL_PERF_{side}_LOCKFILE")))
             .expect("lockfile belonging to this artifact");
-        let source = required(&format!("BR_PERF_{side}_SOURCE"));
+        let source = required(&format!("AGL_PERF_{side}_SOURCE"));
         assert!(
             source.starts_with(version["commit"].as_str().expect("binary source commit")),
             "source identity must begin with the binary's recorded commit"
@@ -3448,7 +3448,7 @@ mod release_abba {
     /// The frozen per-workload budgets are a committed input, not an
     /// uncommitted CI repository variable (bead `beads_rust-zxfz.1`).
     ///
-    /// `vars.BR_PERF_BUDGETS_JSON` being empty is what made CI run 34047413559
+    /// `vars.AGL_PERF_BUDGETS_JSON` being empty is what made CI run 34047413559
     /// exit 2, and nothing in the tree could detect that. This checks the
     /// committed replacement is complete, well formed, and accepted by the same
     /// `workload_budgets` parser the harness uses — so the calibration cannot
@@ -3532,7 +3532,7 @@ mod release_abba {
         }
 
         // The harness's own parser must accept the committed document, since
-        // that is how it will be supplied through BR_PERF_BUDGETS_JSON.
+        // that is how it will be supplied through AGL_PERF_BUDGETS_JSON.
         let parsed = workload_budgets(&document["budgets_pct"].to_string())
             .expect("harness must accept the committed budgets");
         assert_eq!(parsed.len(), 28);
@@ -3582,7 +3582,7 @@ mod release_abba {
 
     #[test]
     fn release_measurement_extra_versions_are_real_separate_calls_and_fail_closed() {
-        let binary = assert_cmd::cargo::cargo_bin!("br");
+        let binary = assert_cmd::cargo::cargo_bin!("agl");
         let workspace = TempDir::new_in(common::cli::isolated_temp_root()).unwrap();
         let init = isolated_command(binary, workspace.path(), &["init".into()])
             .output()
@@ -3726,7 +3726,7 @@ mod release_abba {
     #[test]
     #[ignore = "requires pinned release artifacts and an identified low-contention Linux runner"]
     fn release_cli_abba_1k_10k() {
-        let selection = std::env::var_os("BR_PERF_WORKLOAD").map(|value| {
+        let selection = std::env::var_os("AGL_PERF_WORKLOAD").map(|value| {
             value
                 .into_string()
                 .expect("workload selector must be UTF-8")
@@ -3734,17 +3734,17 @@ mod release_abba {
         let selected = selected_workload(selection.as_deref())
             .expect("an exact canonical workload is required before measurements");
         let blocks = count(
-            &std::env::var("BR_PERF_ABBA_BLOCKS").unwrap_or_else(|_| "10".into()),
+            &std::env::var("AGL_PERF_ABBA_BLOCKS").unwrap_or_else(|_| "10".into()),
             10,
         )
         .expect("at least twenty retained observations per artifact");
         let repeats = count(
-            &std::env::var("BR_PERF_NEGATIVE_EXTRA_WORK").unwrap_or_else(|_| "1".into()),
+            &std::env::var("AGL_PERF_NEGATIVE_EXTRA_WORK").unwrap_or_else(|_| "1".into()),
             1,
         )
         .expect("positive real invocation count");
         let extra_versions = extra_version_count(
-            &std::env::var("BR_PERF_NEGATIVE_EXTRA_VERSION_CALLS").unwrap_or_else(|_| "0".into()),
+            &std::env::var("AGL_PERF_NEGATIVE_EXTRA_VERSION_CALLS").unwrap_or_else(|_| "0".into()),
             repeats,
         )
         .expect("nonnegative version-call count and unambiguous extra-work control");
@@ -3752,18 +3752,18 @@ mod release_abba {
             extra_versions == 0 || selected.is_none_or(|(name, _)| name.contains("-ready-")),
             "extra version-call control requires a selected ready workload or the full matrix"
         );
-        let budget = std::env::var("BR_PERF_BUDGET_PCT")
+        let budget = std::env::var("AGL_PERF_BUDGET_PCT")
             .ok()
             .map(|value| value.parse::<f64>().expect("numeric budget"));
         let budgets = workload_budgets(
-            &std::env::var("BR_PERF_BUDGETS_JSON").unwrap_or_else(|_| "{}".into()),
+            &std::env::var("AGL_PERF_BUDGETS_JSON").unwrap_or_else(|_| "{}".into()),
         )
         .expect("explicit per-workload relative budgets");
         assert!(
             budget.is_none() || budgets.is_empty(),
             "diagnostic global and per-workload budgets must not be mixed"
         );
-        let output_dir = PathBuf::from(required("BR_PERF_OUTPUT"));
+        let output_dir = PathBuf::from(required("AGL_PERF_OUTPUT"));
         fs::create_dir_all(&output_dir).expect("retain raw measurement outputs");
         let initial_load = quiet_runner();
         let mut gate_exits = Vec::new();
@@ -3781,8 +3781,8 @@ mod release_abba {
                     .with_label_distribution(16, 0, 2)
             };
             let paths = [
-                PathBuf::from(required("BR_PERF_BASELINE_BINARY")),
-                PathBuf::from(required("BR_PERF_CANDIDATE_BINARY")),
+                PathBuf::from(required("AGL_PERF_BASELINE_BINARY")),
+                PathBuf::from(required("AGL_PERF_CANDIDATE_BINARY")),
             ];
             let datasets = paths.each_ref().map(|path| {
                 SyntheticDataset::generate(config.clone(), path)

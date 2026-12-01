@@ -20,9 +20,9 @@
 
 mod common;
 
-use beads_rust::model::Issue;
-use beads_rust::storage::{ListFilters, SqliteStorage};
-use beads_rust::sync::{ExportConfig, ImportConfig, export_to_jsonl, import_from_jsonl};
+use agent_ledger::model::Issue;
+use agent_ledger::storage::{ListFilters, SqliteStorage};
+use agent_ledger::sync::{ExportConfig, ImportConfig, export_to_jsonl, import_from_jsonl};
 use common::cli::{BrRun, BrWorkspace, extract_json_payload, parse_created_id, run_br};
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -60,7 +60,7 @@ fn should_clear_inherited_br_env(key: &OsStr) -> bool {
         || key.starts_with("BEADS_")
         || matches!(
             key.as_ref(),
-            "BR_OUTPUT_FORMAT" | "TOON_DEFAULT_FORMAT" | "TOON_STATS"
+            "AGL_OUTPUT_FORMAT" | "TOON_DEFAULT_FORMAT" | "TOON_STATS"
         )
 }
 
@@ -77,7 +77,7 @@ where
     I: IntoIterator<Item = S>,
     S: AsRef<OsStr>,
 {
-    let mut cmd = StdCommand::new(assert_cmd::cargo::cargo_bin!("br"));
+    let mut cmd = StdCommand::new(assert_cmd::cargo::cargo_bin!("agl"));
     cmd.current_dir(&workspace.root);
     cmd.args(args);
     clear_inherited_br_env(&mut cmd);
@@ -86,7 +86,7 @@ where
     cmd.env("HOME", &workspace.root);
     cmd.stdout(Stdio::piped());
     cmd.stderr(Stdio::piped());
-    cmd.spawn().expect("spawn br child")
+    cmd.spawn().expect("spawn agl child")
 }
 
 #[cfg(target_os = "linux")]
@@ -254,7 +254,7 @@ fn collect_files_recursive(base: &Path, current: &Path, files: &mut BTreeMap<Str
                     .to_string_lossy()
                     .to_string();
                 let content = fs::read(&path).unwrap_or_default();
-                let hash = beads_rust::util::hex_encode(&Sha256::digest(&content));
+                let hash = agent_ledger::util::hex_encode(&Sha256::digest(&content));
                 files.insert(relative, hash);
             } else if path.is_dir() {
                 collect_files_recursive(base, &path, files);
@@ -272,7 +272,7 @@ fn create_test_issue(id: &str, title: &str) -> Issue {
 fn compute_file_hash(path: &Path) -> Option<String> {
     if path.exists() {
         let content = fs::read(path).ok()?;
-        Some(beads_rust::util::hex_encode(&Sha256::digest(&content)))
+        Some(agent_ledger::util::hex_encode(&Sha256::digest(&content)))
     } else {
         None
     }

@@ -1,6 +1,6 @@
-//! Multi-process linearizability check for `br` (bead beads_rust-dk45.8).
+//! Multi-process linearizability check for `agl` (bead beads_rust-dk45.8).
 //!
-//! N worker threads each drive their own stream of `br` processes against one
+//! N worker threads each drive their own stream of `agl` processes against one
 //! workspace for a fixed wall-clock budget and record every invocation as a
 //! history entry `{pid, invoke, return, op, outcome}`. Every operation used
 //! here touches a single issue: dependency edges are recorded under their
@@ -17,20 +17,20 @@
 //! state the database actually reached (two overlapping writes with no later
 //! read would otherwise leave more than one valid end state). The database
 //! must then pass `PRAGMA integrity_check`, its rowids must be dense, and the
-//! JSONL published by `br sync --flush-only` must match that final state.
+//! JSONL published by `agl sync --flush-only` must match that final state.
 //!
-//! Knobs: `BR_LINEARIZABILITY_PROCESSES` (default 8),
-//! `BR_LINEARIZABILITY_SECONDS` (default 30), and
-//! `BR_LINEARIZABILITY_ARTIFACT_DIR` (a new directory under an existing parent;
+//! Knobs: `AGL_LINEARIZABILITY_PROCESSES` (default 8),
+//! `AGL_LINEARIZABILITY_SECONDS` (default 30), and
+//! `AGL_LINEARIZABILITY_ARTIFACT_DIR` (a new directory under an existing parent;
 //! retained workload and binary identity;
 //! successful runs also retain their workspace, checked history and oracle
 //! result; violations retain the merged history and failing partition). Failed
 //! workloads retain their temporary workspace even without an explicit path.
-//! `BR_BINARY` selects an explicit baseline or release binary for the same
-//! oracle; the default remains Cargo's compiled `br`, never a PATH fallback.
+//! `AGL_BINARY` selects an explicit baseline or release binary for the same
+//! oracle; the default remains Cargo's compiled `agl`, never a PATH fallback.
 //! The separate `coupled` cases keep one state for a shared capacity pool and
-//! typed dependency graph. `BR_COUPLED_CASES` and `BR_COUPLED_SEED` replay bounded
-//! schedules; `BR_COUPLED_SEARCH_BUDGET` limits search without treating an
+//! typed dependency graph. `AGL_COUPLED_CASES` and `AGL_COUPLED_SEED` replay bounded
+//! schedules; `AGL_COUPLED_SEARCH_BUDGET` limits search without treating an
 //! exhausted search as success.
 
 // Loading the complete common module also runs its storage-heavy helper tests
@@ -41,7 +41,7 @@ mod common {
     pub mod cli;
 }
 
-use beads_rust::franken_sync::compat::{OpenFlags, open_with_flags};
+use agent_ledger::franken_sync::compat::{OpenFlags, open_with_flags};
 use fsqlite_types::SqliteValue;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -82,7 +82,7 @@ const MIN_FAIRNESS_SHARE: f64 = 0.25;
 // Sequential model
 // ---------------------------------------------------------------------------
 
-/// What `br show --json` reveals about one issue, normalized for comparison.
+/// What `agl show --json` reveals about one issue, normalized for comparison.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
 struct Observation {
     status: String,
@@ -418,8 +418,8 @@ fn scrub_inherited_br_env(cmd: &mut Command) {
             || name.starts_with("BEADS_")
             || matches!(
                 name.as_ref(),
-                "BR_DISABLE_READ_ONLY_FAST_OPEN"
-                    | "BR_OUTPUT_FORMAT"
+                "AGL_DISABLE_READ_ONLY_FAST_OPEN"
+                    | "AGL_OUTPUT_FORMAT"
                     | "TOON_DEFAULT_FORMAT"
                     | "TOON_STATS"
             )
@@ -447,7 +447,7 @@ fn stderr_excerpt(output: &Output) -> String {
     format!("exit {:?}: {excerpt}", output.status.code())
 }
 
-/// `br close` reports a batch in which every requested issue was skipped as
+/// `agl close` reports a batch in which every requested issue was skipped as
 /// exit 3 with the `NOTHING_TO_DO` envelope on stdout; the per-issue reason
 /// rides in `context.reason` as `all 1 issue(s) skipped — <id>: <reason>`.
 fn skipped_reason_from_error(output: &Output, key: &str) -> Option<String> {
@@ -467,7 +467,7 @@ fn json_payload(output: &Output) -> Option<Value> {
     serde_json::from_str(&common::cli::extract_json_payload(&stdout)).ok()
 }
 
-/// Every JSON document on stdout, in order. `br close --json` prints the
+/// Every JSON document on stdout, in order. `agl close --json` prints the
 /// skip report and then the error envelope as two documents when every
 /// requested issue was skipped, so a single-document parse would see neither.
 fn json_documents(output: &Output) -> Vec<Value> {
@@ -587,16 +587,16 @@ fn plain_outcome(output: &Output) -> Outcome {
 
 impl Harness {
     fn new(root: PathBuf) -> Self {
-        let binary = std::env::var_os("BR_BINARY").map_or_else(
-            || PathBuf::from(assert_cmd::cargo::cargo_bin!("br")),
+        let binary = std::env::var_os("AGL_BINARY").map_or_else(
+            || PathBuf::from(assert_cmd::cargo::cargo_bin!("agl")),
             PathBuf::from,
         );
         let binary = binary
             .canonicalize()
-            .expect("locate br binary (explicit BR_BINARY must exist)");
+            .expect("locate agl binary (explicit AGL_BINARY must exist)");
         assert!(
             binary.is_file(),
-            "br binary must be a file: {}",
+            "agl binary must be a file: {}",
             binary.display()
         );
         Self {
@@ -671,7 +671,7 @@ impl Harness {
         }
     }
 
-    /// Run one operation as its own `br` process and record it.
+    /// Run one operation as its own `agl` process and record it.
     fn execute(&self, pid: usize, seq: usize, key: &str, op: Op) -> Entry {
         let target = key.to_string();
         let args: Vec<String> = match &op {
@@ -1110,15 +1110,15 @@ impl Fairness {
 #[test]
 #[allow(clippy::too_many_lines)]
 fn concurrent_br_histories_are_linearizable_and_match_the_published_jsonl() {
-    let requested_artifact_dir = std::env::var_os("BR_LINEARIZABILITY_ARTIFACT_DIR");
+    let requested_artifact_dir = std::env::var_os("AGL_LINEARIZABILITY_ARTIFACT_DIR");
     if let Some(path) = &requested_artifact_dir {
         // Refuse reuse before starting: a failed rerun must never inherit a
         // previous run's successful oracle receipt.
         fs::create_dir(path).expect("artifact directory must be fresh");
     }
     let processes =
-        usize::try_from(knob("BR_LINEARIZABILITY_PROCESSES", DEFAULT_PROCESSES)).unwrap_or(8);
-    let seconds = knob("BR_LINEARIZABILITY_SECONDS", DEFAULT_SECONDS);
+        usize::try_from(knob("AGL_LINEARIZABILITY_PROCESSES", DEFAULT_PROCESSES)).unwrap_or(8);
+    let seconds = knob("AGL_LINEARIZABILITY_SECONDS", DEFAULT_SECONDS);
     let mut temp = TempDir::new_in(common::cli::isolated_temp_root()).expect("temp workspace");
     let harness = Harness::new(temp.path().to_path_buf());
     harness.init_workspace();
@@ -1170,11 +1170,11 @@ fn concurrent_br_histories_are_linearizable_and_match_the_published_jsonl() {
         persist_history(&artifact_dir.join("workload.jsonl"), &entries);
         let identity = serde_json::json!({
             "binary": harness.binary,
-            "binary_sha256": beads_rust::util::hex_encode(&sha2::Sha256::digest(
-                fs::read(&harness.binary).expect("read tested br binary")
+            "binary_sha256": agent_ledger::util::hex_encode(&sha2::Sha256::digest(
+                fs::read(&harness.binary).expect("read tested agl binary")
             )),
             "checker_source": option_env!("VERGEN_GIT_SHA"),
-            "checker_engine": env!("BR_FSQLITE_VERSION"),
+            "checker_engine": env!("AGL_FSQLITE_VERSION"),
             "checker_features": {"mcp": cfg!(feature = "mcp"), "self_update": cfg!(feature = "self_update")},
             "processes": processes,
             "seconds": seconds,
@@ -1228,7 +1228,7 @@ fn concurrent_br_histories_are_linearizable_and_match_the_published_jsonl() {
     }
     assert!(
         failed.is_empty(),
-        "{} br invocations failed; kinds: {failure_kinds:#?}\nfirst few:\n{}",
+        "{} agl invocations failed; kinds: {failure_kinds:#?}\nfirst few:\n{}",
         failed.len(),
         failed
             .iter()
@@ -1318,7 +1318,7 @@ fn concurrent_br_histories_are_linearizable_and_match_the_published_jsonl() {
     let finals = match check_histories(&entries, &seeded) {
         Ok(finals) => finals,
         Err(violation) => {
-            let artifact_dir = std::env::var_os("BR_LINEARIZABILITY_ARTIFACT_DIR")
+            let artifact_dir = std::env::var_os("AGL_LINEARIZABILITY_ARTIFACT_DIR")
                 .map(PathBuf::from)
                 .unwrap_or_else(|| temp.path().join("linearizability"));
             persist_violation(&artifact_dir, &entries, &violation);
@@ -1420,7 +1420,7 @@ fn the_fairness_oracle_separates_even_streams_from_a_starved_one() {
                 entries.push(Entry {
                     pid,
                     seq,
-                    key: format!("br-{pid}-{seq}"),
+                    key: format!("agl-{pid}-{seq}"),
                     invoke_ns: clock,
                     return_ns: clock + 1_000_000,
                     op: Op::CommentAdd,
@@ -1819,8 +1819,8 @@ mod checker {
 /// unproved commutativity reduction is valid here.
 mod coupled {
     use super::{Harness, SqliteValue, common, elapsed_ns, knob};
-    use beads_rust::franken_sync::compat::{OpenFlags, open_with_flags};
-    use beads_rust::util::hex_encode;
+    use agent_ledger::franken_sync::compat::{OpenFlags, open_with_flags};
+    use agent_ledger::util::hex_encode;
     use serde::{Deserialize, Serialize};
     use serde_json::Value;
     use sha2::Digest;
@@ -2552,7 +2552,7 @@ mod coupled {
 
     fn replay_provenance(harness: &Harness, seed: u64) -> Value {
         serde_json::json!({
-            "seed": seed, "engine": env!("BR_FSQLITE_VERSION"),
+            "seed": seed, "engine": env!("AGL_FSQLITE_VERSION"),
             "source_commit": option_env!("VERGEN_GIT_SHA"),
             "checker_sha256": hex_encode(&sha2::Sha256::digest(include_bytes!("linearizability_multiprocess.rs"))),
             "binary_sha256": hex_encode(&sha2::Sha256::digest(fs::read(&harness.binary).expect("compiled binary"))),
@@ -2635,7 +2635,7 @@ mod coupled {
             stderr: String::new(),
         });
         let budget = usize::try_from(positive_setting(
-            "BR_COUPLED_SEARCH_BUDGET",
+            "AGL_COUPLED_SEARCH_BUDGET",
             SEARCH_BUDGET as u64,
         ))
         .expect("search budget");
@@ -2663,8 +2663,8 @@ mod coupled {
 
     #[test]
     fn bounded_real_capacity_graph_and_ready_histories() {
-        let seed = knob("BR_COUPLED_SEED", 8);
-        for case in 0..positive_setting("BR_COUPLED_CASES", 2) {
+        let seed = knob("AGL_COUPLED_SEED", 8);
+        for case in 0..positive_setting("AGL_COUPLED_CASES", 2) {
             run_case(seed.wrapping_add(case));
         }
     }

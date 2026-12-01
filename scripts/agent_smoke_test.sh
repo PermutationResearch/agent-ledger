@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# agent_smoke_test.sh - Minimal agent-centric smoke tests for br output surfaces.
+# agent_smoke_test.sh - Minimal agent-centric smoke tests for agl output surfaces.
 #
 # Notes:
 # - This script intentionally does NOT delete its temp workspace automatically.
@@ -25,17 +25,17 @@ need_cmd grep
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
-if [[ -n "${BR_BIN:-}" ]]; then
-    BR="$BR_BIN"
+if [[ -n "${AGL_BIN:-}" ]]; then
+    BR="$AGL_BIN"
 elif [[ -x "$ROOT/target/debug/br" ]]; then
     BR="$ROOT/target/debug/br"
 elif [[ -x "$ROOT/target/release/br" ]]; then
     BR="$ROOT/target/release/br"
-elif command -v br >/dev/null 2>&1; then
-    # Fallback for environments where br is installed but the repo isn't built.
-    BR="br"
+elif command -v agl >/dev/null 2>&1; then
+    # Fallback for environments where agl is installed but the repo isn't built.
+    BR="agl"
 else
-    log "br binary not found. Build it with:"
+    log "agl binary not found. Build it with:"
     log "  CARGO_TARGET_DIR=target cargo build"
     exit 1
 fi
@@ -64,7 +64,7 @@ log "JSON: list/show parse"
 "$BR" show "$ID1" --format json | jq -e 'if type=="array" then (.[0] | has("id") and has("title")) else (has("id") and has("title")) end' >/dev/null
 
 log "Docs: agent quickstarts do not put --format on mutation commands"
-if grep -En 'br (update|close|create|delete|reopen|defer|undefer|label add|label remove)\b.*--format' \
+if grep -En 'agl (update|close|create|delete|reopen|defer|undefer|label add|label remove)\b.*--format' \
     "$ROOT/docs/agent/QUICKSTART.md" "$ROOT/docs/agent/EXAMPLES.md"; then
     log "Unsupported --format flag found on mutation-command examples"
     exit 1
@@ -81,8 +81,8 @@ log "TOON: list/show decode+parse"
 log "Env: TOON_DEFAULT_FORMAT defaults output when --format not provided"
 TOON_DEFAULT_FORMAT=toon "$BR" list --limit 1 | tru --decode | jq -e "$list_is_array_or_page" >/dev/null
 
-log "Env: BR_OUTPUT_FORMAT takes precedence over TOON_DEFAULT_FORMAT"
-BR_OUTPUT_FORMAT=json TOON_DEFAULT_FORMAT=toon "$BR" list --limit 1 | jq -e "$list_is_array_or_page" >/dev/null
+log "Env: AGL_OUTPUT_FORMAT takes precedence over TOON_DEFAULT_FORMAT"
+AGL_OUTPUT_FORMAT=json TOON_DEFAULT_FORMAT=toon "$BR" list --limit 1 | jq -e "$list_is_array_or_page" >/dev/null
 
 log "Error envelope (stderr JSON)"
 OUT_JSON="$WORKDIR/out.json"

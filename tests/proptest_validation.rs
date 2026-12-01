@@ -10,9 +10,9 @@ use chrono::{TimeZone, Utc};
 use proptest::prelude::*;
 use tracing::info;
 
-use beads_rust::error::{BeadsError, ErrorCode, StructuredError};
-use beads_rust::model::{Issue, IssueType, Priority, Status};
-use beads_rust::validation::{IssueValidator, LabelValidator};
+use agent_ledger::error::{BeadsError, ErrorCode, StructuredError};
+use agent_ledger::model::{Issue, IssueType, Priority, Status};
+use agent_ledger::validation::{IssueValidator, LabelValidator};
 
 /// Initialize test logging for proptest
 fn init_test_logging() {
@@ -75,7 +75,7 @@ fn make_valid_issue(title: &str) -> Issue {
 }
 
 fn assert_validation_error_for_field(
-    result: Result<(), Vec<beads_rust::error::ValidationError>>,
+    result: Result<(), Vec<agent_ledger::error::ValidationError>>,
     expected_field: &str,
 ) {
     let errors = result.expect_err("issue should fail validation");

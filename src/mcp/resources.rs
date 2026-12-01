@@ -102,9 +102,9 @@ fn coordination_status_error(message: impl Into<String>) -> McpError {
                 {"tool": "project_overview", "arguments": {}}
             ],
             "suggested_cli_commands": [
-                "br coordination status --json",
-                "br show <id> --json",
-                "br comments list <id> --json"
+                "agl coordination status --json",
+                "agl show <id> --json",
+                "agl comments list <id> --json"
             ],
             "snapshot_hint": "This MCP resource is read-only and does not call Agent Mail. Use the CLI --reservations and --agents flags when reservation evidence is required."
         }),
@@ -641,7 +641,7 @@ impl ResourceHandler for CoordinationStatusResource {
             name: "Coordination Status".into(),
             description: Some(
                 "Read-only stale-claim diagnosis for in-progress work. Mirrors \
-                 `br coordination status --json` with the br.coordination.v1 \
+                 `agl coordination status --json` with the br.coordination.v1 \
                  evidence shape, without network listeners, background daemons, \
                  or direct Agent Mail calls. Use the CLI snapshot flags when \
                  reservation or agent-liveness evidence is required."
@@ -968,7 +968,7 @@ impl ResourceHandler for GraphHealthResource {
             description: Some(
                 "Graph-level health metrics for the dependency network: density, \
                  chain depth, fan-out hotspots, stale issues, cycle detection. \
-                 Inspired by bv's graph analysis. Read this to understand project \
+                 Inspired by aglv's graph analysis. Read this to understand project \
                  structure and identify bottlenecks. \
                  Used by: plan_next_work and triage prompts for context."
                     .into(),
@@ -1313,7 +1313,7 @@ mod tests {
                 CoordinationStatusResource::new(Arc::clone(&state)).definition(),
                 COORDINATION_STATUS_URI,
                 &[
-                    "br coordination status --json",
+                    "agl coordination status --json",
                     "br.coordination.v1",
                     "without network listeners",
                     "direct Agent Mail calls",

@@ -1,4 +1,4 @@
-# Bridge Plan: beads_rust (`br`)
+# Bridge Plan: agent_ledger (`agl`)
 
 ## Current assessment — 2026-09-08
 
@@ -105,7 +105,7 @@ all inputs, platforms, interleavings or failure modes have been proved.
 | V27 Meaningful tests/oracles | WORKING bounded independent checks | Fresh source qualification and positive sensitivity; test totals alone insufficient |
 | V28 Unsafe boundary | WORKING deny plus three sanctioned carve-outs | No new unsafe code implied |
 | V29 Accurate actionable docs | PARTIAL; broad corrections landed | Residual safety/cache/engine/diagnostic wording needs a bounded correction |
-| V30 Truthful tracker | PARTIAL; original positive gaps remain open; bv source is provisional | Reconcile descriptions and restore trustworthy source loading without discarding history |
+| V30 Truthful tracker | PARTIAL; original positive gaps remain open; aglv source is provisional | Reconcile descriptions and restore trustworthy source loading without discarding history |
 | V31 Windows | WORKING prior native v0.5.11 canary | No fresh Windows run or all-Windows-filesystem claim in this audit |
 | V32 Broken pipes | WORKING prior SIGPIPE/PTY regressions | Preserve behavior in color-path qualification |
 | V33 Acceptance items | WORKING parser and item mutation API | Presence/prerequisite extension is separate from current completion semantics |
@@ -122,7 +122,7 @@ all inputs, platforms, interleavings or failure modes have been proved.
 | R14 Historical migration (P2) | Preserve actual noncanonical v15 source; implement representable loss-preserving conversion and full schema/row/event/undo checks. Test canonical 13/14/15/16 controls plus ambiguous conversion refusal. L. | `yyhki`; eligibility refusals are delivered, positive conversion is not |
 | R15 Sustained contention (P2) | Explain retained bypass intervals, improve bounded fair progress without raising deadlines/lowering workload floors, retain process-death and identity safety. L. | `46zqi`; retryability and teardown are delivered, starvation cure is not |
 | R16 Complete v0.5.11 venues (P1 external) | Authorized AUR account publishes prepared metadata/package and independent install verifies it. S once credential exists. | `vq1xl`; blocked, never relabel package construction as publication |
-| R19 Trustworthy bv recommendations (P2) | Diagnose partial source authority, preserve historical/custom issue semantics, repair only confirmed data/loader faults and prove a real ready claim plus invalid-input refusal. M. | Initially NO_BEAD; now `4e7b0`, blocking final integration but not source qualification |
+| R19 Trustworthy aglv recommendations (P2) | Diagnose partial source authority, preserve historical/custom issue semantics, repair only confirmed data/loader faults and prove a real ready claim plus invalid-input refusal. M. | Initially NO_BEAD; now `4e7b0`, blocking final integration but not source qualification |
 
 Completing the previously open Beads alone would **not** deliver R12 or fix R13.
 The repaired queue must cover both, while retaining all positive migration,
@@ -179,7 +179,7 @@ The optimal order follows user impact and actual dependencies:
    into changed behavior for installed users. AUR credential availability and
    proposed workflow features do not prevent source verification. A missing
    Nix build remains an explicit qualification gap, not a silent pass.
-   Diagnose the narrow bv source-loading failure (`4e7b0`) alongside this work
+   Diagnose the narrow aglv source-loading failure (`4e7b0`) alongside this work
    so the existing triage integration can regain usable recommendations.
 2. **Complete the original positive reliability goals.** `yyhki` must compare
    the retained historical source, converted candidate and restored original:
@@ -217,7 +217,7 @@ the exact prompts and each frozen refinement pass are recorded in `sj1u0`.
    present-tense descriptions on `yyhki`, `46zqi` and `0wb0w`; no positive
    capability was closed by a refusal, a document or a short stress run.
 2. Dependencies: repaired the new presence-task closure/companion deadlock;
-   found actual bv loading failure despite an acyclic graph, added `4e7b0`.
+   found actual aglv loading failure despite an acyclic graph, added `4e7b0`.
 3. Oracles: distinguished meaningful state tests from strict output parsing,
    and pre-mutation refusal from committed-but-flush-failed results. Preserved
    positive CLI/MCP, prospective-state, concurrency and persistence coverage.
@@ -231,18 +231,18 @@ the exact prompts and each frozen refinement pass are recorded in `sj1u0`.
    rechecked after the partial source result. No further task, dependency,
    priority or acceptance change was warranted; qualification remains open.
 
-`bv v0.24.1` currently computes no cycles, but reports source authority
+`aglv v0.24.1` currently computes no cycles, but reports source authority
 `partial`, `claim_safe:false`, `readiness:provisional`: one invalid issue,
 16 read errors and 17 warnings. Visible examples are old `relates-to` edges;
 the March 23 test issue `yh98` has status `invalid`. The displayed warning list
 is capped at ten, so these examples are not a complete root-cause diagnosis.
-Every bv recommendation disables claiming, even though actual `br ready`
+Every aglv recommendation disables claiming, even though actual `agl ready`
 provides work. This is a failed interoperability condition, not a clean graph
 validation. `4e7b0` owns diagnosis on a preserved copy before any live correction.
-Do not discard legitimate custom statuses or historical records to satisfy bv.
+Do not discard legitimate custom statuses or historical records to satisfy aglv.
 
-Final `br ready --json` returns five leaves: `i9yzo`, `xmrw6`, `g8cib`,
-`8dtr0`, and `4e7b0`. `br dep cycles` reports zero active cycles and bv computes
+Final `agl ready --json` returns five leaves: `i9yzo`, `xmrw6`, `g8cib`,
+`8dtr0`, and `4e7b0`. `agl dep cycles` reports zero active cycles and aglv computes
 the same cycle result, with its separate source-authority failure unchanged.
 
 The honesty/real-work review is recorded on `sj1u0` comment 1414, with final
@@ -257,10 +257,10 @@ all 35 goal rows, unchanged historical assessment text and parseable JSONL.
 
 The existing queue before this audit was insufficient: it omitted maintenance
 delivery of the five main-only changes, the remaining documentation corrections,
-two requested workflow extensions and the actual bv integration failure. Eight
+two requested workflow extensions and the actual aglv integration failure. Eight
 new tasks now cover those gaps, while original migration, fairness, performance
 and venue work remains open. The next work block should qualify and deliver
-the already-landed fixes, with the bounded docs and bv corrections alongside it.
+the already-landed fixes, with the bounded docs and aglv corrections alongside it.
 
 ### Phase checklist
 
@@ -304,7 +304,7 @@ performance/release contracts.
   coupled histories, and ID generation. A fresh source keyword scan found no
   `todo!`/`unimplemented!` implementations; its sole TODO match is a test string.
   The previous AST audit remains separately attributed historical evidence.
-- [Current-source CI run 34047413559](https://github.com/Dicklesworthstone/beads_rust/actions/runs/34047413559)
+- [Current-source CI run 34047413559](https://github.com/PermutationResearch/agent-ledger/actions/runs/34047413559)
   completed on September 6: Check, security, quick E2E, audit guards,
   reliability, all five test shards, all five platform builds, version audit,
   benchmark build/package and all four measurement shards passed. **The overall
@@ -337,12 +337,12 @@ performance/release contracts.
   `/dev/shm/br-reality-20260906/`; this local scratch retention is not permanent
   release evidence.
 - The GitHub latest-release endpoint still returns
-  [v0.5.10](https://github.com/Dicklesworthstone/beads_rust/releases/tag/v0.5.10),
+  [v0.5.10](https://github.com/PermutationResearch/agent-ledger/releases/tag/v0.5.10),
   published September 4 at source `6c8283c4`, engine 0.3.15. Its older native
   archive canaries do not certify current engine/MCP/init changes. Current CI
   artifacts report the same package version, so **source and digest**, not the
   version string alone, distinguish them. No new release was published here.
-- The installed tracker binary's `br doctor --json` on this repository exits
+- The installed tracker binary's `agl doctor --json` on this repository exits
   **1**, with `ok: false` but `workspace_health: healthy`: stale merge anchor,
   a retained temporary base variant reported by two checks, and 11 preserved
   recovery artifacts. This is not a clean doctor result or a new data-loss
@@ -539,9 +539,9 @@ prompt is recorded in comment 1187 and was applied for five reviews:
 | 4 | Scheduling/delivery: checked actual dependencies and release scope; no graph change needed |
 | 5 | Final coverage/truth review, including retained doctor warnings; no further change found |
 
-`br dep cycles --json` reports zero active cycles. `bv --robot-insights` also
+`agl dep cycles --json` reports zero active cycles. `aglv --robot-insights` also
 reports no cycles with cycle computation enabled and no skip reason; its source
-is this repository's SQLite tracker. `br ready --json` and the claimable `bv`
+is this repository's SQLite tracker. `agl ready --json` and the claimable `aglv`
 top pick agree: **`beads_rust-azxef.14`**. Its companion `.15` waits only for
 that fix; `.10` waits for `zxfz.1`. Performance owners retain their claims.
 The forecast's average confidence is only 0.439 and it includes parent/deferred
@@ -587,12 +587,12 @@ Evidence collected:
   live Rich rendering, MCP handlers, and the assertions in proof harnesses.
   Keyword and Rust AST scans found no `todo!` or `unimplemented!` dispatch stubs.
   Dormant syntax/cache modules are documented decisions, not live CLI stubs.
-- [Release run 33827552018](https://github.com/Dicklesworthstone/beads_rust/actions/runs/33827552018)
+- [Release run 33827552018](https://github.com/PermutationResearch/agent-ledger/actions/runs/33827552018)
   succeeded at the v0.5.10 commit: reliability gates, seven builds, publication,
   crates.io, and downloaded-archive selftests on Linux amd64/arm64, macOS arm64,
   and Windows amd64. Canary receipts exist as workflow artifacts. They are not
   release assets and have the workflow artifact retention lifetime.
-- Local `br doctor --selftest --keep --json`: **45/45 steps passed**, 4,715 ms,
+- Local `agl doctor --selftest --keep --json`: **45/45 steps passed**, 4,715 ms,
   Linux x86_64, case-sensitive filesystem, supported no-replace rename. Retained
   workspace: `/data/tmp/br-selftest-rxUVp5`. This proves the exercised lifecycle,
   not every output contract, failure mode, platform, or performance target.
@@ -609,7 +609,7 @@ Evidence collected:
   `beads://issues/ready` returned `ISSUE_NOT_FOUND: ready`. Full policy, requests,
   responses and final state are retained on that worker in
   `/tmp/br-reality-policy-fi3phoje/reality-policy-receipt.json`.
-- [CI run 33910709080](https://github.com/Dicklesworthstone/beads_rust/actions/runs/33910709080)
+- [CI run 33910709080](https://github.com/PermutationResearch/agent-ledger/actions/runs/33910709080)
   at `829a8357` failed the misc and snapshot-freshness jobs. The exact difference
   is `env: BEADS_DB` newly appearing in root/create help. Snapshot suite: 258
   passed, 2 failed in the all-feature job. Functional shards and Check passed.
@@ -806,7 +806,7 @@ cleanup require the separate operator actions already described in their beads.
 
 The final campaign is `beads_rust-azxef`; its twelve children are self-contained
 and include background, source locations, changes, tests, negative cases and
-receipt requirements. All bead changes were made with `br`.
+receipt requirements. All bead changes were made with `agl`.
 
 | Gap | Implementation owner | Companion proof / integration |
 |---|---|---|
@@ -818,7 +818,7 @@ receipt requirements. All bead changes were made with `br`.
 | R6 Performance/size | `zxfz.1`; active optimization `naul5` | `azxef.10` |
 | R7 Engine/sidecar/release evidence | `w4rmw`, track `uze9` | `azxef.11`, final `0wb0w` |
 | R8 Independent models | `azxef.5`, `azxef.8` | `azxef.9` |
-| R9 Queue/decision truth | Audit `ua6dh`; revised existing epics | `br ready`, `br dep cycles`, `bv --robot-*` |
+| R9 Queue/decision truth | Audit `ua6dh`; revised existing epics | `agl ready`, `agl dep cycles`, `aglv --robot-*` |
 | R10 Literal MCP resources | `azxef.12` | `azxef.7` |
 
 Execution order: start concrete P1 fixes `.1`, `.2`, `.3`, `.12`; semantic docs,
@@ -870,7 +870,7 @@ fifth found a scheduling defect; a sixth established convergence.
 | 2 | Direct MCP probing confirmed capacity bypass and discovered literal-resource shadowing; added routing work, transport coverage and engine proof; corrected due versus defer semantics in the model. |
 | 3 | Added behavioral automatic-import proof to semantic documentation; separated preflight, commit, publication and remote-transfer outcomes. |
 | 4 | Refreshed Track F, preserved original startup objectives, made workload/baseline and failure evidence explicit, and deferred old unmeasured/upstream work with concrete triggers. |
-| 5 | `br ready` exposed parent-inherited starvation that cycle metrics missed: Track F depended on proof `.10`, which depended on its own child `zxfz.1`. Changed cross-track links to `related`; final integration still requires the campaign. |
+| 5 | `agl ready` exposed parent-inherited starvation that cycle metrics missed: Track F depended on proof `.10`, which depended on its own child `zxfz.1`. Changed cross-track links to `related`; final integration still requires the campaign. |
 | 6 | Reread all twelve final children and revised epic dependencies; checked expected ready leaves, proof dependencies, preserved requirements, failure semantics, ownership and graph results. No further plan or bead changes were needed. |
 
 Final validation evidence:
@@ -896,13 +896,13 @@ Final validation evidence:
 - The MCP failure receipt was copied locally to
   `/tmp/br-reality-evidence-7g7ftwr6/mcp-policy-receipt.json`; its original worker
   workspace and the released-binary smoke/selftest workspaces were retained.
-- Current-source [CI run 33920447209](https://github.com/Dicklesworthstone/beads_rust/actions/runs/33920447209)
+- Current-source [CI run 33920447209](https://github.com/PermutationResearch/agent-ledger/actions/runs/33920447209)
   had Check and Security Audit green at the last inspection; remaining test
   shards were queued/running. Push-skipped reliability/build/version/benchmark
   jobs are not passes. The prior help-snapshot failure remains separately tracked.
-- `br dep cycles --json`: zero cycles. `bv --robot-insights`: computed empty
-  Cycles; `bv --robot-triage`: phase 2 ready, graph has no cycles. Actual
-  `br ready` includes all nine intended implementation leaves, including restored
+- `agl dep cycles --json`: zero cycles. `aglv --robot-insights`: computed empty
+  Cycles; `aglv --robot-triage`: phase 2 ready, graph has no cycles. Actual
+  `agl ready` includes all nine intended implementation leaves, including restored
   `zxfz.1`, and excludes their dependent proof work. Graph rankings are advisory;
   the old forecast's low-confidence ETA is not a delivery commitment.
 - `git diff --check` and `cargo fmt --check` passed. UBS was invoked on both changed files and exited 3
@@ -917,7 +917,7 @@ completed-audit record. It does not close the campaign or claim its fixes shippe
 
 **Reality check date:** 2026-09-01
 **Plan revision:** 3 (two ambition rounds applied in place; see §9)
-**Baseline:** installed `br 0.5.7` = Cargo.toml 0.5.7 = latest GitHub release (2026-08-29); `main` at `ebc34bd7` (fsqlite 0.3.14)
+**Baseline:** installed `agl 0.5.7` = Cargo.toml 0.5.7 = latest GitHub release (2026-08-29); `main` at `ebc34bd7` (fsqlite 0.3.14)
 **Gap count:** 6 critical, 14 major, 9 minor (29 gaps)
 **Beads:** 16 open / 5 in_progress / 954 closed at check time; every open bead is unblocked
 **Estimated work:** ~3 focused agent-weeks of code plus ~1 week of docs/tracker hygiene; engine-boundary items depend on upstream FrankenSQLite
@@ -927,7 +927,7 @@ This document is the Phase 2 output of the reality-check workflow. It is revised
 Guiding principles for every gap:
 1. **Proof over prose.** A gap is closed only when a named test, gate, or receipt demonstrates it. Every implementation bead has a companion test with structured logging so failures are diagnosable from CI output alone.
 2. **Structural parity, not copied lists.** Where the same check must run in four places (CI, release, DSR, local), one manifest drives all four.
-3. **Docs as data.** Anything that can be generated from `br capabilities`, `Cargo.toml`, or the module tree is generated and checked, never hand-copied.
+3. **Docs as data.** Anything that can be generated from `agl capabilities`, `Cargo.toml`, or the module tree is generated and checked, never hand-copied.
 4. **No silent state.** Dormant code, stale claims, disabled workflows, and ignored tests each carry a reason, an owner, and a revisit trigger, or they are removed with approval.
 
 ---
@@ -938,9 +938,9 @@ Guiding principles for every gap:
 
 | Claim | Evidence |
 |---|---|
-| The CLI is real, not scaffolding | 88 leaf subcommands; exhaustive `match` in `src/main.rs:585-910` with no catch-all; zero `todo!`/`unimplemented!`/TODO/FIXME in production code; only stub is `br doctor explain` (`src/cli/commands/doctor_subsystems/surface.rs:1951`); only ignored flag is `br doctor capabilities --command` (`surface.rs:146`) |
+| The CLI is real, not scaffolding | 88 leaf subcommands; exhaustive `match` in `src/main.rs:585-910` with no catch-all; zero `todo!`/`unimplemented!`/TODO/FIXME in production code; only stub is `agl doctor explain` (`src/cli/commands/doctor_subsystems/surface.rs:1951`); only ignored flag is `agl doctor capabilities --command` (`surface.rs:146`) |
 | The shipped binary works end to end | 83-step lifecycle smoke against installed 0.5.7 covering init, create, deps, ready/blocked, labels, comments, claim, defer/undefer, close/reopen, epic, lint, auto-flush, all sync modes, doctor, migrate-schema plan, capabilities/schema/robot-docs, TOON, completions, config, agents, orphans, changelog, tombstone delete, capacity hard limit, cross-project routing, external deps. 81 passed; the 2 failures were README syntax the CLI rejects (Gap 6) |
-| Sync safety invariant holds | `grep -rn 'Command::new.*git' src/sync/ src/cli/commands/sync.rs` is empty; bare `br sync` refused; 13 git-safety e2e tests in `tests/e2e_sync_git_safety.rs` |
+| Sync safety invariant holds | `grep -rn 'Command::new.*git' src/sync/ src/cli/commands/sync.rs` is empty; bare `agl sync` refused; 13 git-safety e2e tests in `tests/e2e_sync_git_safety.rs` |
 | Latency is far inside the plan's targets | On the project's own 977-issue tracker: `ready`, `list --limit 0`, `show`, `stats`, `blocked`, `sync --status` each ~10 ms; `doctor --json` ~0.8 s |
 | Unit suite on `main` has exactly one known failure | `cli::commands::doctor::tests::pending_sync_merge_authority_inspector_is_coherent_and_byte_identical` (GitHub #476) fails deterministically at `src/cli/commands/doctor.rs:14257`; the 11 lib failures recorded in bead `beads_rust-9krz` now pass; partial full run 1066 passed / 1 failed / 5 ignored |
 | `cargo fmt --check` clean | local run |
@@ -972,7 +972,7 @@ Status legend: WORKING, PARTIAL, STUB, UNPROVEN, NOT_STARTED, DEFERRED, WRONG_AP
 | V17 | Cross-project routing, town discovery, external deps | README FAQ | WORKING | — |
 | V18 | Doctor: diagnostics, repair sessions, schema migration plan/apply/undo, fixtures | README, docs | WORKING except `doctor explain` stub, `--bundle` absent | G13, G21 |
 | V19 | MCP server: 7 tools, 12 resources, 4 prompts, same lock model | README, AGENTS.md | WORKING in code; protocol behavior UNPROVEN by tests | G11 |
-| V20 | Startup < 100 ms cold / < 50 ms warm; "br faster than bd" | PROPOSED_ARCHITECTURE App. C, porting plan | UNPROVEN (benches ignored, self-comparing budget) | G10 |
+| V20 | Startup < 100 ms cold / < 50 ms warm; "agl faster than bd" | PROPOSED_ARCHITECTURE App. C, porting plan | UNPROVEN (benches ignored, self-comparing budget) | G10 |
 | V21 | Regression budgets enforced in CI | ci.yml bench job | DISABLED | G3, G10 |
 | V22 | Pluggable `Storage` trait; module decomposition | PROPOSED_ARCHITECTURE §1.1, §5.1 | NOT_STARTED / WRONG_APPROACH (one 38k-line file) | G15 |
 | V23 | Write-combining queue; S3-FIFO cache | WRITE_COMBINING_QUEUE_DESIGN, `src/cache.rs` | DEFERRED, dormant code | G9 |
@@ -999,20 +999,20 @@ Status legend: WORKING, PARTIAL, STUB, UNPROVEN, NOT_STARTED, DEFERRED, WRONG_AP
 
 ### Gap 1: Read-only authority inspection mutates database bytes — REGRESSED → WORKING
 
-**Current state:** `SqliteStorage::inspect_pending_sync_merge_under_authority` (`src/storage/sqlite.rs:19771`) opens the database through `open_current_read_only` (`src/storage/sqlite.rs:2503`), which registers a `DatabaseOpenerLease` and calls `open_with_flags(..., SQLITE_OPEN_READ_ONLY)`, then reads `connection_user_version`, then closes. The unit test at `src/cli/commands/doctor.rs:14234` snapshots db/wal/shm/journal bytes before and after (`database_family_bytes`) and fails: the main-file header differs in the change-counter / version-valid-for region (bytes 24-27 and 92-95 of the SQLite header). This is GitHub #476, reproduced on `main` at fsqlite 0.3.13 and 0.3.14. The invariant matters because this path runs during recovery when br must not disturb a database it does not own.
+**Current state:** `SqliteStorage::inspect_pending_sync_merge_under_authority` (`src/storage/sqlite.rs:19771`) opens the database through `open_current_read_only` (`src/storage/sqlite.rs:2503`), which registers a `DatabaseOpenerLease` and calls `open_with_flags(..., SQLITE_OPEN_READ_ONLY)`, then reads `connection_user_version`, then closes. The unit test at `src/cli/commands/doctor.rs:14234` snapshots db/wal/shm/journal bytes before and after (`database_family_bytes`) and fails: the main-file header differs in the change-counter / version-valid-for region (bytes 24-27 and 92-95 of the SQLite header). This is GitHub #476, reproduced on `main` at fsqlite 0.3.13 and 0.3.14. The invariant matters because this path runs during recovery when agl must not disturb a database it does not own.
 
-**Target state:** the inspection leaves every database-family file byte-identical; the unit test passes on Linux and macOS; the root cause is known and either fixed in fsqlite or isolated in br; the invariant is pinned at the storage layer and monitored at runtime.
+**Target state:** the inspection leaves every database-family file byte-identical; the unit test passes on Linux and macOS; the root cause is known and either fixed in fsqlite or isolated in agl; the invariant is pinned at the storage layer and monitored at runtime.
 
 **Success criteria:**
 - [ ] `cargo test --lib pending_sync_merge_authority_inspector_is_coherent` passes on Linux and macOS.
 - [ ] New storage-level test `open_current_read_only_is_byte_identical` asserts identity on a fresh v17 database with (a) no WAL, (b) a live uncheckpointed WAL, (c) a stale `-shm`; it logs a hex diff of the first 100 header bytes on failure.
 - [ ] A doctor check `db.read_only_open_is_observational` runs the probe on a temp copy of the family and reports the diff offsets when it fails.
-- [ ] If the cause is upstream, a minimal repro is filed against frankensqlite and linked; the br mitigation is documented in `docs/reliability/ENGINE_OPERATING_MODEL.md` (Gap 4).
+- [ ] If the cause is upstream, a minimal repro is filed against frankensqlite and linked; the agl mitigation is documented in `docs/reliability/ENGINE_OPERATING_MODEL.md` (Gap 4).
 
 **Implementation plan:**
 1. Localize the write with a three-point byte snapshot inside the test: after `open_with_flags`, after `connection_user_version`, after `conn.close()`. Log which step changes offsets 24-27 / 92-95 and whether `-wal`/`-shm` appear.
 2. Check fsqlite 0.3.14 for an immutable/observational open mode; if present, use it here. If read-only open still writes the header, file upstream with the repro and the byte offsets.
-3. Make the br path observational regardless of engine behavior: read `user_version` and the pending-receipt state from a **shadow copy** of the family (copy db + wal + shm to a `tempfile::tempdir()` under the held authority, open the copy, discard). The sync code already has a byte-snapshot pattern; reuse it. Cost is bounded by DB size and this path runs only during recovery.
+3. Make the agl path observational regardless of engine behavior: read `user_version` and the pending-receipt state from a **shadow copy** of the family (copy db + wal + shm to a `tempfile::tempdir()` under the held authority, open the copy, discard). The sync code already has a byte-snapshot pattern; reuse it. Cost is bounded by DB size and this path runs only during recovery.
 4. Add the storage-level test and the doctor check; wire the doctor check into `report.json` with `details.finding_id = "db-read-only-open-not-observational"`.
 
 **Tests and logging:** unit test with hex diffs; doctor check emits `tracing::warn!` with offsets and file suffix; e2e in `tests/e2e_doctor_chokepoint.rs` runs the check on a fixture with a live WAL.
@@ -1023,12 +1023,12 @@ Status legend: WORKING, PARTIAL, STUB, UNPROVEN, NOT_STARTED, DEFERRED, WRONG_AP
 
 ### Gap 2: Six user-reported fixes exist only at HEAD; release 0.5.8 — PARTIAL → WORKING
 
-**Current state:** Commits after the `v0.5.7` tag (`d2393c99`, `70e7fed9`, `d461a399`, `676e57bc`, `10ea8ece`, `087ce812`, `34ca862b`, `ebc34bd7`) fix GH #466 (`gate_results` never written), #467 (`br update` silently replacing non-empty text fields), #471 (`doctor --repair` discarding `events`, `gate_results`, `gate_result_history`, `close_metadata`, `capacity_*` tables), #473 (`--reconcile-additive --dry-run` unreachable), #474 (bypass-policy audit never exported), #475 (`br list --tree`), two cross-issue comment-ID collision bugs, and bump fsqlite to 0.3.14. Users on 0.5.7 have all of these, three of which are silent data-loss or silent-audit-loss class.
+**Current state:** Commits after the `v0.5.7` tag (`d2393c99`, `70e7fed9`, `d461a399`, `676e57bc`, `10ea8ece`, `087ce812`, `34ca862b`, `ebc34bd7`) fix GH #466 (`gate_results` never written), #467 (`agl update` silently replacing non-empty text fields), #471 (`doctor --repair` discarding `events`, `gate_results`, `gate_result_history`, `close_metadata`, `capacity_*` tables), #473 (`--reconcile-additive --dry-run` unreachable), #474 (bypass-policy audit never exported), #475 (`agl list --tree`), two cross-issue comment-ID collision bugs, and bump fsqlite to 0.3.14. Users on 0.5.7 have all of these, three of which are silent data-loss or silent-audit-loss class.
 
 **Target state:** `v0.5.8` released with these fixes behind a real gate, a CHANGELOG entry naming each issue, and a post-release canary receipt.
 
 **Success criteria:**
-- [ ] Release asset `br --version` prints 0.5.8; `cargo install --git ... --locked` resolves 0.5.8; crates.io shows 0.5.8.
+- [ ] Release asset `agl --version` prints 0.5.8; `cargo install --git ... --locked` resolves 0.5.8; crates.io shows 0.5.8.
 - [ ] Release gate (Gap 3) passed on the release commit, including `cargo test --lib` and the stress gate (Gap 4).
 - [ ] CHANGELOG.md lists #466, #467, #471, #473, #474, #475, the comment-ID fixes, fsqlite 0.3.14.
 - [ ] Post-release canary (Gap 26's lifecycle self-test) passes against the downloaded asset on linux_amd64, darwin_arm64, windows_amd64, and the receipt is attached to the release.
@@ -1078,13 +1078,13 @@ Status legend: WORKING, PARTIAL, STUB, UNPROVEN, NOT_STARTED, DEFERRED, WRONG_AP
 
 **Current state:** In August, v0.5.3 on fsqlite 0.3.11 corrupted a healthy database family under concurrent multi-process writes (GH #457, #458, #460, #461). A stock-SQLite backend was built and reverted by the operator; containment landed as a sole-opener WAL checkpoint lease (`.br-db-openers-*.lock`) with stress receipts. Open beads `ro3m`, `f3r4`, `ajui`, `891u`, `avhq` are engine-boundary issues; Gap 1 is another. In_progress bead `uri0` is finished per its own comments and still open at P0. No document states the operating model or what must pass before an fsqlite bump; `scripts/br-stress.sh` exists but gates nothing.
 
-**Target state:** the operating model is written; every engine-boundary bug has an upstream issue and a br regression test; fsqlite bumps and releases are gated by a stress harness and by the differential/linearizability harness of Gap 27; doctor reports engine state.
+**Target state:** the operating model is written; every engine-boundary bug has an upstream issue and a agl regression test; fsqlite bumps and releases are gated by a stress harness and by the differential/linearizability harness of Gap 27; doctor reports engine state.
 
 **Success criteria:**
 - [ ] `docs/reliability/ENGINE_OPERATING_MODEL.md`: FrankenSQLite-only decision and why (no FFI, memory safety), containment mechanism, sidecar files (`-wal-cert`, `-wal-cert-head`, `-ns-gate`, `-ns-use`, `.fsqlite-migration-state`), recovery-artifact policy, the fsqlite-bump checklist, and the escalation template.
 - [ ] `stress` gate in `gates.toml` runs `scripts/br-stress.sh` at N=8 for 60 s and 90 s, asserts zero recovery artifacts, `integrity_check` ok, rowid monotonicity on `issues`, and DB↔JSONL parity; required for release and for any PR touching `Cargo.toml` fsqlite lines.
 - [ ] Beads `ro3m`, `f3r4`, `ajui`, `891u`, `avhq` each link an upstream issue and carry a `tests/repro_*.rs`.
-- [ ] `br doctor --json` gains `engine: {name, version, sole_opener_lease, recovery_artifacts, sidecars}`.
+- [ ] `agl doctor --json` gains `engine: {name, version, sole_opener_lease, recovery_artifacts, sidecars}`.
 - [ ] `uri0` closed with its recorded outcome.
 
 **Implementation plan:**
@@ -1092,11 +1092,11 @@ Status legend: WORKING, PARTIAL, STUB, UNPROVEN, NOT_STARTED, DEFERRED, WRONG_AP
 2. Write the operating-model doc from the uri0 comment trail, `docs/fsqlite_trailing_pages_report.md`, and `docs/SWARM_SCALE_TUNING.md`.
 3. Harden `scripts/br-stress.sh` into a gate with a JSON receipt; add the post-conditions above.
 4. For each engine bead: minimal `tests/repro_*.rs` (ignored only with the upstream link in the reason), upstream issue, fix-version tracking.
-5. Add the doctor engine block; surface it in `br info --json` too.
+5. Add the doctor engine block; surface it in `agl info --json` too.
 
 **Tests and logging:** stress receipt JSON with per-process op counts, error counts, artifact list; repro tests log the fsqlite version under test.
 **Dependencies:** Gap 3 (gate wiring). Feeds Gap 27.
-**Estimated complexity:** L (br side) plus upstream time
+**Estimated complexity:** L (agl side) plus upstream time
 **Vision goals served:** V12, V2
 **Bead coverage:** PARTIAL (`ro3m`, `f3r4`, `ajui`, `891u`, `avhq`, `uri0`). New beads: operating-model doc, stress gate, doctor engine block.
 
@@ -1107,14 +1107,14 @@ Status legend: WORKING, PARTIAL, STUB, UNPROVEN, NOT_STARTED, DEFERRED, WRONG_AP
 **Target state:** every in_progress bead has a live owner; every GH-issue fix references a bead; the backlog contains a bead for every gap in this plan; stale claims are surfaced automatically.
 
 **Success criteria:**
-- [ ] `br coordination status --json` reports zero stale claims.
+- [ ] `agl coordination status --json` reports zero stale claims.
 - [ ] `uri0`, `9krz` closed with outcome-bearing reasons; `0v1.2.4` verified against `tests/e2e_sync_git_safety.rs` and closed or re-scoped; `3r45.1`, `3r45.2`, `mwxp` reclaimed with an audit comment or returned to open.
-- [ ] Every gap here has at least one bead; `bv --robot-insights | jq .Cycles` is null; `bv --robot-triage` recommendations are not flat.
-- [ ] AGENTS.md "Session Protocol" adds: a GH issue closed as fixed must cite a bead ID; `scripts/gate.sh stale-claims` prints `br coordination status` and fails on claims older than the AGENTS.md thresholds, run in the Doctor workflow on a schedule.
+- [ ] Every gap here has at least one bead; `aglv --robot-insights | jq .Cycles` is null; `aglv --robot-triage` recommendations are not flat.
+- [ ] AGENTS.md "Session Protocol" adds: a GH issue closed as fixed must cite a bead ID; `scripts/gate.sh stale-claims` prints `agl coordination status` and fails on claims older than the AGENTS.md thresholds, run in the Doctor workflow on a schedule.
 - [ ] This repo's `.beads/` doctor is green (Gap 24).
 
 **Implementation plan:**
-1. For each stale claim: `br show`, evidence comment, then close or `br update --status open --assignee ''`.
+1. For each stale claim: `agl show`, evidence comment, then close or `agl update --status open --assignee ''`.
 2. Generate beads from this plan (Phase 3a) with labels `reality-check-2026-09-01`, `wave-N`, and area labels.
 3. Add the rule to AGENTS.md and the scheduled stale-claim gate.
 
@@ -1126,18 +1126,18 @@ Status legend: WORKING, PARTIAL, STUB, UNPROVEN, NOT_STARTED, DEFERRED, WRONG_AP
 
 ### Gap 26: No one-command answer to "does this binary work here?" — NOT_STARTED → WORKING
 
-**Current state:** The August issue stream was dominated by platform-specific breakage users discovered only in production: Windows panicking on every command (#438, #439), Windows auto-export authority mismatch (#413), `renameat2` EINVAL on DrvFS/9p (#419), GLIBC floor on Debian 12 (#444), stale `-wal-cert` wedging writes (#441). The reality check needed an 83-step ad-hoc script to establish that the shipped binary works. Nothing ships with br that exercises its own lifecycle on the user's filesystem.
+**Current state:** The August issue stream was dominated by platform-specific breakage users discovered only in production: Windows panicking on every command (#438, #439), Windows auto-export authority mismatch (#413), `renameat2` EINVAL on DrvFS/9p (#419), GLIBC floor on Debian 12 (#444), stale `-wal-cert` wedging writes (#441). The reality check needed an 83-step ad-hoc script to establish that the shipped binary works. Nothing ships with agl that exercises its own lifecycle on the user's filesystem.
 
-**Target state:** `br doctor --selftest` (or `br selftest`) creates a throwaway workspace under the system temp dir (or `--dir`), runs the full lifecycle (init, create, deps, ready, claim, close, auto-flush, every sync mode, reconcile plan, history, doctor, routing to a second temp workspace, capacity policy), verifies each step, deletes nothing outside its temp dir, and prints a receipt with platform, filesystem type, rename-atomicity mode, engine version, and per-step timings. It is the post-release canary and the first thing an issue template asks for.
+**Target state:** `agl doctor --selftest` (or `agl selftest`) creates a throwaway workspace under the system temp dir (or `--dir`), runs the full lifecycle (init, create, deps, ready, claim, close, auto-flush, every sync mode, reconcile plan, history, doctor, routing to a second temp workspace, capacity policy), verifies each step, deletes nothing outside its temp dir, and prints a receipt with platform, filesystem type, rename-atomicity mode, engine version, and per-step timings. It is the post-release canary and the first thing an issue template asks for.
 
 **Success criteria:**
-- [ ] `br doctor --selftest --json` exits 0 on linux, macOS, Windows, WSL2/DrvFS and prints `{platform, fs_type, rename_mode, engine, steps: [{name, ok, ms}], ok}`.
+- [ ] `agl doctor --selftest --json` exits 0 on linux, macOS, Windows, WSL2/DrvFS and prints `{platform, fs_type, rename_mode, engine, steps: [{name, ok, ms}], ok}`.
 - [ ] Runs in < 10 s; leaves no files outside its temp dir; never touches the caller's `.beads/`.
 - [ ] `release.yml` post-release job downloads each asset and runs it; receipts attached to the release.
 - [ ] `.github/ISSUE_TEMPLATE/bug_report.md` asks for the selftest receipt.
 - [ ] `tests/e2e_selftest.rs` asserts the receipt schema and that a deliberately broken temp dir (read-only) yields a clear failing step rather than a panic.
 
-**Implementation plan:** implement as a doctor subsystem (`doctor_subsystems/selftest.rs`) reusing the CLI handlers in-process where possible and spawning `current_exe()` for steps that need a fresh process (auto-flush, lock contention); promote the 2026-09-01 smoke script's step list into the Rust test table; expose the receipt via `br schema doctor-selftest`.
+**Implementation plan:** implement as a doctor subsystem (`doctor_subsystems/selftest.rs`) reusing the CLI handlers in-process where possible and spawning `current_exe()` for steps that need a fresh process (auto-flush, lock contention); promote the 2026-09-01 smoke script's step list into the Rust test table; expose the receipt via `agl schema doctor-selftest`.
 
 **Tests and logging:** each step logs `selftest.step name=<..> ok=<..> ms=<..>`; failures include the command, stdout tail, and stderr tail.
 **Dependencies:** none for the command; Gap 3 for the release job.
@@ -1152,19 +1152,19 @@ Status legend: WORKING, PARTIAL, STUB, UNPROVEN, NOT_STARTED, DEFERRED, WRONG_AP
 ### Gap 6: README describes commands and config that do not exist — WRONG → WORKING
 
 **Current state:**
-- Config example (README ~606-628) uses `id.prefix`, `defaults.priority`, `defaults.type`, `defaults.assignee`, `output.color`, `output.date_format`; the code reads `issue_prefix`/`issue-prefix`/`prefix` (`src/config/mod.rs:5531`), `default_priority`/`default-priority` (`:6769`), `default_type`/`default-type` (`:6779`), `display.color`; no default-assignee or date-format key exists. `br config set` writes any key silently.
-- `br label add <id> backend urgent` fails ("Issue not found: backend"): `parse_issues_and_label` (`src/cli/commands/label.rs:171-204`) takes only the last positional as the label; `--label` is `Option<String>` (`src/cli/mod.rs:2276`).
-- `br list --priority 0-1` is rejected; `ListArgs.priority: Vec<String>` (`src/cli/mod.rs:1794`) accepts single values; ranges need `--priority-min/max`.
-- "Verify Installation" prints `br 0.5.2`; "~5-8 MB" vs 26.5 MB; `install.sh --no-migration-skill` does not exist; `--robot` presented as global; Global Flags table omits 7 globals; Environment table lists 4 of ~25 variables; Commands tables omit `gate`, `capacity`, `scheduler`, `serve`, `list --tree`, nested `label rename`, `history list/diff/restore`, `query run/list/delete`, `config delete/path`, `audit *`, `doctor *`; `sync.auto_flush: false` example silently disables the documented default.
+- Config example (README ~606-628) uses `id.prefix`, `defaults.priority`, `defaults.type`, `defaults.assignee`, `output.color`, `output.date_format`; the code reads `issue_prefix`/`issue-prefix`/`prefix` (`src/config/mod.rs:5531`), `default_priority`/`default-priority` (`:6769`), `default_type`/`default-type` (`:6779`), `display.color`; no default-assignee or date-format key exists. `agl config set` writes any key silently.
+- `agl label add <id> backend urgent` fails ("Issue not found: backend"): `parse_issues_and_label` (`src/cli/commands/label.rs:171-204`) takes only the last positional as the label; `--label` is `Option<String>` (`src/cli/mod.rs:2276`).
+- `agl list --priority 0-1` is rejected; `ListArgs.priority: Vec<String>` (`src/cli/mod.rs:1794`) accepts single values; ranges need `--priority-min/max`.
+- "Verify Installation" prints `agl 0.5.2`; "~5-8 MB" vs 26.5 MB; `install.sh --no-migration-skill` does not exist; `--robot` presented as global; Global Flags table omits 7 globals; Environment table lists 4 of ~25 variables; Commands tables omit `gate`, `capacity`, `scheduler`, `serve`, `list --tree`, nested `label rename`, `history list/diff/restore`, `query run/list/delete`, `config delete/path`, `audit *`, `doctor *`; `sync.auto_flush: false` example silently disables the documented default.
 
-**Target state:** every README example runs as written; the code accepts the more ergonomic forms; tables are generated from `br capabilities` and checked.
+**Target state:** every README example runs as written; the code accepts the more ergonomic forms; tables are generated from `agl capabilities` and checked.
 
 **Success criteria:**
-- [ ] `tests/e2e_readme_examples.rs` extracts every fenced bash block in README.md whose lines start with `br `, runs them in a scratch workspace with placeholder IDs substituted, and asserts the documented exit code; failures print the block's line number.
-- [ ] `br label add <id> a b`, `br label add <id> -l a -l b`, `br label add <id> -l a,b` all add two labels; same for `remove`.
-- [ ] `br list --priority 0-1`, `-p 0,1`, `-p P0-P1` work on `list`, `ready`, `blocked`, `count`.
-- [ ] `br config set unknown.key=1` warns "unknown key; nearest: ..." and `br doctor` check `config.unknown_keys` warns; `br config schema --format json` emits the key registry.
-- [ ] `scripts/generate-readme-tables.sh` regenerates Commands, Global Flags, Environment, Exit Codes tables from `br capabilities --format json`; `tests/readme_tables.rs` asserts README matches.
+- [ ] `tests/e2e_readme_examples.rs` extracts every fenced bash block in README.md whose lines start with `agl `, runs them in a scratch workspace with placeholder IDs substituted, and asserts the documented exit code; failures print the block's line number.
+- [ ] `agl label add <id> a b`, `agl label add <id> -l a -l b`, `agl label add <id> -l a,b` all add two labels; same for `remove`.
+- [ ] `agl list --priority 0-1`, `-p 0,1`, `-p P0-P1` work on `list`, `ready`, `blocked`, `count`.
+- [ ] `agl config set unknown.key=1` warns "unknown key; nearest: ..." and `agl doctor` check `config.unknown_keys` warns; `agl config schema --format json` emits the key registry.
+- [ ] `scripts/generate-readme-tables.sh` regenerates Commands, Global Flags, Environment, Exit Codes tables from `agl capabilities --format json`; `tests/readme_tables.rs` asserts README matches.
 - [ ] Version, size, install flags, `--robot` scope, auto-flush example corrected.
 
 **Implementation plan:**
@@ -1205,9 +1205,9 @@ Status legend: WORKING, PARTIAL, STUB, UNPROVEN, NOT_STARTED, DEFERRED, WRONG_AP
 **Target state:** each document is correct or marked historical with a pointer to the current source of truth; the examples are captured from real runs.
 
 **Success criteria:**
-- [ ] ARCHITECTURE.md as-built section (see Gap 15) with `tokei` output and date; error envelope copied from `br show nope --json`; table names from `schema.rs`; health vocabulary from `health.rs`; `tests/docs_examples.rs` re-runs the captured commands and diffs the JSON keys.
+- [ ] ARCHITECTURE.md as-built section (see Gap 15) with `tokei` output and date; error envelope copied from `agl show nope --json`; table names from `schema.rs`; health vocabulary from `health.rs`; `tests/docs_examples.rs` re-runs the captured commands and diffs the JSON keys.
 - [ ] AGENT_FRIENDLINESS_REPORT.md and AGENT_FRIENDLY_CHANGELOG.md updated for capabilities, coordination, gate, capacity, scheduler, serve, `list --tree`, update overwrite guard.
-- [ ] RICH_INTEGRATION_PLAN.md ticked with a Deferred section; E2E_COVERAGE_MATRIX.md regenerated by `scripts/generate-e2e-matrix.sh` from `tests/` and `br capabilities`; HEALTH_CONTRACT.md lists all classes; `output/mod.rs` doc fixed.
+- [ ] RICH_INTEGRATION_PLAN.md ticked with a Deferred section; E2E_COVERAGE_MATRIX.md regenerated by `scripts/generate-e2e-matrix.sh` from `tests/` and `agl capabilities`; HEALTH_CONTRACT.md lists all classes; `output/mod.rs` doc fixed.
 - [ ] `docs/README.md` index marks `porting/` and `plans/` historical unless dated within 90 days.
 
 **Dependencies:** none.
@@ -1227,7 +1227,7 @@ Status legend: WORKING, PARTIAL, STUB, UNPROVEN, NOT_STARTED, DEFERRED, WRONG_AP
 - [ ] WIRE modules have a caller and an e2e/golden test; REMOVE modules deleted only after approval with the design doc archived under `docs/plans/archive/`.
 - [ ] Stale `#[allow(dead_code)]` markers removed.
 
-**Implementation plan:** recommended decisions — WIRE `format/markdown.rs` into `br show` (Gap 14); WIRE or REMOVE `components/dep_tree.rs`; KEEP-DORMANT `write_combining.rs` with trigger "when `bench_contention_replay` p95 lock wait > 250 ms at N=8"; REMOVE candidates `format/rich.rs`, `format/theme.rs`, `cache.rs` pending approval; `format/syntax.rs` per Gap 14.
+**Implementation plan:** recommended decisions — WIRE `format/markdown.rs` into `agl show` (Gap 14); WIRE or REMOVE `components/dep_tree.rs`; KEEP-DORMANT `write_combining.rs` with trigger "when `bench_contention_replay` p95 lock wait > 250 ms at N=8"; REMOVE candidates `format/rich.rs`, `format/theme.rs`, `cache.rs` pending approval; `format/syntax.rs` per Gap 14.
 **Dependencies:** Gap 14.
 **Estimated complexity:** M
 **Vision goals served:** V23, V10, V29
@@ -1235,7 +1235,7 @@ Status legend: WORKING, PARTIAL, STUB, UNPROVEN, NOT_STARTED, DEFERRED, WRONG_AP
 
 ### Gap 10: Performance promises are unproven — UNPROVEN → WORKING
 
-**Current state:** Targets (< 100 ms cold, < 50 ms warm; "br faster than bd") come from PROPOSED_ARCHITECTURE Appendix C and the porting plan. `tests/bench_cold_warm_start.rs` benches are `#[ignore]`d (1126-1310), self-skip without `bd`, swallow errors; the "enforcing" policy (`:854-861`) hardcodes `p95_delta_pct: Some(0.0)`. `tests/benchmark_comparison.rs` asserts no ordering. CI bench job disabled. Real warm numbers are ~10 ms on 977 issues. README claims a binary size that is wrong by 3x and nothing gates size.
+**Current state:** Targets (< 100 ms cold, < 50 ms warm; "agl faster than bd") come from PROPOSED_ARCHITECTURE Appendix C and the porting plan. `tests/bench_cold_warm_start.rs` benches are `#[ignore]`d (1126-1310), self-skip without `bd`, swallow errors; the "enforcing" policy (`:854-861`) hardcodes `p95_delta_pct: Some(0.0)`. `tests/benchmark_comparison.rs` asserts no ordering. CI bench job disabled. Real warm numbers are ~10 ms on 977 issues. README claims a binary size that is wrong by 3x and nothing gates size.
 
 **Target state:** latency, and binary size are asserted with explicit thresholds; regression budgets compare to a committed baseline; bd comparison is real when `bd` is present.
 
@@ -1243,7 +1243,7 @@ Status legend: WORKING, PARTIAL, STUB, UNPROVEN, NOT_STARTED, DEFERRED, WRONG_AP
 - [ ] `tests/perf_latency_contract.rs` (not ignored): release binary, 1k and 10k synthetic datasets from `bench_synthetic_scale.rs`, p95 of `ready --json`, `list --json --limit 0`, `show --json`, `create --json` warm < 50 ms and cold < 100 ms; thresholds in one constants block; measured numbers printed and written to `artifacts/perf/latency.json`.
 - [ ] `bench_cold_warm_start` computes `p95_delta_pct` against a committed `tests/artifacts/baseline/perf-evidence-manifest.json`.
 - [ ] `gates.toml` `size` gate: stripped release binary ≤ 30 MB on linux_amd64 (current 26.5 MB) with the number recorded in the receipt; README states the measured size and date.
-- [ ] CI bench job re-enabled and green; `benchmark_comparison.rs` emits ratios, fails only under `BR_BENCH_STRICT=1`.
+- [ ] CI bench job re-enabled and green; `benchmark_comparison.rs` emits ratios, fails only under `AGL_BENCH_STRICT=1`.
 
 **Dependencies:** Gap 3.
 **Estimated complexity:** M
@@ -1257,9 +1257,9 @@ Status legend: WORKING, PARTIAL, STUB, UNPROVEN, NOT_STARTED, DEFERRED, WRONG_AP
 **Target state:** a stdio JSON-RPC e2e proves the handshake, listings, one read tool, one mutating tool with a database check, resource templates, and error envelopes; the MCP feature is built and tested in CI; the build decision is recorded.
 
 **Success criteria:**
-- [ ] `tests/e2e_mcp_protocol.rs` (`#![cfg(feature = "mcp")]`): spawn `br serve --actor test`; send `initialize`, `notifications/initialized`, `tools/list`, `resources/list`, `resources/templates/list`, `prompts/list`, `tools/call create_issue`, `tools/call list_issues`, `resources/read beads://issues/{id}`, `tools/call show_issue` with a hallucinated ID (expects the placeholder-ID error); assert responses against `br schema` documents; verify via `br show --json` and `br audit log` that the issue exists and the event actor is `test`.
+- [ ] `tests/e2e_mcp_protocol.rs` (`#![cfg(feature = "mcp")]`): spawn `agl serve --actor test`; send `initialize`, `notifications/initialized`, `tools/list`, `resources/list`, `resources/templates/list`, `prompts/list`, `tools/call create_issue`, `tools/call list_issues`, `resources/read beads://issues/{id}`, `tools/call show_issue` with a hallucinated ID (expects the placeholder-ID error); assert responses against `agl schema` documents; verify via `agl show --json` and `agl audit log` that the issue exists and the event actor is `test`.
 - [ ] CI `--all-features` shard runs it; `e2e_mcp_shutdown` retained.
-- [ ] `br capabilities --format json` reports `features.mcp`.
+- [ ] `agl capabilities --format json` reports `features.mcp`.
 - [ ] README records the `mcp`-in-default decision with the measured size delta.
 
 **Dependencies:** Gap 3.
@@ -1283,15 +1283,15 @@ Status legend: WORKING, PARTIAL, STUB, UNPROVEN, NOT_STARTED, DEFERRED, WRONG_AP
 **Vision goals served:** V6
 **Bead coverage:** NONE.
 
-### Gap 13: `br doctor explain` is a stub and `doctor capabilities --command` is ignored — STUB → WORKING
+### Gap 13: `agl doctor explain` is a stub and `doctor capabilities --command` is ignored — STUB → WORKING
 
 **Current state:** `execute_explain` (`surface.rs:1951-1988`) echoes a fixed "WP6 stub" envelope. Doctor checks already carry `details.finding_id` and each run writes `report.json` (`doctor_subsystems/run_dir.rs`). `--command` is bound to `_filter` and unused (`surface.rs:146`).
 
-**Target state:** `br doctor explain <finding-id>` returns evidence, affected paths, remediation, and last observed status from the latest run or a targeted fresh run; `--command` filters or is removed.
+**Target state:** `agl doctor explain <finding-id>` returns evidence, affected paths, remediation, and last observed status from the latest run or a targeted fresh run; `--command` filters or is removed.
 
 **Success criteria:**
-- [ ] `br doctor explain fm-state_files-merge-artifact-stuck --json` returns `{finding_id, check_name, status, observed_at, evidence: [...], paths: [...], remediation: {command, dry_run_command, docs_url}}`.
-- [ ] Unknown ids exit 4 with nearest ids; `br doctor explain --list` enumerates finding ids.
+- [ ] `agl doctor explain fm-state_files-merge-artifact-stuck --json` returns `{finding_id, check_name, status, observed_at, evidence: [...], paths: [...], remediation: {command, dry_run_command, docs_url}}`.
+- [ ] Unknown ids exit 4 with nearest ids; `agl doctor explain --list` enumerates finding ids.
 - [ ] `--command` filters capabilities or is deleted with help updated.
 - [ ] e2e in `tests/e2e_doctor_chokepoint.rs`.
 
@@ -1308,7 +1308,7 @@ Status legend: WORKING, PARTIAL, STUB, UNPROVEN, NOT_STARTED, DEFERRED, WRONG_AP
 
 **Success criteria:**
 - [ ] RICH_INTEGRATION_PLAN.md Deferred section with reason and revisit trigger per item.
-- [ ] Markdown rendering: `br show` renders description/design/notes/acceptance as markdown in Rich mode, plain in Plain; goldens in `tests/golden_rich_panels.rs`.
+- [ ] Markdown rendering: `agl show` renders description/design/notes/acceptance as markdown in Rich mode, plain in Plain; goldens in `tests/golden_rich_panels.rs`.
 - [ ] Accessibility: `TERM=dumb` or `--ascii` yields box-drawing-free output; test in `tests/e2e_global_flags.rs`.
 - [ ] Highlighting: adopt a maintained highlighter with a measured size delta, or remove the module (approval) and stop implying it.
 
@@ -1335,7 +1335,7 @@ Status legend: WORKING, PARTIAL, STUB, UNPROVEN, NOT_STARTED, DEFERRED, WRONG_AP
 
 ### Gap 16: E2E coverage holes and a weak acceptance guard — PARTIAL → WORKING
 
-**Current state:** no e2e for `br agents`; `info --schema` untested; `delete --cascade` no execution scenario; GH384 guard (`tests/e2e_workflow_capacity_scopes.rs:272`) checks names only; nine ignored sync tests (`mzpz`); 14 doctor fixtures need `sqlite3` on RCH (`hrhx`).
+**Current state:** no e2e for `agl agents`; `info --schema` untested; `delete --cascade` no execution scenario; GH384 guard (`tests/e2e_workflow_capacity_scopes.rs:272`) checks names only; nine ignored sync tests (`mzpz`); 14 doctor fixtures need `sqlite3` on RCH (`hrhx`).
 
 **Target state:** every top-level command has an e2e file; the acceptance guard checks behavior; no ignored test lacks an issue link.
 
@@ -1344,7 +1344,7 @@ Status legend: WORKING, PARTIAL, STUB, UNPROVEN, NOT_STARTED, DEFERRED, WRONG_AP
 - [ ] `info --schema` and `delete --cascade` scenarios added.
 - [ ] GH384 guard replaced by criterion → test → asserted-expression table verified by running each test.
 - [ ] `mzpz` tests un-ignored or moved; `hrhx` fixtures rewritten without `sqlite3`.
-- [ ] `tests/ignored_tests_have_links.rs` asserts every `#[ignore = "..."]` reason contains `GH-` or `beads_rust-`.
+- [ ] `tests/ignored_tests_have_links.rs` asserts every `#[ignore = "..."]` reason contains `GH-` or `agent_ledger-`.
 
 **Dependencies:** Gap 3.
 **Estimated complexity:** M
@@ -1359,7 +1359,7 @@ Status legend: WORKING, PARTIAL, STUB, UNPROVEN, NOT_STARTED, DEFERRED, WRONG_AP
 
 **Success criteria:**
 - [ ] Per bead: comment "still reproduces at <sha>" or "fixed by <sha>", with commands.
-- [ ] `3fna`: `br list | head -1` exits 0 in text mode (`tests/e2e_broken_pipe.rs`).
+- [ ] `3fna`: `agl list | head -1` exits 0 in text mode (`tests/e2e_broken_pipe.rs`).
 - [ ] `0v1.2.4`: closed against `e2e_sync_git_safety.rs` evidence.
 - [ ] Windows shard runs the auto-export and `renameat2` fallback scenarios.
 
@@ -1370,7 +1370,7 @@ Status legend: WORKING, PARTIAL, STUB, UNPROVEN, NOT_STARTED, DEFERRED, WRONG_AP
 
 ### Gap 27: No engine-independent oracle for storage correctness — NOT_STARTED → WORKING
 
-**Current state:** The August corruption was found by users, not by tests, because every br test trusts the engine it runs on: failure injection replays crashes, stress runs count artifacts, but nothing checks that the observable state after a sequence of operations equals what a simple reference model says it should be, and nothing checks that concurrent multi-process histories are linearizable with respect to br's own semantics.
+**Current state:** The August corruption was found by users, not by tests, because every agl test trusts the engine it runs on: failure injection replays crashes, stress runs count artifacts, but nothing checks that the observable state after a sequence of operations equals what a simple reference model says it should be, and nothing checks that concurrent multi-process histories are linearizable with respect to agl's own semantics.
 
 **Target state:** two harnesses that would have caught #457/#458/#460/#461/#426 before release: a model-based differential test and a concurrent-history checker, both in the `stress` and `storage` gates.
 
@@ -1389,7 +1389,7 @@ Status legend: WORKING, PARTIAL, STUB, UNPROVEN, NOT_STARTED, DEFERRED, WRONG_AP
 
 ### Gap 28: README-shaped mistakes get unhelpful errors — PARTIAL → WORKING
 
-**Current state:** `br label add smk-asq backend urgent` → "Issue not found: backend"; `br list --priority 0-1` → "Priority must be 0-4"; `br config set id.prefix=x` → silent success; `br label add -l a -l b` → clap "cannot be used multiple times". Each is a plausible agent move and none of the errors say what to do instead. The error taxonomy already supports hints (`src/error/structured.rs:290`, `find_similar_ids` at `:1257`).
+**Current state:** `agl label add smk-asq backend urgent` → "Issue not found: backend"; `agl list --priority 0-1` → "Priority must be 0-4"; `agl config set id.prefix=x` → silent success; `agl label add -l a -l b` → clap "cannot be used multiple times". Each is a plausible agent move and none of the errors say what to do instead. The error taxonomy already supports hints (`src/error/structured.rs:290`, `find_similar_ids` at `:1257`).
 
 **Target state:** every mistake an agent is likely to make from reading the docs yields a hint naming the correct form; hints are asserted by tests.
 
@@ -1407,12 +1407,12 @@ Status legend: WORKING, PARTIAL, STUB, UNPROVEN, NOT_STARTED, DEFERRED, WRONG_AP
 
 ### Gap 29: Docs, capabilities, and schemas are not one source of truth — PARTIAL → WORKING
 
-**Current state:** `br capabilities --format json` (46 commands, global flags, env vars, exit codes) and `br schema all` already describe the surface, but README tables, AGENTS.md lists, `docs/CLI_REFERENCE.md` (80 KB), `docs/E2E_COVERAGE_MATRIX.md`, and `agent_baseline/` are hand-maintained copies that have drifted. `scripts/verify-agent-contracts.sh` checks the baseline artifacts but not the prose docs.
+**Current state:** `agl capabilities --format json` (46 commands, global flags, env vars, exit codes) and `agl schema all` already describe the surface, but README tables, AGENTS.md lists, `docs/CLI_REFERENCE.md` (80 KB), `docs/E2E_COVERAGE_MATRIX.md`, and `agent_baseline/` are hand-maintained copies that have drifted. `scripts/verify-agent-contracts.sh` checks the baseline artifacts but not the prose docs.
 
 **Target state:** generated sections in README, AGENTS.md, and CLI_REFERENCE.md are fenced with `<!-- generated:begin name -->` markers and regenerated by one script; a test fails when they drift; `agent_baseline/` is regenerated the same way.
 
 **Success criteria:**
-- [ ] `scripts/generate-docs.sh` regenerates every fenced section from `br capabilities`, `br schema`, and `br --help` trees; `tests/generated_docs_in_sync.rs` runs it into a temp copy and diffs.
+- [ ] `scripts/generate-docs.sh` regenerates every fenced section from `agl capabilities`, `agl schema`, and `agl --help` trees; `tests/generated_docs_in_sync.rs` runs it into a temp copy and diffs.
 - [ ] CLI_REFERENCE.md per-command sections are generated from clap help plus a hand-written "notes" block that survives regeneration.
 - [ ] `scripts/verify-agent-contracts.sh` calls the generator check.
 
@@ -1450,17 +1450,17 @@ Status legend: WORKING, PARTIAL, STUB, UNPROVEN, NOT_STARTED, DEFERRED, WRONG_AP
 **Target state:** per-item read/write.
 
 **Success criteria:**
-- [ ] `br show --json` exposes `acceptance_items: [{index, text, checked}]` parsed from `- [ ]`/`- [x]` lines.
-- [ ] `br update <id> --check-acceptance 2,4` / `--uncheck-acceptance 3` / `--add-acceptance "text"` mutate only those lines, bypass the whole-field guard, record an event.
+- [ ] `agl show --json` exposes `acceptance_items: [{index, text, checked}]` parsed from `- [ ]`/`- [x]` lines.
+- [ ] `agl update <id> --check-acceptance 2,4` / `--uncheck-acceptance 3` / `--add-acceptance "text"` mutate only those lines, bypass the whole-field guard, record an event.
 - [ ] Round-trip property test: parse → serialize is byte-identical for untouched lines; unchecked-box rule in `required_fields` (`close_policy.rs`) uses the same parser.
 
 **Dependencies:** none. **Complexity:** M. **Vision goals served:** V33, V7. **Bead coverage:** NONE (GH #477 open).
 
-### Gap 21: `br doctor --bundle` promised but absent — NOT_STARTED → WORKING
+### Gap 21: `agl doctor --bundle` promised but absent — NOT_STARTED → WORKING
 
 **Current state:** `docs/reliability/HEALTH_CONTRACT.md` says "not yet implemented".
 
-**Target state:** `br doctor --bundle <path.tar.gz>` writes report.json, health, sidecar listing, lock states, last N events, redacted config, selftest receipt; documented in TROUBLESHOOTING.md and requested by the issue template.
+**Target state:** `agl doctor --bundle <path.tar.gz>` writes report.json, health, sidecar listing, lock states, last N events, redacted config, selftest receipt; documented in TROUBLESHOOTING.md and requested by the issue template.
 **Dependencies:** Gap 13, Gap 26. **Complexity:** M. **Vision goals served:** V18. **Bead coverage:** NONE.
 
 ### Gap 22: Coverage gate is theater — PARTIAL → decided
@@ -1471,16 +1471,16 @@ Status legend: WORKING, PARTIAL, STUB, UNPROVEN, NOT_STARTED, DEFERRED, WRONG_AP
 
 ### Gap 23: Release pipeline duplicate assets and idempotency — PARTIAL → WORKING
 
-**Current state:** v0.5.7 carries `br-0.5.7-*` (release.yml, signed) and `beads_rust-0.5.7-*` (second uploader, unsigned, different sizes); the second v0.5.7 run failed at "Publish to crates.io" because the version existed.
+**Current state:** v0.5.7 carries `agl-0.5.7-*` (release.yml, signed) and `agent_ledger-0.5.7-*` (second uploader, unsigned, different sizes); the second v0.5.7 run failed at "Publish to crates.io" because the version existed.
 
 **Target state:** one signed asset family; idempotent re-runs.
 
-**Success criteria:** the `beads_rust-*` uploader identified and stopped or aligned; publish step checks crates.io first; INSTALLING.md states canonical names; `tests/e2e_installer.rs` asserts the installer's expected names match release.yml.
+**Success criteria:** the `agent_ledger-*` uploader identified and stopped or aligned; publish step checks crates.io first; INSTALLING.md states canonical names; `tests/e2e_installer.rs` asserts the installer's expected names match release.yml.
 **Dependencies:** none. **Complexity:** S. **Vision goals served:** V24. **Bead coverage:** NONE.
 
 ### Gap 24: This repository's own tracker hygiene — WARN → WORKING
 
-**Current state:** `br doctor` warns `base_jsonl` older than `issues.jsonl`; four recovery artifacts from 2026-08-20; two foreign `recovery_*` directories (25 MB).
+**Current state:** `agl doctor` warns `base_jsonl` older than `issues.jsonl`; four recovery artifacts from 2026-08-20; two foreign `recovery_*` directories (25 MB).
 **Target state:** doctor green on the project's own workspace; artifacts triaged with a note or removed with approval.
 **Dependencies:** none. **Complexity:** S. **Bead coverage:** NONE.
 
@@ -1549,18 +1549,18 @@ graph TD
 
 ## 7. Verification plan (after all bridge work)
 
-- [ ] V1-V4, V7-V9, V11, V13-V17, V35: `br doctor --selftest --json` passes on the released asset for linux_amd64, darwin_arm64, windows_amd64; receipts attached to the release.
+- [ ] V1-V4, V7-V9, V11, V13-V17, V35: `agl doctor --selftest --json` passes on the released asset for linux_amd64, darwin_arm64, windows_amd64; receipts attached to the release.
 - [ ] V6: conformance workflow green or divergences documented.
 - [ ] V10: goldens for markdown rendering; highlighting decision recorded.
 - [ ] V12: `cargo test --lib` green including byte-identity; stress gate and Gap 27 harnesses green on the release commit.
-- [ ] V18: `br doctor explain <id>` returns evidence; `--bundle` produces a tarball.
+- [ ] V18: `agl doctor explain <id>` returns evidence; `--bundle` produces a tarball.
 - [ ] V19: `e2e_mcp_protocol` green in the `--all-features` shard.
 - [ ] V20-V21: latency contract green; size gate green; bench job green with a committed baseline.
 - [ ] V22, V23: ARCHITECTURE.md as-built and dormant-module table exist; `dormant_modules.rs` green.
 - [ ] V24: single signed asset family; version audit green.
 - [ ] V27: all CI workflows enabled and green for three consecutive main pushes; `gate_manifest.rs` green.
 - [ ] V28, V29: `agents_md_contract.rs`, `e2e_readme_examples.rs`, `generated_docs_in_sync.rs` green.
-- [ ] V30: `br coordination status --json` shows zero stale claims; every gap has a closed bead with a receipt.
+- [ ] V30: `agl coordination status --json` shows zero stale claims; every gap has a closed bead with a receipt.
 - [ ] V31-V34: Windows shard green; broken-pipe test green; acceptance-item API tests green; docs-shaped-mistake hints asserted.
 
 ## 8. Explicit decisions for the operator
@@ -1592,8 +1592,8 @@ Dependency edges beyond parent-child: B1T←B1; A9←B1,A2,A4,A5,A6; A3←A1,A2;
 ## 9. Revision log
 
 - **r1 (2026-09-01):** initial 25-gap plan from the reality check.
-- **r2 (ambition round 1):** added tests-and-logging lines to every gap; replaced hand-listed CI steps with a gate manifest and `scripts/gate.sh` (Gap 3); added the Windows test shard; added the binary-size gate and latency contract details (Gap 10); added `br doctor --selftest` as post-release canary (Gap 26); added docs-shaped-mistake hints (Gap 28); added swarm tracks (§5).
-- **r6 (2026-09-02, execution log, later):** Gap 3 diagnosis (`uze9.1`): clippy all-targets/all-features is clean on the pinned nightly (via `rch exec --job`, which carries a longer cap than the hook); the yanked-dependency failure was `chacha20 0.10.1` (bumped to 0.10.2) plus the unmaintained `rustls-pemfile` reachable only through `asupersync =0.4.9` (justified ignore in `.cargo/audit.toml`). Gap 19 (`uze9.5`): `scripts/bump-version.sh` and `test_version_metadata_matches_cargo`; README, plugin.json, and `flake.nix` moved from 0.5.2 to 0.5.7; packaging manifests remain at 0.5.2 pending the disabled Update Package Manifests workflow. Gap 8 (`wqmw.4`): ARCHITECTURE.md, agent docs, RICH plan, HEALTH_CONTRACT corrected; `docs/README.md` index; `scripts/generate-e2e-matrix.sh` regenerates the coverage matrix; `tests/docs_examples.rs` re-runs marked examples. New bead `zxfz.5` for pre-existing snapshot-suite drift (bv golden pin 0.19.0 vs 0.22.0, missing `SourceRepoPathMigrationReceipt` in the schema set, stale search snapshots).
+- **r2 (ambition round 1):** added tests-and-logging lines to every gap; replaced hand-listed CI steps with a gate manifest and `scripts/gate.sh` (Gap 3); added the Windows test shard; added the binary-size gate and latency contract details (Gap 10); added `agl doctor --selftest` as post-release canary (Gap 26); added docs-shaped-mistake hints (Gap 28); added swarm tracks (§5).
+- **r6 (2026-09-02, execution log, later):** Gap 3 diagnosis (`uze9.1`): clippy all-targets/all-features is clean on the pinned nightly (via `rch exec --job`, which carries a longer cap than the hook); the yanked-dependency failure was `chacha20 0.10.1` (bumped to 0.10.2) plus the unmaintained `rustls-pemfile` reachable only through `asupersync =0.4.9` (justified ignore in `.cargo/audit.toml`). Gap 19 (`uze9.5`): `scripts/bump-version.sh` and `test_version_metadata_matches_cargo`; README, plugin.json, and `flake.nix` moved from 0.5.2 to 0.5.7; packaging manifests remain at 0.5.2 pending the disabled Update Package Manifests workflow. Gap 8 (`wqmw.4`): ARCHITECTURE.md, agent docs, RICH plan, HEALTH_CONTRACT corrected; `docs/README.md` index; `scripts/generate-e2e-matrix.sh` regenerates the coverage matrix; `tests/docs_examples.rs` re-runs marked examples. New bead `zxfz.5` for pre-existing snapshot-suite drift (aglv golden pin 0.19.0 vs 0.22.0, missing `SourceRepoPathMigrationReceipt` in the schema set, stale search snapshots).
 - **r5 (2026-09-02, execution log):** closed `di3tb.1` (all five stale claims resolved; `0v1.2.4` closed on the git-safety e2e), `dk45.1` (#476 verified at HEAD), `uze9.7` (RCH caps documented in AGENTS.md and TEST_HARNESS.md), `di3tb.2` (GH-issue→bead rule; `scripts/stale-claims.sh` + witness). Gap 1's storage-layer pin (`dk45.2`) landed as `8e3300bc`: shared `database_family_snapshot`/`database_family_read_only_diffs`/`probe_read_only_open_is_observational`, three storage tests, and the runtime doctor check `db.read_only_open_observational`. Gap 4's operating model (`dk45.3`) written at `docs/reliability/ENGINE_OPERATING_MODEL.md` with the release history corrected against git (`v0.5.4` was published from the stock-SQLite commit `47fd9d0e` and superseded by v0.5.5). Gap 23 investigation recorded on `uze9.6` (second asset family comes from the local self-releaser, not the repo).
 - **r4 (2026-09-02, status):** Gap 1 was fixed on main by commit `3d4fdc0f` ("state the achievable read-only contract for pending-merge inspection", closes GH #476) concurrently with this plan: with fsqlite 0.3.14 the main file, WAL, and journal are byte-identical and the only change is the `-shm` reader-mark array (offsets 100..120), which any WAL-correct reader must write. Bead `beads_rust-dk45.1` closes on a verification run; `beads_rust-dk45.2` now pins that refined contract at the storage layer. Wave 0 (`beads_rust-di3tb.1`, `.3`) executed: uri0 and 9krz closed, three abandoned claims returned to open, merge base refreshed; remaining doctor warning is the retained recovery artifacts awaiting operator approval.
 - **r3 (ambition round 2):** added the engine-independent oracle (Gap 27: model-based differential test plus multi-process linearizability checker) as the mechanism that would have caught the August corruption class; added docs-as-data generation with drift tests (Gap 29); added `dormant_modules.rs` and `ignored_tests_have_links.rs` structural tests; added `config schema`; added the explicit operator-decision list (§8); tightened dependency graph.

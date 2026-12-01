@@ -1,8 +1,8 @@
 //! End-to-end coverage for audited issue-specific capacity exemptions
 //! (GitHub #384 phase 4, bead beads_rust-8nbk.4).
 //!
-//! Drives the real `br` binary through the full lifecycle: a hard status
-//! capacity rejects fresh work, an authorized `br capacity exempt` grant
+//! Drives the real `agl` binary through the full lifecycle: a hard status
+//! capacity rejects fresh work, an authorized `agl capacity exempt` grant
 //! admits the named issue without consuming a slot, evidence separates
 //! counted and exempt totals, revocation restores enforcement, and leaving
 //! the applicable status ends the exemption.

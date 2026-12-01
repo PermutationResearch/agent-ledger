@@ -1,6 +1,6 @@
-//! WP6 — agent-ergonomics surface for `br doctor`.
+//! WP6 — agent-ergonomics surface for `agl doctor`.
 //!
-//! Implements the dispatch targets for the `br doctor <subcommand>` group
+//! Implements the dispatch targets for the `agl doctor <subcommand>` group
 //! defined by [`crate::cli::DoctorSubcommand`]:
 //!
 //! - `capabilities` — `br.doctor.capabilities.v1` envelope (JSON or table).
@@ -63,7 +63,7 @@ fn metadata_mode(metadata: &fs::Metadata) -> u32 {
     }
 }
 
-/// Top-level dispatcher for `br doctor <subcommand>`. Resolves the
+/// Top-level dispatcher for `agl doctor <subcommand>`. Resolves the
 /// repo root via `config::discover_optional_beads_dir_with_cli` and
 /// hands off to the per-subcommand handler.
 ///
@@ -113,7 +113,7 @@ pub const EXPLAIN_SCHEMA: &str = "br.doctor.explain.v1";
 // capabilities
 // =============================================================================
 
-/// Top-level envelope for `br doctor capabilities`. Wraps the inner
+/// Top-level envelope for `agl doctor capabilities`. Wraps the inner
 /// [`DoctorCapabilities`] struct with a stable
 /// `schema_version = "br.doctor.capabilities.v1"`.
 #[derive(Debug, Clone, Serialize)]
@@ -123,7 +123,7 @@ pub struct CapabilitiesEnvelope<'a> {
     pub inner: &'a DoctorCapabilities,
 }
 
-/// Execute `br doctor capabilities`.
+/// Execute `agl doctor capabilities`.
 ///
 /// Read-only. Always exits 0 (the doctor's contract: capabilities is a
 /// pure diagnostic).
@@ -162,7 +162,7 @@ pub fn execute_capabilities(args: &DoctorCapabilitiesArgs, _ctx: &OutputContext)
 }
 
 fn render_capabilities_text(env: &CapabilitiesEnvelope<'_>) {
-    println!("br doctor capabilities");
+    println!("agl doctor capabilities");
     println!("  schema_version  : {}", env.schema_version);
     println!("  contract_version: {}", env.inner.contract_version);
     println!("  doctor_version  : {}", env.inner.doctor_version);
@@ -188,20 +188,20 @@ fn render_capabilities_text(env: &CapabilitiesEnvelope<'_>) {
     println!("  Fixers     : {} registered", env.inner.fixers.len());
     println!("  Detectors  : {} registered", env.inner.detectors.len());
     println!();
-    println!("Use `br doctor capabilities --format json` for the machine envelope.");
+    println!("Use `agl doctor capabilities --format json` for the machine envelope.");
 }
 
 // =============================================================================
 // robot-docs
 // =============================================================================
 
-const ROBOT_HANDBOOK_BODY: &str = r#"# br doctor — Agent Handbook
+const ROBOT_HANDBOOK_BODY: &str = r#"# agl doctor — Agent Handbook
 
 Contract version: **br.doctor.contract.v1**
 
-`br doctor` is a diagnose-and-(optionally)-repair surface designed for AI
+`agl doctor` is a diagnose-and-(optionally)-repair surface designed for AI
 agents. Every disk write under `--repair` flows through a single
-[`mutate()`](https://docs.rs/beads_rust) chokepoint that records a verbatim
+[`mutate()`](https://docs.rs/agent_ledger) chokepoint that records a verbatim
 backup, an `actions.jsonl` audit line, and an `undo.sh` fallback before
 touching any byte of state.
 
@@ -209,16 +209,16 @@ touching any byte of state.
 
 | Subcommand | Purpose | Mutates? |
 |------------|---------|----------|
-| (flat) `br doctor` | Run all detectors. Print findings. | NO |
-| (flat) `br doctor --repair` | Apply fixers; back up everything. | YES (via `mutate()`) |
-| `br doctor --robot-triage` | Single JSON envelope for swarm triage. | NO |
-| `br doctor capabilities --format json` | Machine-readable contract. | NO |
-| `br doctor robot-docs` | This handbook. | NO |
-| `br doctor health` | Cheap one-line liveness summary. | NO |
-| `br doctor ls` | List `.doctor/runs/` directories. | NO |
-| `br doctor undo <run-id>` | Restore from `.doctor/runs/<id>/backups/`. | YES (restore) |
-| `br doctor undo latest` | Resolve `latest` and restore. | YES (restore) |
-| `br doctor explain <finding-id>` | Expand a single finding. | NO |
+| (flat) `agl doctor` | Run all detectors. Print findings. | NO |
+| (flat) `agl doctor --repair` | Apply fixers; back up everything. | YES (via `mutate()`) |
+| `agl doctor --robot-triage` | Single JSON envelope for swarm triage. | NO |
+| `agl doctor capabilities --format json` | Machine-readable contract. | NO |
+| `agl doctor robot-docs` | This handbook. | NO |
+| `agl doctor health` | Cheap one-line liveness summary. | NO |
+| `agl doctor ls` | List `.doctor/runs/` directories. | NO |
+| `agl doctor undo <run-id>` | Restore from `.doctor/runs/<id>/backups/`. | YES (restore) |
+| `agl doctor undo latest` | Resolve `latest` and restore. | YES (restore) |
+| `agl doctor explain <finding-id>` | Expand a single finding. | NO |
 
 ## Top-level flags (flat command)
 
@@ -250,18 +250,18 @@ touching any byte of state.
 ### Happy path (workspace healthy)
 
 ```sh
-br doctor               # exit 0; no findings
-br doctor --robot-triage  # exit 0; envelope shows zero findings
+agl doctor               # exit 0; no findings
+agl doctor --robot-triage  # exit 0; envelope shows zero findings
 ```
 
 ### Broken path (findings present)
 
 ```sh
-br doctor                                   # exit 1; findings printed
-br doctor --robot-triage                    # exit 1; JSON shows recommended_command
-br doctor --repair --dry-run                # exit 0; prints the plan
-br doctor --repair                          # exit 0/2/3 depending on fixer outcomes
-br doctor undo latest                       # exit 0; restores from the latest run
+agl doctor                                   # exit 1; findings printed
+agl doctor --robot-triage                    # exit 1; JSON shows recommended_command
+agl doctor --repair --dry-run                # exit 0; prints the plan
+agl doctor --repair                          # exit 0/2/3 depending on fixer outcomes
+agl doctor undo latest                       # exit 0; restores from the latest run
 ```
 
 ### Recovery (worked through `mutate()`)
@@ -273,11 +273,11 @@ Every `--repair` lays down `<repo>/.doctor/runs/<run-id>/`:
   actions.jsonl     # one JSON line per mutation
   backups/          # verbatim pre-mutation copies
   report.json       # final report (written at end of run)
-  undo.sh           # pure-bash fallback when br itself is broken
+  undo.sh           # pure-bash fallback when agl itself is broken
 .doctor/latest -> runs/<run-id>/   # best-effort convenience symlink
 ```
 
-## What `br doctor` will NEVER do
+## What `agl doctor` will NEVER do
 
 1. Delete files. Anything that "needs to delete" is renamed into
    `<run-dir>/quarantine/` instead, so `undo` can reverse it.
@@ -288,11 +288,11 @@ Every `--repair` lays down `<repo>/.doctor/runs/<run-id>/`:
    byte-by-byte `cmp -s` of the live file against the freshly-written
    backup.
 5. Mutate without an audit trail — every action lands in
-   `actions.jsonl` so `br doctor undo` can replay it in reverse.
+   `actions.jsonl` so `agl doctor undo` can replay it in reverse.
 
-## Recovery without br
+## Recovery without agl
 
-If the `br` binary itself is broken, the per-run directory ships with a
+If the `agl` binary itself is broken, the per-run directory ships with a
 pure-bash `undo.sh` that needs only `bash`, `jq`, `cp`, and `mv`. Run:
 
 ```sh
@@ -301,14 +301,14 @@ bash .doctor/runs/<run-id>/undo.sh
 
 ## See also
 
-- `br doctor capabilities --format json` — machine-readable contract
-- `br doctor health --json` — liveness summary
+- `agl doctor capabilities --format json` — machine-readable contract
+- `agl doctor health --json` — liveness summary
 - The operator playbook lives at
   `<repo>/.../doctor_workspace/playbook.md`; consult it before running
   `--repair` on production workspaces.
 "#;
 
-/// Execute `br doctor robot-docs`.
+/// Execute `agl doctor robot-docs`.
 ///
 /// # Errors
 ///
@@ -328,10 +328,10 @@ pub fn execute_robot_docs(args: &DoctorRobotDocsArgs, _ctx: &OutputContext) -> R
             }
             let envelope = Envelope {
                 schema_version: ROBOT_DOCS_SCHEMA,
-                tool: "br",
+                tool: "agl",
                 tool_version: env!("CARGO_PKG_VERSION"),
                 contract_version: "br.doctor.contract.v1",
-                title: "br doctor — Agent Handbook",
+                title: "agl doctor — Agent Handbook",
                 line_count: ROBOT_HANDBOOK_BODY.lines().count(),
                 handbook: ROBOT_HANDBOOK_BODY,
             };
@@ -356,7 +356,7 @@ pub const fn robot_handbook_body() -> &'static str {
 // health
 // =============================================================================
 
-/// Output of `br doctor health`. Shape pinned by [`HEALTH_SCHEMA`].
+/// Output of `agl doctor health`. Shape pinned by [`HEALTH_SCHEMA`].
 #[derive(Debug, Clone, Serialize)]
 pub struct HealthOutput {
     pub schema_version: &'static str,
@@ -382,7 +382,7 @@ pub struct HealthOutput {
     pub line: String,
 }
 
-/// Execute `br doctor health`.
+/// Execute `agl doctor health`.
 ///
 /// Stays under 200 ms by avoiding any DB query — only stat checks
 /// against the workspace tree.
@@ -531,7 +531,7 @@ fn emit_health(args: &DoctorHealthArgs, payload: &HealthOutput) {
 // ls
 // =============================================================================
 
-/// One row of `br doctor ls`.
+/// One row of `agl doctor ls`.
 #[derive(Debug, Clone, Serialize)]
 pub struct RunListRow {
     pub run_id: String,
@@ -549,7 +549,7 @@ pub struct RunsListEnvelope {
     pub runs: Vec<RunListRow>,
 }
 
-/// Execute `br doctor ls`.
+/// Execute `agl doctor ls`.
 ///
 /// # Errors
 ///
@@ -691,7 +691,7 @@ pub struct UndoStep {
     pub backup_used: Option<String>,
 }
 
-/// Top-level envelope for `br doctor undo`.
+/// Top-level envelope for `agl doctor undo`.
 #[derive(Debug, Clone, Serialize)]
 pub struct UndoEnvelope {
     pub schema_version: &'static str,
@@ -705,7 +705,7 @@ pub struct UndoEnvelope {
     pub failed: usize,
 }
 
-/// Execute `br doctor undo`.
+/// Execute `agl doctor undo`.
 ///
 /// Per-action contract:
 /// 1. Look up the verbatim backup at `<run-dir>/backups/<rel-path>`.
@@ -2018,7 +2018,7 @@ fn nearest_finding_ids(caps: &DoctorCapabilities, query: &str) -> Vec<String> {
         .collect()
 }
 
-/// Execute `br doctor explain <finding-id|check-name>` and `--list`.
+/// Execute `agl doctor explain <finding-id|check-name>` and `--list`.
 ///
 /// The finding registry (`CHECK_NAME_TO_FINDING_ID`) resolves the query to a
 /// check; the flat doctor checks are then run against the discovered
@@ -2048,7 +2048,7 @@ pub fn execute_explain(args: &DoctorExplainArgs, cli: &config::CliOverrides) -> 
     else {
         let nearest = nearest_finding_ids(&caps, query);
         let hint = if nearest.is_empty() {
-            "run `br doctor explain --list` to see every finding id".to_string()
+            "run `agl doctor explain --list` to see every finding id".to_string()
         } else {
             format!("nearest: {}", nearest.join(", "))
         };
@@ -2071,7 +2071,7 @@ pub fn execute_explain(args: &DoctorExplainArgs, cli: &config::CliOverrides) -> 
     let (observed_status, message, details) = match observation {
         crate::cli::commands::doctor::ExplainObservation::NoWorkspace => (
             "no_workspace".to_string(),
-            Some("No .beads workspace found; run `br init` or `cd` into one".to_string()),
+            Some("No .beads workspace found; run `agl init` or `cd` into one".to_string()),
             None,
         ),
         crate::cli::commands::doctor::ExplainObservation::NotObserved => (
@@ -2095,10 +2095,10 @@ pub fn execute_explain(args: &DoctorExplainArgs, cli: &config::CliOverrides) -> 
         ),
     };
 
-    let mut next_commands = vec!["br doctor --json".to_string()];
+    let mut next_commands = vec!["agl doctor --json".to_string()];
     next_commands.extend(fixers.iter().map(|fixer| fixer.dry_run_command.clone()));
     next_commands.push(format!(
-        "br doctor capabilities --format json --command {check_name}"
+        "agl doctor capabilities --format json --command {check_name}"
     ));
 
     let envelope = ExplainEnvelope {
@@ -2125,7 +2125,7 @@ pub fn execute_explain(args: &DoctorExplainArgs, cli: &config::CliOverrides) -> 
     Ok(())
 }
 
-/// `br doctor explain --list`: every finding id with its check name.
+/// `agl doctor explain --list`: every finding id with its check name.
 fn print_explain_list(caps: &DoctorCapabilities, json: bool) -> Result<()> {
     #[derive(Serialize)]
     struct ListEnvelope<'a> {
@@ -2173,8 +2173,8 @@ fn explain_fixers(
                 subsystem: fixer.subsystem.clone(),
                 auto_fixable: fixer.auto_fixable,
                 mutates: fixer.mutates,
-                dry_run_command: format!("br doctor --repair --dry-run --only {only}"),
-                command: format!("br doctor --repair --only {only}"),
+                dry_run_command: format!("agl doctor --repair --dry-run --only {only}"),
+                command: format!("agl doctor --repair --only {only}"),
             }
         })
         .collect()
@@ -2263,11 +2263,11 @@ pub fn build_triage_envelope(
         format!("{error} error(s) and {warn} warning(s) detected")
     };
     let recommended_command = if error > 0 {
-        "br doctor --repair --dry-run".to_string()
+        "agl doctor --repair --dry-run".to_string()
     } else if warn > 0 {
-        "br doctor".to_string()
+        "agl doctor".to_string()
     } else {
-        "br doctor health".to_string()
+        "agl doctor health".to_string()
     };
     TriageEnvelope {
         schema_version: TRIAGE_SCHEMA,
@@ -2275,8 +2275,8 @@ pub fn build_triage_envelope(
         findings,
         actions_planned: Vec::new(),
         recommended_command,
-        capabilities_url: "br doctor capabilities --format json".to_string(),
-        robot_docs_command: "br doctor robot-docs".to_string(),
+        capabilities_url: "agl doctor capabilities --format json".to_string(),
+        robot_docs_command: "agl doctor robot-docs".to_string(),
         quick_ref: TriageQuickRef {
             healthy,
             warn,
@@ -2336,9 +2336,9 @@ mod tests {
                 "robot-docs missing exit code {code}"
             );
         }
-        assert!(body.contains("br doctor undo"));
-        assert!(body.contains("br doctor capabilities"));
-        assert!(body.contains("br doctor health"));
+        assert!(body.contains("agl doctor undo"));
+        assert!(body.contains("agl doctor capabilities"));
+        assert!(body.contains("agl doctor health"));
     }
 
     #[test]
@@ -3273,7 +3273,7 @@ mod tests {
             v["recommended_command"]
                 .as_str()
                 .unwrap()
-                .starts_with("br doctor")
+                .starts_with("agl doctor")
         );
     }
 }

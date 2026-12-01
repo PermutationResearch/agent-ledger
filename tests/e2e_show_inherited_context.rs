@@ -1,4 +1,4 @@
-//! E2E coverage for inherited governing context on `br show`
+//! E2E coverage for inherited governing context on `agl show`
 //! (beads_rust#297, beads_rust#351).
 //!
 //! beads_rust#351 regression: when several siblings beneath the same
@@ -81,7 +81,7 @@ fn e2e_show_two_siblings_emits_shared_inherited_context_once() {
     let show = run_br_with_env(
         &workspace,
         ["show", &child_a, &child_b],
-        [("BR_INHERITED_CONTEXT", "1")],
+        [("AGL_INHERITED_CONTEXT", "1")],
         "show_two_siblings",
     );
     assert!(show.status.success(), "show failed: {}", show.stderr);
@@ -137,7 +137,7 @@ fn e2e_show_single_child_still_emits_inherited_context() {
     let show = run_br_with_env(
         &workspace,
         ["show", &child_a],
-        [("BR_INHERITED_CONTEXT", "1")],
+        [("AGL_INHERITED_CONTEXT", "1")],
         "show_single_child",
     );
     assert!(show.status.success(), "show failed: {}", show.stderr);
@@ -162,7 +162,7 @@ fn e2e_show_json_carries_inherited_context_as_structured_field() {
     let show = run_br_with_env(
         &workspace,
         ["show", &child_a, "--format", "json"],
-        [("BR_INHERITED_CONTEXT", "1")],
+        [("AGL_INHERITED_CONTEXT", "1")],
         "show_json_inherited",
     );
     assert!(show.status.success(), "show failed: {}", show.stderr);
@@ -209,7 +209,7 @@ fn e2e_show_toon_carries_inherited_context() {
     let show = run_br_with_env(
         &workspace,
         ["show", &child_a, "--format", "toon"],
-        [("BR_INHERITED_CONTEXT", "1")],
+        [("AGL_INHERITED_CONTEXT", "1")],
         "show_toon_inherited",
     );
     assert!(show.status.success(), "show failed: {}", show.stderr);

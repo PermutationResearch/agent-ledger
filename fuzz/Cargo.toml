@@ -8,7 +8,7 @@ publish = false
 cargo-fuzz = true
 
 [dependencies]
-beads_rust = { path = "..", default-features = false }
+agent_ledger = { path = "..", default-features = false }
 chrono = { version = "0.4.43", features = ["serde"] }
 libfuzzer-sys = "0.4"
 serde = { version = "1.0.228", features = ["derive"] }

@@ -325,7 +325,7 @@ fn assert_no_candidate_build(path: &Path) {
 fn run_isolated(name: &str) -> bool {
     // Match the existing compaction tests' sole-opener process isolation.
     // Otherwise parallel tests can fork while this fixture's lease is held.
-    const CHILD_ENV: &str = "BR_TEST_ISOLATED_COMPACTION_CERTIFICATE";
+    const CHILD_ENV: &str = "AGL_TEST_ISOLATED_COMPACTION_CERTIFICATE";
     if std::env::var(CHILD_ENV).as_deref() == Ok(name) {
         return false;
     }

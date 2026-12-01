@@ -193,7 +193,7 @@ fn parse_toon_as_nested_json(toon: &str) -> Value {
 /// GitHub #519: a bead sent back to a ready-group status (`rework`) keeps its
 /// assignee and refuses other agents' claims, so coordination status must
 /// report it as a claim, and its `ready` count must honour the configured
-/// ready group exactly as `br ready` does.
+/// ready group exactly as `agl ready` does.
 #[test]
 fn coordination_status_sees_assigned_rework_and_honours_ready_group() {
     let _log = common::test_log("coordination_status_sees_assigned_rework_and_honours_ready_group");
@@ -237,7 +237,7 @@ fn coordination_status_sees_assigned_rework_and_honours_ready_group() {
     let ready: Value =
         serde_json::from_str(&extract_json_payload(&ready.stdout)).expect("ready json");
     let ready_count = ready.as_array().expect("ready array").len();
-    assert_eq!(ready_count, 2, "br ready honours the rework ready group");
+    assert_eq!(ready_count, 2, "agl ready honours the rework ready group");
 
     let json = coordination_json(
         &workspace,
@@ -370,12 +370,12 @@ fn coordination_status_emits_reclaim_commands_only_after_snapshot_clears_policy(
     assert!(
         commands[0]["command"]
             .as_str()
-            .is_some_and(|command| command.contains("br comments add"))
+            .is_some_and(|command| command.contains("agl comments add"))
     );
     assert!(
         commands[1]["command"]
             .as_str()
-            .is_some_and(|command| command.contains("br update"))
+            .is_some_and(|command| command.contains("agl update"))
     );
     for expected in [
         "updated_at=2020-01-01",
@@ -591,7 +591,7 @@ fn coordination_status_snapshot_imports_to_audit_flight_recorder() {
             "coordination",
             "--stdin",
             "--command",
-            "br coordination status --json --reservations empty-reservations.json",
+            "agl coordination status --json --reservations empty-reservations.json",
             "--json",
         ],
         &incident_snapshot.to_string(),
@@ -628,7 +628,7 @@ fn coordination_status_snapshot_imports_to_audit_flight_recorder() {
     assert_eq!(entries[0]["issue_id"], "bd-stale"); // invariant: fixture round-trip
     assert_eq!(
         entries[0]["extra"]["command"],
-        "br coordination status --json --reservations empty-reservations.json"
+        "agl coordination status --json --reservations empty-reservations.json"
     );
     assert_eq!(entries[0]["extra"]["classification"], "abandoned_likely");
     assert_eq!(entries[0]["extra"]["suggested_action"], "reclaim_candidate");

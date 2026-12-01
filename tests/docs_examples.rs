@@ -3,7 +3,7 @@
 //! A doc may mark a fenced ```json block as captured from a real command:
 //!
 //! ```text
-//! <!-- from: br show nope-123 --json -->
+//! <!-- from: agl show nope-123 --json -->
 //! ```json
 //! { ... }
 //! ```
@@ -110,7 +110,7 @@ fn run_documented_command(workspace: &BrWorkspace, command: &str) -> Value {
     assert_eq!(
         words.first().map(String::as_str),
         Some("br"),
-        "documented commands must start with `br`"
+        "documented commands must start with `agl`"
     );
     let output = run_br(workspace, &words[1..], "documented_command");
     let live: Value = serde_json::from_str(&output.stdout).unwrap_or_else(|err| {
@@ -178,7 +178,7 @@ fn documented_auto_import_reads_local_edits_and_honors_opt_outs() {
         let workspace = BrWorkspace::new();
         let init = run_br(&workspace, ["init", "--prefix", "doc"], "init");
         assert!(init.status.success(), "init failed: {}", init.stderr);
-        let created = run_documented_command(&workspace, "br create 'Original local title' --json");
+        let created = run_documented_command(&workspace, "agl create 'Original local title' --json");
         let id = created["id"].as_str().expect("created issue id");
         let jsonl_path = workspace.root.join(".beads/issues.jsonl");
         let exported = fs::read_to_string(&jsonl_path).expect("create auto-flushed JSONL");
@@ -202,9 +202,9 @@ fn documented_auto_import_reads_local_edits_and_honors_opt_outs() {
                 "disable_auto_import",
             );
             assert!(config.status.success(), "config failed: {}", config.stderr);
-            "br list --json"
+            "agl list --json"
         } else {
-            "br list --no-auto-import --json"
+            "agl list --no-auto-import --json"
         };
         let before = run_documented_command(&workspace, list_command);
         assert_eq!(before["total"], 1);
@@ -220,14 +220,14 @@ fn documented_auto_import_reads_local_edits_and_honors_opt_outs() {
             );
             assert!(config.status.success(), "config failed: {}", config.stderr);
         }
-        let after = run_documented_command(&workspace, "br list --json");
+        let after = run_documented_command(&workspace, "agl list --json");
         assert_eq!(after["total"], 1);
         assert_eq!(after["issues"][0]["id"], id);
         assert_eq!(after["issues"][0]["title"], row["title"]);
 
         // A second command with import disabled proves the first imported the
         // value durably, rather than rendering directly from the JSONL file.
-        let persisted = run_documented_command(&workspace, "br list --no-auto-import --json");
+        let persisted = run_documented_command(&workspace, "agl list --no-auto-import --json");
         assert_eq!(persisted["issues"][0]["title"], row["title"]);
         assert_eq!(fs::read_to_string(&jsonl_path).unwrap(), edited);
         eprintln!(
@@ -241,14 +241,14 @@ fn documented_auto_import_reads_local_edits_and_honors_opt_outs() {
 const FEATURE_GATED_SUBCOMMANDS: &[&str] = &["serve"];
 
 fn br_help(args: &[&str]) -> Option<String> {
-    let output = Command::cargo_bin("br")
-        .expect("br binary")
+    let output = Command::cargo_bin("agl")
+        .expect("agl binary")
         .env("NO_COLOR", "1")
         .env("RUST_LOG", "error")
         .args(args)
         .arg("--help")
         .output()
-        .expect("run br --help");
+        .expect("run agl --help");
     output
         .status
         .success()
@@ -281,7 +281,7 @@ fn readme_table_examples(readme: &str) -> Vec<(usize, String)> {
         if !code.starts_with("br ") && code != "br" {
             continue;
         }
-        // Keep only the br invocation in front of a shell pipe.
+        // Keep only the agl invocation in front of a shell pipe.
         let command = code.split(['\u{1}', '|']).next().unwrap_or("").trim();
         examples.push((index + 1, command.to_string()));
     }
@@ -337,7 +337,7 @@ fn readme_table_examples_name_real_subcommands_and_flags() {
     let examples = readme_table_examples(&readme);
     assert!(
         examples.len() > 40,
-        "expected the README command tables to hold dozens of `br` examples, found {}",
+        "expected the README command tables to hold dozens of `agl` examples, found {}",
         examples.len()
     );
 
@@ -397,7 +397,7 @@ fn readme_table_examples_name_real_subcommands_and_flags() {
         );
     }
 
-    let global_help = br_help(&[]).expect("br --help");
+    let global_help = br_help(&[]).expect("agl --help");
     let global_flags = readme_flag_table(&readme, "### Global Flags");
     assert!(
         global_flags.len() >= 5,
@@ -406,7 +406,7 @@ fn readme_table_examples_name_real_subcommands_and_flags() {
     for (line, flag) in &global_flags {
         if !global_help.contains(flag.as_str()) {
             failures.push(format!(
-                "README.md:{line}: Global Flags table lists {flag}, which `br --help` does not"
+                "README.md:{line}: Global Flags table lists {flag}, which `agl --help` does not"
             ));
         }
     }

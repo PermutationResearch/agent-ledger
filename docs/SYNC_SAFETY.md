@@ -1,23 +1,23 @@
-# br sync Safety Model
+# agl sync Safety Model
 
-> How `br sync` keeps your repository safe.
+> How `agl sync` keeps your repository safe.
 
 ---
 
 ## Overview
 
-`br` (beads_rust) is a local-first issue tracker. This document covers the
-safety model for the `br sync` command, which synchronizes your SQLite database
+`agl` (agent_ledger) is a local-first issue tracker. This document covers the
+safety model for the `agl sync` command, which synchronizes your SQLite database
 with a JSONL file for git-based collaboration.
 
-**Key safety principle**: with the default `.beads/` paths, `br sync` will never
+**Key safety principle**: with the default `.beads/` paths, `agl sync` will never
 modify your source code or execute git commands. External JSONL paths require
 explicit opt-in and remain subject to extension, symlink, traversal, and `.git/`
 guards.
 
 ---
 
-## What br sync Does
+## What agl sync Does
 
 | Operation | Description |
 |-----------|-------------|
@@ -35,9 +35,9 @@ All file I/O is confined to the `.beads/` directory by default.
 
 ---
 
-## What br sync Will NEVER Do
+## What agl sync Will NEVER Do
 
-These are explicit design non-goals for the sync command. `br sync` will never:
+These are explicit design non-goals for the sync command. `agl sync` will never:
 
 1. **Execute git commands** - No commits, no pushes, no staging
 2. **Modify files outside its sync allowlist** - Default writes stay in `.beads/`; external JSONL paths require explicit opt-in
@@ -57,39 +57,39 @@ staging step in that mode; the flush itself is still safe:
 
 ```sh
 #!/bin/sh
-br sync --flush-only --quiet || exit 1
+agl sync --flush-only --quiet || exit 1
 case "$(basename "${GIT_INDEX_FILE:-index}")" in
   next-index-*) exit 0 ;;   # path-limited commit: do not widen it
 esac
 git add .beads/issues.jsonl
 ```
 
-Other explicitly requested br commands have their own scope: for example,
-`br changelog`, `br orphans`, and commit-activity `br stats` inspect git
-history, while `br agents`, `br doctor --repair`, `br config`, and `br
+Other explicitly requested agl commands have their own scope: for example,
+`agl changelog`, `agl orphans`, and commit-activity `agl stats` inspect git
+history, while `agl agents`, `agl doctor --repair`, `agl config`, and `agl
 completions -o` can write the user-requested files they manage. Those commands
-do not weaken the `br sync` invariants described here.
+do not weaken the `agl sync` invariants described here.
 
 ### Explicit VCS diagnostics are separate
 
-`br sync --status --json` retains a compatibility `git_export` object, but it
+`agl sync --status --json` retains a compatibility `git_export` object, but it
 always reports:
 
 ```json
 {
   "available": false,
   "reason": "not_probed",
-  "diagnostic_command": "br vcs-status --json"
+  "diagnostic_command": "agl vcs-status --json"
 }
 ```
 
-Run `br vcs-status` only when you explicitly want Git visibility for the JSONL
+Run `agl vcs-status` only when you explicitly want Git visibility for the JSONL
 export. That command is isolated outside both sync source boundaries. Its probe
 budget starts before secure source capture; capture, every Git subprocess, and
 each in-process blob-hash chunk check the shared deadline between bounded
 operations. An individual filesystem read cannot itself be preempted. Subprocess output goes
 to anonymous temporary files with hard retained-output caps. On timeout or a
-runner failure, br terminates and reaps the direct child before returning;
+runner failure, agl terminates and reaps the direct child before returning;
 cleanup can extend past the probe budget. The v2 result compares exact
 HEAD/index identities and computes raw Git/SHA-256 hashes in-process from one
 immutable no-follow JSONL snapshot. Effective system/global/common/worktree
@@ -107,7 +107,7 @@ The command is not a process sandbox and does not claim to terminate
 arbitrary daemonized descendants. No sync mode calls or delegates to it.
 
 For the distinct risk of database or recovery files already tracked by Git,
-run `br vcs-status --runtime-files --json`. This explicit mode inventories the
+run `agl vcs-status --runtime-files --json`. This explicit mode inventories the
 index under the selected metadata directory without opening database or JSONL
 contents. It reports unique paths and their runtime/evidence families,
 including tracked files whose working-tree copy is absent. The same bounded
@@ -174,10 +174,10 @@ when automatic export fails. Without `--quiet`, stderr reports a warning;
 JSON and TOON modes include the structured `AUTO_FLUSH_FAILED` warning code.
 The local change stays committed, with JSONL export still pending.
 
-Run `br sync --merge` to reconcile both sides. `br sync --import-only` reads the
+Run `agl sync --merge` to reconcile both sides. `agl sync --import-only` reads the
 current JSONL under the normal rules for local winners and append-only comments;
 clean imported omissions can still prevent a later full flush. Use
-`br sync --flush-only --force` only when deliberately choosing the database's
+`agl sync --flush-only --force` only when deliberately choosing the database's
 full contents over the external file. An empty JSONL before the workspace's
 first synchronization is safe to initialize without a prior source receipt.
 
@@ -189,7 +189,7 @@ since its known deletion time. An absent or zero setting keeps tombstones
 indefinitely; an unknown deletion time never authorizes omission. Retention
 changes the JSONL population without deleting the database record or its history.
 
-`br sync --flush-only` applies the current policy even when every database row
+`agl sync --flush-only` applies the current policy even when every database row
 is clean. Shortening retention can remove expired tombstones from JSONL;
 lengthening or disabling it can restore clean tombstones previously omitted.
 Automatic export applies those same population changes when local work is
@@ -208,8 +208,8 @@ Tombstones already expired under the import
 policy remain eligible for a later intentional retention expansion. If the
 policy was expanded before importing a different generation, an absent retained
 tombstone cannot be distinguished from a peer purge; automatic export preserves
-that accepted omission. Reconcile explicitly with `br sync --merge`, or use
-`br sync --flush-only --force` to deliberately publish the database's retained
+that accepted omission. Reconcile explicitly with `agl sync --merge`, or use
+`agl sync --flush-only --force` to deliberately publish the database's retained
 history.
 
 Automatic database recovery carries accepted clean omissions with the restored
@@ -220,7 +220,7 @@ completely.
 Before removing a clean expired database tombstone, incremental export also checks
 that the captured JSONL row is an expired tombstone under the same policy.
 A newer live row, recent deletion, unknown deletion time, or unreadable payload
-causes refusal and requires reconciliation with `br sync --merge`.
+causes refusal and requires reconciliation with `agl sync --merge`.
 
 A clean explicit flush that needs to change retention compares the captured
 source payloads with the database before allowing a full export. Matching file
@@ -320,7 +320,7 @@ metadata without attempting to attach a comment to the deleted issue.
 | **Commit-both recovery receipt** | An interruption leaving an unwitnessed DB/JSONL generation | **None** - the next migration/merge invocation resumes the pending receipt |
 
 The migration deliberately does not probe Git or infer staged/unstaged state;
-all `br sync` modes retain zero Git authority. Run `br vcs-status --json`
+all `agl sync` modes retain zero Git authority. Run `agl vcs-status --json`
 separately before applying when VCS state is part of the operator's review.
 
 ### Workspace write admission
@@ -344,7 +344,7 @@ Queue operations retain parent and file identity and refuse changed routes or
 symlinks. An unlocked abandoned registration does not block writers. Unix
 cleanup removes only the registration with the captured identity; Windows
 uses the allocating handle's delete-on-close behavior. Observers preserve
-abandoned files, and the queue directory is excluded by `br init`'s gitignore.
+abandoned files, and the queue directory is excluded by `agl init`'s gitignore.
 
 The queue does not authorize writes by itself or guarantee completion under
 arbitrary scheduler or filesystem stalls. The original sustained-starvation
@@ -359,13 +359,13 @@ The `--force` flag bypasses export safety guards. Use it only when you understan
 
 ```bash
 # Safe: Export after intentionally clearing the database
-br sync --flush-only --force
+agl sync --flush-only --force
 
 # Safe: Import after confirming JSONL is authoritative
-br sync --import-only --force
+agl sync --import-only --force
 
 # Safe: Merge after confirming the newer timestamp should win
-br sync --merge --force
+agl sync --merge --force
 ```
 
 ### Recovering a historical malformed record
@@ -374,7 +374,7 @@ Ordinary import rejects any invalid issue record. If a pre-existing tracked
 JSONL is already malformed, use the explicit salvage flag:
 
 ```bash
-br sync --import-only --skip-invalid-records --json
+agl sync --import-only --skip-invalid-records --json
 ```
 
 Salvage does not weaken the default parser. It retains exact original bytes in
@@ -389,7 +389,7 @@ generation.
 The recovery is additive and rejects `--force`, `--rebuild`, and
 `--rename-prefix`. If the database preserves valid records absent from the
 cleaned JSONL, the receipt reports `database_records_requiring_export`, sets
-`needs_flush`, and a normal `br sync --flush-only` restores full JSONL coverage.
+`needs_flush`, and a normal `agl sync --flush-only` restores full JSONL coverage.
 
 **When to use --force:**
 - After a deliberate database reset
@@ -407,10 +407,10 @@ side of a merge conflict to win regardless of timestamps:
 
 ```bash
 # Keep local SQLite changes for merge conflicts
-br sync --merge --force-db
+agl sync --merge --force-db
 
 # Keep JSONL changes for merge conflicts
-br sync --merge --force-jsonl
+agl sync --merge --force-jsonl
 ```
 
 The merge base is `.beads/beads.base.jsonl`. A successful export or merge updates
@@ -429,23 +429,23 @@ Use `--rebuild` only when JSONL is the source of truth and the SQLite database
 should be made to match it:
 
 ```bash
-br sync --import-only --rebuild
+agl sync --import-only --rebuild
 ```
 
 `--rebuild` is import-only. It is rejected with every non-import mode,
 including `--flush-only`, `--merge`, `--status`, and `--witness`.
-After importing JSONL, br removes database entries absent from JSONL and
+After importing JSONL, agl removes database entries absent from JSONL and
 preserves deletion tombstones when they are still needed for sync safety.
 
-When rebuild is part of corruption recovery, br preserves the original database
+When rebuild is part of corruption recovery, agl preserves the original database
 family under `.beads/.br_recovery/` before creating the repaired database. These
 artifacts are evidence for diagnosis; inspect them before pruning anything.
 
 If `--rename-prefix` is combined with rebuild, imported IDs may be rewritten to
-the configured prefix. In that mode, br skips set-difference orphan cleanup
+the configured prefix. In that mode, agl skips set-difference orphan cleanup
 because the original JSONL IDs no longer match the rewritten database IDs. If
 open-time recovery already rebuilt the database before `--rename-prefix` could
-apply, br reports a rerun command with the needed flags.
+apply, agl reports a rerun command with the needed flags.
 
 ### Automatic recovery stops on preservation failures
 
@@ -465,8 +465,8 @@ the failed reads and affected issue IDs when known. These are preservation
 shortfalls, not a count of lost changes. Retained bytes do not guarantee that
 already unreadable state can be recovered.
 
-Run `br doctor` to inspect the damage. If you choose to proceed with
-best-effort repair, run `br doctor --repair` and review its preservation
+Run `agl doctor` to inspect the damage. If you choose to proceed with
+best-effort repair, run `agl doctor --repair` and review its preservation
 warnings (`dirty_preservation_warnings` in `--json` output). Explicit repair
 can restore readable local state and may use the JSONL copy of unreadable
 relationships; inspect the retained files before accepting that result.
@@ -480,7 +480,7 @@ even when the rebuilt database passes its checks. A retained failed preservation
 verdict remains disqualifying even without warning text. An unreadable snapshot
 means preservation is unverified; it does not establish how many changes were
 lost. Lossless restoration of unflushed changes continues to verify when those
-restored rows await a later `br sync --flush-only`.
+restored rows await a later `agl sync --flush-only`.
 
 An unverified rebuild returns exit **2** (`fix_partial`), records the recovery
 audit outcome as `verification_failed`, and writes a
@@ -542,12 +542,12 @@ but SQLite also contains rows or audit events that must not be discarded:
 
 ```bash
 # Read-only plan with complete source/database witnesses
-br sync --reconcile-additive --json
+agl sync --reconcile-additive --json
 
 # Apply only the exact conflict-free plan that was reviewed
-plan="$(br sync --reconcile-additive --robot)"
+plan="$(agl sync --reconcile-additive --robot)"
 plan_sha256="$(printf '%s\n' "$plan" | jq -r .plan_sha256)"
-br sync --reconcile-additive --apply \
+agl sync --reconcile-additive --apply \
   --expect-plan-sha256 "$plan_sha256" --robot
 ```
 
@@ -584,11 +584,11 @@ checkout:
 
 ```bash
 # Read-only reconciliation and path-normalization plan
-plan="$(br sync --migrate-source-repo-path --robot)"
+plan="$(agl sync --migrate-source-repo-path --robot)"
 plan_sha256="$(printf '%s\n' "$plan" | jq -r .plan_sha256)"
 
 # Commit only the exact reviewed DB/JSONL generation
-br sync --migrate-source-repo-path --apply \
+agl sync --migrate-source-repo-path --apply \
   --expect-plan-sha256 "$plan_sha256" --robot
 ```
 
@@ -617,13 +617,13 @@ By default, sync operates on `.beads/issues.jsonl`. To use a different path:
 ```bash
 # Set via environment variable
 export BEADS_JSONL=/path/to/issues.jsonl
-br sync --flush-only --allow-external-jsonl
+agl sync --flush-only --allow-external-jsonl
 ```
 
 Paths outside `.beads/` require the explicit `--allow-external-jsonl` opt-in.
 
 **Backups:** When exporting to a JSONL file that lives inside `.beads/` (including custom
-`BEADS_JSONL` paths that still target `.beads/`), br creates timestamped backups in
+`BEADS_JSONL` paths that still target `.beads/`), agl creates timestamped backups in
 `.beads/.br_history/` before overwriting.
 
 **Safety notes:**
@@ -632,7 +632,7 @@ Paths outside `.beads/` require the explicit `--allow-external-jsonl` opt-in.
 - If import preflight rejects a path, it stops before opening or parsing that path
 - Automatic flush validates the JSONL target before inspecting an existing file
 - Startup auto-import and no-db prefix inference validate existing JSONL targets before hashing or reading them
-- `br sync --allow-external-jsonl` carries that path policy through startup recovery, config loading, and no-db startup imports
+- `agl sync --allow-external-jsonl` carries that path policy through startup recovery, config loading, and no-db startup imports
 - Paths are canonicalized before use
 
 ---
@@ -641,13 +641,13 @@ Paths outside `.beads/` require the explicit `--allow-external-jsonl` opt-in.
 
 ### Starting a session
 ```bash
-br sync --status           # Check if import is needed
-br sync --import-only      # Import any JSONL changes
+agl sync --status           # Check if import is needed
+agl sync --import-only      # Import any JSONL changes
 ```
 
 ### Ending a session
 ```bash
-br sync --flush-only       # Export DB changes to JSONL
+agl sync --flush-only       # Export DB changes to JSONL
 git add .beads/            # Stage for commit (manual!)
 git commit -m "Update issues"
 ```
@@ -655,7 +655,7 @@ git commit -m "Update issues"
 ### After pulling changes
 ```bash
 git pull
-br sync --import-only      # Import collaborators' changes
+agl sync --import-only      # Import collaborators' changes
 ```
 
 ---
@@ -667,7 +667,7 @@ br sync --import-only      # Import collaborators' changes
 **Cause**: Your database has 0 issues, but the JSONL file has existing issues.
 
 **Fix**:
-- Run `br sync --import-only` first to populate the database
+- Run `agl sync --import-only` first to populate the database
 - Or use `--force` if you intentionally want an empty export
 
 ### "Refusing to export stale database..."
@@ -675,7 +675,7 @@ br sync --import-only      # Import collaborators' changes
 **Cause**: The JSONL file contains issues that don't exist in your database.
 
 **Fix**:
-- Run `br sync --import-only` first to import the missing issues
+- Run `agl sync --import-only` first to import the missing issues
 - Or use `--force` if you intentionally want to lose those issues
 
 ### "Merge conflict markers detected..."
@@ -691,19 +691,19 @@ br sync --import-only      # Import collaborators' changes
 
 ## Why These Guardrails Exist
 
-### The Incident That Shaped br
+### The Incident That Shaped agl
 
 The Go predecessor (`bd`) suffered a catastrophic failure where `bd sync` **deleted all repository source files**. This wasn't a theoretical risk—it actually happened, destroying irreplaceable work. The root cause was a sync operation that had too much authority: it could execute git commands, modify arbitrary files, and make irreversible changes without explicit confirmation.
 
-This incident motivated every design decision in `br`'s safety model.
+This incident motivated every design decision in `agl`'s safety model.
 
 ### Defense in Depth
 
-`br` employs multiple layers of protection:
+`agl` employs multiple layers of protection:
 
 | Layer | Protection | Failure Mode Blocked |
 |-------|------------|---------------------|
-| **No sync git operations** | `br sync` has no runtime git subprocess path | Eliminates the primary attack vector from the original incident |
+| **No sync git operations** | `agl sync` has no runtime git subprocess path | Eliminates the primary attack vector from the original incident |
 | **Sync write allowlist** | Default writes stay in `.beads/`; external JSONL writes require opt-in | Prevents accidental modification of source code, configs, or system files |
 | **Path validation** | Rejects `.git`, traversal (`../`), symlink escapes, and disallowed extensions | Blocks path injection attacks and symlink-based escapes |
 | **Checked publication and transactions** | JSONL/base/manifest publication uses checked temporary replacement; database mutations use transactions and operation-specific rollback | Prevents partial publication and partial database mutation |
@@ -746,8 +746,8 @@ When sync operations occur, structured logging records safety-critical decisions
 
 ```bash
 # Enable verbose logging to see safety checks
-br sync --flush-only -v
-br sync --flush-only -vv  # Even more detail
+agl sync --flush-only -v
+agl sync --flush-only -vv  # Even more detail
 ```
 
 Key logged events:
@@ -787,4 +787,4 @@ For technical details, see:
 
 ---
 
-*This document is part of the br safety hardening initiative.*
+*This document is part of the agl safety hardening initiative.*

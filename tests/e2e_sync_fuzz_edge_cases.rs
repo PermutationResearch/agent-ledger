@@ -17,7 +17,7 @@
 
 mod common;
 
-use beads_rust::storage::SqliteStorage;
+use agent_ledger::storage::SqliteStorage;
 use common::cli::{BrWorkspace, run_br};
 use serde_json::Value;
 use std::fs;

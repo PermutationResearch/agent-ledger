@@ -16,7 +16,7 @@
 
 mod common;
 
-use beads_rust::franken_sync::{Connection, SqliteValue};
+use agent_ledger::franken_sync::{Connection, SqliteValue};
 use common::cli::{BrWorkspace, extract_json_payload, run_br};
 use flate2::read::GzDecoder;
 use serde_json::Value;
@@ -54,7 +54,7 @@ fn header_user_version(db_path: &Path) -> u32 {
 }
 
 fn current_version() -> u32 {
-    u32::try_from(beads_rust::storage::schema::CURRENT_SCHEMA_VERSION).unwrap()
+    u32::try_from(agent_ledger::storage::schema::CURRENT_SCHEMA_VERSION).unwrap()
 }
 
 fn json_stdout(stdout: &str) -> Value {
@@ -171,7 +171,7 @@ fn database_only_data_refuses_mutation_reads_jsonl_and_heals_explicitly() {
     let error = json_stdout(&create.stdout);
     let message = error["error"]["message"].as_str().expect("message");
     assert!(
-        message.contains("br doctor migrate-schema heal")
+        message.contains("agl doctor migrate-schema heal")
             && message.contains("leg-u4i (absent from JSONL)")
             && message.contains("leg-n57 (unflushed edit)"),
         "{message}"

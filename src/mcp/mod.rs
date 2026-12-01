@@ -1,8 +1,8 @@
-//! MCP (Model Context Protocol) server for beads_rust.
+//! MCP (Model Context Protocol) server for agent_ledger.
 //!
 //! Exposes the issue tracker as an MCP server so that AI agents can
 //! query, create, and manage issues through the standard MCP protocol
-//! instead of shelling out to the `br` CLI.
+//! instead of shelling out to the `agl` CLI.
 //!
 //! This module is feature-gated behind `mcp` and is **not** included
 //! in the default feature set.
@@ -27,7 +27,7 @@ use crate::storage::sqlite::PendingSyncMergeInspection;
 use crate::storage::{ReadyFilters, ReadySortPolicy, SqliteStorage};
 use crate::{BeadsError, config};
 
-const MCP_READ_SNAPSHOT_ENV: &str = "BR_MCP_READ_SNAPSHOT";
+const MCP_READ_SNAPSHOT_ENV: &str = "AGL_MCP_READ_SNAPSHOT";
 const MCP_READ_SNAPSHOT_CACHE_LIMIT: usize = 64;
 
 /// Map any `Display` error into a flat `McpError::tool_error`.
@@ -125,7 +125,7 @@ fn auto_flush_mcp_error(
             "beads_dir": beads_dir.display().to_string(),
             "jsonl_path": jsonl_path.display().to_string(),
             "error": err.to_string(),
-            "recovery": "Run br sync --flush-only after fixing the export problem before committing .beads/issues.jsonl",
+            "recovery": "Run agl sync --flush-only after fixing the export problem before committing .beads/issues.jsonl",
         }),
     )
 }
@@ -184,7 +184,7 @@ fn pending_sync_merge_mcp_error(inspection: &PendingSyncMergeInspection) -> McpE
             "condition": condition,
             "metadata_key": metadata_key,
             "diagnostic": inspection.diagnostic(),
-            "recovery": "Run `br sync --merge`, verify that it clears the pending receipt, then retry the MCP operation.",
+            "recovery": "Run `agl sync --merge`, verify that it clears the pending receipt, then retry the MCP operation.",
         }),
     )
 }
@@ -200,7 +200,7 @@ fn pending_sync_merge_unknown_mcp_error(err: impl std::fmt::Display) -> McpError
             "recoverable": false,
             "message": message,
             "inspection_error": err.to_string(),
-            "recovery": "Restore current-schema read-only access to the database family, run `br doctor`, and reconcile with `br sync --merge` before retrying.",
+            "recovery": "Restore current-schema read-only access to the database family, run `agl doctor`, and reconcile with `agl sync --merge` before retrying.",
         }),
     )
 }
@@ -208,7 +208,7 @@ fn pending_sync_merge_unknown_mcp_error(err: impl std::fmt::Display) -> McpError
 fn pending_sync_merge_read_fallback_error(inspection: &PendingSyncMergeInspection) -> BeadsError {
     BeadsError::SyncConflict {
         message: format!(
-            "MCP writable read fallback refused because {}. Run `br sync --merge` before retrying",
+            "MCP writable read fallback refused because {}. Run `agl sync --merge` before retrying",
             inspection.diagnostic()
         ),
     }
@@ -217,7 +217,7 @@ fn pending_sync_merge_read_fallback_error(inspection: &PendingSyncMergeInspectio
 fn pending_sync_merge_read_fallback_unknown(err: impl std::fmt::Display) -> BeadsError {
     BeadsError::SyncConflict {
         message: format!(
-            "MCP writable read fallback refused because pending sync-merge state could not be proven absent: {err}. Restore current-schema read-only database access, run `br doctor`, and reconcile with `br sync --merge` before retrying"
+            "MCP writable read fallback refused because pending sync-merge state could not be proven absent: {err}. Restore current-schema read-only database access, run `agl doctor`, and reconcile with `agl sync --merge` before retrying"
         ),
     }
 }
@@ -978,7 +978,7 @@ mod tests {
 
         assert!(
             err.to_string().contains("could not be proven absent")
-                && err.to_string().contains("br doctor"),
+                && err.to_string().contains("agl doctor"),
             "stale-schema fallback must fail closed with remediation: {err}"
         );
         assert_eq!(
@@ -1298,7 +1298,7 @@ mod tests {
                 .as_ref()
                 .and_then(|data| data.get("recovery"))
                 .and_then(serde_json::Value::as_str)
-                .is_some_and(|recovery| recovery.contains("br sync --merge")),
+                .is_some_and(|recovery| recovery.contains("agl sync --merge")),
             "legacy refusal must include explicit recovery"
         );
         assert_eq!(
@@ -1537,7 +1537,7 @@ mod tests {
     }
 }
 
-/// CLI arguments for `br serve`.
+/// CLI arguments for `agl serve`.
 #[derive(clap::Args, Debug, Clone)]
 pub struct ServeArgs {
     /// Actor name for mutations (defaults to "mcp")
@@ -1643,7 +1643,7 @@ pub fn run_serve(args: &ServeArgs, overrides: &config::CliOverrides) -> crate::R
 
     let server = fastmcp_rust::modern::ServerBuilder::new("br", env!("CARGO_PKG_VERSION"))
         .instructions(
-            "beads_rust (br) issue tracker MCP server.\n\n\
+            "agent_ledger (agl) issue tracker MCP server.\n\n\
              Use tools to query, create, and manage issues. All mutations are \
              recorded with full audit trails.\n\n\
              Getting started:\n\
@@ -1693,9 +1693,9 @@ pub fn run_serve(args: &ServeArgs, overrides: &config::CliOverrides) -> crate::R
         .build();
 
     // The stdio transport observes `cx.is_cancel_requested()` between its
-    // read polls, so translating br's cooperative shutdown flag
+    // read polls, so translating agl's cooperative shutdown flag
     // (SIGINT/SIGTERM/SIGHUP; see `crate::shutdown`) into a Cx cancellation
-    // lets `br serve` return through `main` and run every destructor (WAL
+    // lets `agl serve` return through `main` and run every destructor (WAL
     // flush on drop, #270) instead of waiting on transport EOF detection.
     let (_serve_runtime, serve_cx) = build_serve_cx()?;
     let watcher_cx = serve_cx.clone();

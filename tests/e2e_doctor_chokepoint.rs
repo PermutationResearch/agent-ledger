@@ -1,21 +1,21 @@
-//! Phase 5 — End-to-end safety harness for the `br doctor --repair`
+//! Phase 5 — End-to-end safety harness for the `agl doctor --repair`
 //! chokepoint round-trip.
 //!
-//! These tests prove the chokepoint actually works on a real built `br`
+//! These tests prove the chokepoint actually works on a real built `agl`
 //! binary against a real corrupted workspace:
 //!
 //! 1. corrupt → diagnose → `--repair` → assert healthy
 //! 2. take inventory of the produced `.doctor/runs/<id>/` artifact dir
-//! 3. `br doctor undo <id>` → assert the affected files restore to the
+//! 3. `agl doctor undo <id>` → assert the affected files restore to the
 //!    chokepoint's recorded `before_hash` (the byte-identical recovery
 //!    contract)
 //! 4. exercise the dry-run / idempotence / capabilities / triage
 //!    contracts
 //!
-//! Per AGENTS.md, runtime `br` code never invokes `Command::new("git")`;
-//! these tests use only `assert_cmd::Command::cargo_bin("br")` and
+//! Per AGENTS.md, runtime `agl` code never invokes `Command::new("git")`;
+//! these tests use only `assert_cmd::Command::cargo_bin("agl")` and
 //! `tempfile::TempDir`. The fixture workspace is created in-process via
-//! `br init` (idiomatic for the rest of the e2e suite) and corrupted
+//! `agl init` (idiomatic for the rest of the e2e suite) and corrupted
 //! with a `.gitignore` line that triggers the
 //! `gitignore.beads_inner` detector + the `doctor.gitignore_repair`
 //! fixer — currently the most thoroughly chokepoint-rewired path under
@@ -24,17 +24,17 @@
 //! Why not a checked-in fixture: the only existing
 //! `tests/fixtures/workspace_failures/*` cases route most of their
 //! repair work through legacy non-chokepointed paths (DB rebuild, WAL
-//! cleanup, etc.). A clean `br init` workspace plus an offending root
+//! cleanup, etc.). A clean `agl init` workspace plus an offending root
 //! `.gitignore` isolates the WP3-rewired chokepoint flow without
 //! dragging the as-yet-unmigrated repair paths into the assertion.
 
 mod common;
 
 use assert_cmd::Command;
-use beads_rust::cli::commands::doctor_subsystems::mutate::{
+use agent_ledger::cli::commands::doctor_subsystems::mutate::{
     Capabilities, DbArg, MutateContext, Op, mutate,
 };
-use beads_rust::franken_sync::Connection;
+use agent_ledger::franken_sync::Connection;
 use flate2::read::GzDecoder;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
@@ -49,15 +49,15 @@ use tempfile::TempDir;
 // Helpers
 // ---------------------------------------------------------------------------
 
-/// Make a fresh `br` invocation rooted at `cwd` with a hermetic env so
+/// Make a fresh `agl` invocation rooted at `cwd` with a hermetic env so
 /// tests don't pick up the developer's shell config.
 fn br_cmd(cwd: &Path) -> Command {
-    let mut cmd = Command::cargo_bin("br").expect("locate br binary");
+    let mut cmd = Command::cargo_bin("agl").expect("locate agl binary");
     cmd.current_dir(cwd);
     cmd.env("NO_COLOR", "1");
     cmd.env("RUST_LOG", "warn");
     cmd.env("HOME", cwd);
-    // Hermetic $PATH: a developer host with two `br` installs (install
+    // Hermetic $PATH: a developer host with two `agl` installs (install
     // script + cargo install) otherwise trips the `br_path_dupes` doctor
     // warning inside every spawned doctor run (beads_rust-ozdh).
     cmd.env("PATH", common::cli::deduplicated_br_path());
@@ -71,12 +71,12 @@ fn br_cmd(cwd: &Path) -> Command {
     cmd
 }
 
-/// Run `br init` in `cwd` and assert it succeeded.
+/// Run `agl init` in `cwd` and assert it succeeded.
 fn br_init(cwd: &Path) {
-    let out = br_cmd(cwd).arg("init").output().expect("br init spawned");
+    let out = br_cmd(cwd).arg("init").output().expect("agl init spawned");
     assert!(
         out.status.success(),
-        "br init failed: status={:?}\nstdout={}\nstderr={}",
+        "agl init failed: status={:?}\nstdout={}\nstderr={}",
         out.status,
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr),
@@ -128,7 +128,7 @@ fn repair_indexes_excludes_registered_peer_and_preserves_committed_wal() {
             .windows(sentinel.len())
             .any(|bytes| bytes == sentinel.as_bytes())
     );
-    let peer = beads_rust::sync::DatabaseOpenerLease::register(&db_path).unwrap();
+    let peer = agent_ledger::sync::DatabaseOpenerLease::register(&db_path).unwrap();
     let before: Vec<_> = fs::read_dir(&beads_dir)
         .unwrap()
         .map(|entry| entry.unwrap().path())
@@ -167,7 +167,7 @@ fn repair_indexes_excludes_registered_peer_and_preserves_committed_wal() {
         .unwrap();
     assert!(repaired.status.success(), "{repaired:?}");
     assert!(db_path.with_extension("db.pre-repair-indexes").is_file());
-    let storage = beads_rust::storage::SqliteStorage::open(&db_path).unwrap();
+    let storage = agent_ledger::storage::SqliteStorage::open(&db_path).unwrap();
     assert_eq!(
         storage.get_metadata("index_repair_sentinel").unwrap(),
         Some(sentinel.to_string())
@@ -175,7 +175,7 @@ fn repair_indexes_excludes_registered_peer_and_preserves_committed_wal() {
 }
 
 /// Plant the `gitignore.beads_inner` failure: a root `.gitignore` whose
-/// `.beads/` line shadows br's own ignore rules.
+/// `.beads/` line shadows agl's own ignore rules.
 fn corrupt_root_gitignore(cwd: &Path) {
     let body = "# project\nnode_modules\n.beads/\n";
     fs::write(cwd.join(".gitignore"), body).expect("write corrupt .gitignore");
@@ -238,7 +238,7 @@ fn is_runtime_lock_sidecar_name(rel: &Path) -> bool {
 fn sha256_hex(bytes: &[u8]) -> String {
     let mut h = Sha256::new();
     h.update(bytes);
-    beads_rust::util::hex_encode(&h.finalize())
+    agent_ledger::util::hex_encode(&h.finalize())
 }
 
 /// Locate the single run-dir under `<root>/.doctor/runs/`. Panics if
@@ -296,7 +296,7 @@ fn doctor_check<'a>(payload: &'a Value, name: &str) -> &'a Value {
 
 fn seed_blocked_cache_db(db_path: &Path, blocked_by: &str) {
     let conn = Connection::open(db_path.to_string_lossy().into_owned()).unwrap();
-    beads_rust::storage::schema::apply_schema(&conn).expect("apply current schema");
+    agent_ledger::storage::schema::apply_schema(&conn).expect("apply current schema");
     conn.execute(
         "CREATE TABLE IF NOT EXISTS blocked_issues_cache (
             issue_id TEXT PRIMARY KEY,
@@ -443,7 +443,7 @@ fn chokepoint_round_trip_gitignore() {
     let out = br_cmd(&root)
         .args(["doctor", "--repair", "--json"])
         .output()
-        .expect("br doctor --repair spawned");
+        .expect("agl doctor --repair spawned");
     let exit = out.status.code().unwrap_or(-1);
     assert!(
         matches!(exit, 0 | 2),
@@ -497,12 +497,12 @@ fn chokepoint_round_trip_gitignore() {
         assert!(ah.starts_with("sha256:") && ah.len() == 71, "ah={ah}");
     }
 
-    // Step 4: workspace is now healthy by br doctor's reckoning, at
+    // Step 4: workspace is now healthy by agl doctor's reckoning, at
     // least with respect to the gitignore.beads_inner check.
     let post_repair_doctor = br_cmd(&root)
         .args(["doctor", "--json"])
         .output()
-        .expect("br doctor (read-only) spawned");
+        .expect("agl doctor (read-only) spawned");
     let _post_exit = post_repair_doctor.status.code().unwrap_or(-1);
     let body = String::from_utf8_lossy(&post_repair_doctor.stdout);
     assert!(
@@ -522,10 +522,10 @@ fn chokepoint_round_trip_gitignore() {
     let undo = br_cmd(&root)
         .args(["doctor", "undo", &run_id, "--json"])
         .output()
-        .expect("br doctor undo spawned");
+        .expect("agl doctor undo spawned");
     assert!(
         undo.status.success(),
-        "br doctor undo failed: {}\n{}",
+        "agl doctor undo failed: {}\n{}",
         String::from_utf8_lossy(&undo.stdout),
         String::from_utf8_lossy(&undo.stderr),
     );
@@ -619,9 +619,9 @@ fn repair_refuses_when_run_dir_creation_fails() {
 
     let out = br_cmd(&root)
         .args(["doctor", "--repair", "--json"])
-        .env("BR_DOCTOR_RUNS_DIR", &bad_runs_root)
+        .env("AGL_DOCTOR_RUNS_DIR", &bad_runs_root)
         .output()
-        .expect("br doctor --repair spawned");
+        .expect("agl doctor --repair spawned");
 
     assert!(
         !out.status.success(),
@@ -677,7 +677,7 @@ fn chokepoint_dry_run_writes_no_files() {
     let out = br_cmd(&root)
         .args(["doctor", "--repair", "--dry-run", "--json"])
         .output()
-        .expect("br doctor --repair --dry-run spawned");
+        .expect("agl doctor --repair --dry-run spawned");
     assert!(
         out.status.success(),
         "dry-run should exit 0; got {:?}",
@@ -876,8 +876,8 @@ fn chokepoint_capabilities_envelope_v1() {
 
     let env_vars = env["env_vars"].as_array().expect("env_vars array");
     assert!(
-        env_vars.iter().any(|v| v == "BR_DOCTOR_RUNS_DIR"),
-        "BR_DOCTOR_RUNS_DIR missing from env_vars: {env_vars:?}"
+        env_vars.iter().any(|v| v == "AGL_DOCTOR_RUNS_DIR"),
+        "AGL_DOCTOR_RUNS_DIR missing from env_vars: {env_vars:?}"
     );
 }
 
@@ -935,9 +935,9 @@ fn chokepoint_robot_triage_envelope_v1() {
     }
     assert_eq!(
         env["capabilities_url"],
-        "br doctor capabilities --format json"
+        "agl doctor capabilities --format json"
     );
-    assert_eq!(env["robot_docs_command"], "br doctor robot-docs");
+    assert_eq!(env["robot_docs_command"], "agl doctor robot-docs");
 }
 
 // ---------------------------------------------------------------------------
@@ -1055,7 +1055,7 @@ fn chokepoint_db_exec_round_trip() {
 // Test 8 — undo of `Op::DbExec` re-inserts JSON snapshots
 //
 // Drives the same DELETE+INSERT shape Test 7 uses to PROVE the forward
-// path; then invokes `br doctor undo <run-id>` and asserts the cache
+// path; then invokes `agl doctor undo <run-id>` and asserts the cache
 // table is byte-equivalent to the pre-DELETE state (the corrupt row
 // reappears, the corrected row is gone). This proves the chokepoint
 // round-trip works for DB ops, not just file ops.
@@ -1087,19 +1087,19 @@ fn chokepoint_db_exec_undo_replay() {
     // undo path can re-open it for read.
     drop(ctx);
 
-    // Now invoke `br doctor undo <run-id>` against the workspace.
-    let bin_path = env!("CARGO_BIN_EXE_br");
+    // Now invoke `agl doctor undo <run-id>` against the workspace.
+    let bin_path = env!("CARGO_BIN_EXE_agl");
     let output = std::process::Command::new(bin_path)
         .args(["doctor", "undo", run_id, "--json"])
         .current_dir(&root)
         .env("RUST_LOG", "error")
-        .env("BR_NO_AUTOFLUSH", "1")
+        .env("AGL_NO_AUTOFLUSH", "1")
         .env("PATH", common::cli::deduplicated_br_path())
         .output()
-        .expect("invoke br doctor undo");
+        .expect("invoke agl doctor undo");
     assert!(
         output.status.success(),
-        "br doctor undo failed: status={:?} stderr={}",
+        "agl doctor undo failed: status={:?} stderr={}",
         output.status,
         String::from_utf8_lossy(&output.stderr)
     );
@@ -1119,7 +1119,7 @@ fn chokepoint_db_exec_undo_replay() {
 
 // ---------------------------------------------------------------------------
 // Test 9 (round-3 fresh-eyes follow-through, bead `beads_rust-sexc`):
-// `br doctor --repair` must serialize against concurrent mutating br
+// `agl doctor --repair` must serialize against concurrent mutating agl
 // invocations via the workspace `.beads/.write.lock`. The detection
 // surface is the structured `ConcurrencyLost` exit code (5) from
 // `doctor_subsystems::exit_codes`, NOT the generic `BeadsError::Config`
@@ -1128,7 +1128,7 @@ fn chokepoint_db_exec_undo_replay() {
 // We hold the lock from THIS test process by opening
 // `.beads/.write.lock` and `try_lock()`-ing the resulting `File`. That
 // installs the same advisory exclusive lock `blocking_write_lock_with_timeout`
-// installs, but from a different process than the subordinate `br`
+// installs, but from a different process than the subordinate `agl`
 // child we then spawn — proving the cross-process serialization
 // contract from the bead.
 // ---------------------------------------------------------------------------
@@ -1139,7 +1139,7 @@ fn chokepoint_repair_acquires_workspace_lock() {
     let root = tmp.path().to_path_buf();
 
     // Init a real workspace so .beads/.write.lock has a parent that
-    // exists and metadata.json is in place. Without `br init` the
+    // exists and metadata.json is in place. Without `agl init` the
     // doctor short-circuits with "missing .beads directory" and exits
     // BEFORE the lock guard runs, which is not the contention path we
     // want to test.
@@ -1148,7 +1148,7 @@ fn chokepoint_repair_acquires_workspace_lock() {
     let beads_dir = root.join(".beads");
     let lock_path = beads_dir.join(".write.lock");
 
-    // Hold the workspace write lock from the test process. The br
+    // Hold the workspace write lock from the test process. The agl
     // child below sees this as "another process holds the lock" and
     // must refuse with exit code 5.
     let lock_file = std::fs::OpenOptions::new()
@@ -1164,17 +1164,17 @@ fn chokepoint_repair_acquires_workspace_lock() {
 
     // Use a tiny lock_timeout so the child gives up quickly instead of
     // burning the default 30s timeout per the env's setting.
-    let bin_path = env!("CARGO_BIN_EXE_br");
+    let bin_path = env!("CARGO_BIN_EXE_agl");
     let output = std::process::Command::new(bin_path)
         .args(["--lock-timeout", "200", "doctor", "--repair", "--json"])
         .current_dir(&root)
         .env("RUST_LOG", "error")
-        .env("BR_NO_AUTOFLUSH", "1")
+        .env("AGL_NO_AUTOFLUSH", "1")
         .env("PATH", common::cli::deduplicated_br_path())
         .env_remove("BD_DB")
         .env_remove("BEADS_DB")
         .output()
-        .expect("invoke br doctor --repair");
+        .expect("invoke agl doctor --repair");
 
     // Exit code must be the structured ConcurrencyLost (5), per the
     // doctor_subsystems::exit_codes contract.
@@ -1216,12 +1216,12 @@ fn chokepoint_repair_acquires_workspace_lock() {
         .args(["--lock-timeout", "5000", "doctor", "--repair", "--json"])
         .current_dir(&root)
         .env("RUST_LOG", "error")
-        .env("BR_NO_AUTOFLUSH", "1")
+        .env("AGL_NO_AUTOFLUSH", "1")
         .env("PATH", common::cli::deduplicated_br_path())
         .env_remove("BD_DB")
         .env_remove("BEADS_DB")
         .output()
-        .expect("invoke br doctor --repair (post-release)");
+        .expect("invoke agl doctor --repair (post-release)");
     assert_ne!(
         output2.status.code(),
         Some(5),
@@ -1233,7 +1233,7 @@ fn chokepoint_repair_acquires_workspace_lock() {
 
 // ---------------------------------------------------------------------------
 // Test 9b (Phase-10 cold-prober follow-through, bead `beads_rust-mbpq`):
-// `br doctor --repair --dry-run` (and `--repair` in general) must refuse
+// `agl doctor --repair --dry-run` (and `--repair` in general) must refuse
 // IMMEDIATELY with exit 5 when another process holds the workspace lock,
 // NOT block up to --lock-timeout. The agent contract is "try-lock or
 // refuse"; the timing of the refusal is part of the contract.
@@ -1266,7 +1266,7 @@ fn chokepoint_repair_dry_run_refuses_on_lock_contention() {
         .try_lock()
         .expect("test should be uncontended at this point");
 
-    let bin_path = env!("CARGO_BIN_EXE_br");
+    let bin_path = env!("CARGO_BIN_EXE_agl");
     // Note: no `--lock-timeout` flag — relying on the doctor's default
     // try-once behavior introduced by the mbpq fix. If the fix
     // regresses, the child will wait for the 30s default and this
@@ -1276,12 +1276,12 @@ fn chokepoint_repair_dry_run_refuses_on_lock_contention() {
         .args(["doctor", "--repair", "--dry-run", "--json"])
         .current_dir(&root)
         .env("RUST_LOG", "error")
-        .env("BR_NO_AUTOFLUSH", "1")
+        .env("AGL_NO_AUTOFLUSH", "1")
         .env("PATH", common::cli::deduplicated_br_path())
         .env_remove("BD_DB")
         .env_remove("BEADS_DB")
         .output()
-        .expect("invoke br doctor --repair --dry-run");
+        .expect("invoke agl doctor --repair --dry-run");
     let elapsed = start.elapsed();
 
     assert!(
@@ -1318,7 +1318,7 @@ fn chokepoint_repair_dry_run_refuses_on_lock_contention() {
 /// `refuse_gates::run_all` must run BEFORE any fixer / `mutate()` call
 /// in the `--repair` flow. Plant a DB whose on-disk
 /// `PRAGMA user_version` is higher than the binary's
-/// `CURRENT_SCHEMA_VERSION` and assert `br doctor --repair` exits 4
+/// `CURRENT_SCHEMA_VERSION` and assert `agl doctor --repair` exits 4
 /// (`RefusedUnsafe`) with a structured envelope that names the
 /// `schema_version_downgrade` gate. Pure-precondition: workspace must
 /// remain unchanged on refusal.
@@ -1334,7 +1334,7 @@ fn chokepoint_refuse_gate_blocks_downgrade() {
     let db_path = root.join(".beads").join("beads.db");
     assert!(
         db_path.is_file(),
-        "br init must produce {}",
+        "agl init must produce {}",
         db_path.display()
     );
 
@@ -1370,18 +1370,18 @@ fn chokepoint_refuse_gate_blocks_downgrade() {
     // pure-read contract.
     let pre_state = hash_workspace(&root);
 
-    // Drive `br doctor --repair --json` and capture exit + stdout.
-    let bin_path = env!("CARGO_BIN_EXE_br");
+    // Drive `agl doctor --repair --json` and capture exit + stdout.
+    let bin_path = env!("CARGO_BIN_EXE_agl");
     let output = std::process::Command::new(bin_path)
         .args(["doctor", "--repair", "--json"])
         .current_dir(&root)
         .env("RUST_LOG", "error")
-        .env("BR_NO_AUTOFLUSH", "1")
+        .env("AGL_NO_AUTOFLUSH", "1")
         .env("PATH", common::cli::deduplicated_br_path())
         .env_remove("BD_DB")
         .env_remove("BEADS_DB")
         .output()
-        .expect("invoke br doctor --repair");
+        .expect("invoke agl doctor --repair");
 
     let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
     let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
@@ -1432,7 +1432,7 @@ fn chokepoint_refuse_gate_blocks_downgrade() {
     );
 }
 
-/// `br doctor --repair-indexes` is narrower than `--repair`, but it still
+/// `agl doctor --repair-indexes` is narrower than `--repair`, but it still
 /// mutates SQLite index b-trees. It must therefore honor the same WP1
 /// refuse-unsafe gates before snapshotting or running REINDEX.
 #[test]
@@ -1445,7 +1445,7 @@ fn chokepoint_repair_indexes_refuse_gate_blocks_downgrade() {
     let db_path = root.join(".beads").join("beads.db");
     assert!(
         db_path.is_file(),
-        "br init must produce {}",
+        "agl init must produce {}",
         db_path.display()
     );
 
@@ -1471,17 +1471,17 @@ fn chokepoint_repair_indexes_refuse_gate_blocks_downgrade() {
 
     let pre_state = hash_workspace(&root);
 
-    let bin_path = env!("CARGO_BIN_EXE_br");
+    let bin_path = env!("CARGO_BIN_EXE_agl");
     let output = std::process::Command::new(bin_path)
         .args(["doctor", "--repair-indexes", "--json"])
         .current_dir(&root)
         .env("RUST_LOG", "error")
-        .env("BR_NO_AUTOFLUSH", "1")
+        .env("AGL_NO_AUTOFLUSH", "1")
         .env("PATH", common::cli::deduplicated_br_path())
         .env_remove("BD_DB")
         .env_remove("BEADS_DB")
         .output()
-        .expect("invoke br doctor --repair-indexes");
+        .expect("invoke agl doctor --repair-indexes");
 
     let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
     let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
@@ -1517,10 +1517,10 @@ fn chokepoint_repair_indexes_refuse_gate_blocks_downgrade() {
 
 // ---------------------------------------------------------------------------
 // Test 11 (Phase-10 cold-prober follow-through, bead `beads_rust-s7nx`):
-// `br doctor` (flat, no --repair) in a directory that does not contain a
+// `agl doctor` (flat, no --repair) in a directory that does not contain a
 // `.beads/` workspace must exit with code 66 (`no_input`) per the
 // documented exit-code dictionary — NOT exit 0 or 1. The companion
-// `br doctor health` already handles this case cleanly; this test
+// `agl doctor health` already handles this case cleanly; this test
 // asserts the flat path agrees.
 // ---------------------------------------------------------------------------
 
@@ -1528,20 +1528,20 @@ fn chokepoint_repair_indexes_refuse_gate_blocks_downgrade() {
 fn chokepoint_doctor_in_non_beads_dir_exits_no_input() {
     let tmp = isolated_tempdir();
     let root = tmp.path().to_path_buf();
-    // Intentionally NO `br init` — this dir has no `.beads/`.
+    // Intentionally NO `agl init` — this dir has no `.beads/`.
     assert!(!root.join(".beads").exists());
 
-    let bin_path = env!("CARGO_BIN_EXE_br");
+    let bin_path = env!("CARGO_BIN_EXE_agl");
     let output = std::process::Command::new(bin_path)
         .args(["doctor", "--json"])
         .current_dir(&root)
         .env("RUST_LOG", "error")
-        .env("BR_NO_AUTOFLUSH", "1")
+        .env("AGL_NO_AUTOFLUSH", "1")
         .env("PATH", common::cli::deduplicated_br_path())
         .env_remove("BD_DB")
         .env_remove("BEADS_DB")
         .output()
-        .expect("invoke br doctor");
+        .expect("invoke agl doctor");
 
     assert_eq!(
         output.status.code(),
@@ -1586,18 +1586,18 @@ fn legacy_op_audit_for_page_corruption_repair() {
             "--no-auto-flush",
         ])
         .output()
-        .expect("br create spawned");
+        .expect("agl create spawned");
     assert!(
         seed.status.success(),
-        "br create failed: stdout={} stderr={}",
+        "agl create failed: stdout={} stderr={}",
         String::from_utf8_lossy(&seed.stdout),
         String::from_utf8_lossy(&seed.stderr)
     );
     let flush = br_cmd(&root)
         .args(["sync", "--flush-only"])
         .output()
-        .expect("br sync spawned");
-    assert!(flush.status.success(), "br sync --flush-only failed");
+        .expect("agl sync spawned");
+    assert!(flush.status.success(), "agl sync --flush-only failed");
 
     // Force any WAL contents into the main DB before we corrupt the page,
     // otherwise the corrupted page may be masked by an uncheckpointed
@@ -1625,12 +1625,12 @@ fn legacy_op_audit_for_page_corruption_repair() {
     let pre_repair_db_bytes = fs::read(&db_path).expect("read corrupted db");
     let pre_repair_db_hash = sha256_hex(&pre_repair_db_bytes);
 
-    // Run `br doctor --repair --json`. We don't assert exit 0 because
+    // Run `agl doctor --repair --json`. We don't assert exit 0 because
     // page-malformed corruption may still surface non-fatal warnings.
     let out = br_cmd(&root)
         .args(["doctor", "--repair", "--json"])
         .output()
-        .expect("br doctor --repair spawned");
+        .expect("agl doctor --repair spawned");
     let exit = out.status.code().unwrap_or(-1);
     assert!(
         matches!(exit, 0..=2),
@@ -1722,7 +1722,7 @@ fn legacy_op_audit_for_page_corruption_repair() {
         backup_path.display()
     );
 
-    // Run `br doctor undo` and verify it does not fault on legacy_op
+    // Run `agl doctor undo` and verify it does not fault on legacy_op
     // entries. The byte-exact post-repair restoration may not match
     // the pre-repair file (DB-family rewrites change page-level bytes), but
     // undo must not surface as a hard failure for the legacy_op rows.
@@ -1734,10 +1734,10 @@ fn legacy_op_audit_for_page_corruption_repair() {
     let undo = br_cmd(&root)
         .args(["doctor", "undo", &run_id, "--json"])
         .output()
-        .expect("br doctor undo spawned");
+        .expect("agl doctor undo spawned");
     assert!(
         undo.status.success(),
-        "br doctor undo failed: stdout={} stderr={}",
+        "agl doctor undo failed: stdout={} stderr={}",
         String::from_utf8_lossy(&undo.stdout),
         String::from_utf8_lossy(&undo.stderr)
     );
@@ -1763,13 +1763,13 @@ fn seed_dirty_issue_and_corrupt_db(root: &Path) -> String {
     let flushed = br_cmd(root)
         .args(["create", "--title", "flushed fine", "--priority", "2"])
         .output()
-        .expect("br create spawned");
-    assert!(flushed.status.success(), "br create (flushed) failed");
+        .expect("agl create spawned");
+    assert!(flushed.status.success(), "agl create (flushed) failed");
     let flush = br_cmd(root)
         .args(["sync", "--flush-only"])
         .output()
-        .expect("br sync spawned");
-    assert!(flush.status.success(), "br sync --flush-only failed");
+        .expect("agl sync spawned");
+    assert!(flush.status.success(), "agl sync --flush-only failed");
 
     let dirty = br_cmd(root)
         .args([
@@ -1781,14 +1781,14 @@ fn seed_dirty_issue_and_corrupt_db(root: &Path) -> String {
             "--no-auto-flush",
         ])
         .output()
-        .expect("br create spawned");
-    assert!(dirty.status.success(), "br create (dirty) failed");
+        .expect("agl create spawned");
+    assert!(dirty.status.success(), "agl create (dirty) failed");
 
     let list = br_cmd(root)
         .args(["list", "--json"])
         .output()
-        .expect("br list spawned");
-    assert!(list.status.success(), "br list --json failed");
+        .expect("agl list spawned");
+    assert!(list.status.success(), "agl list --json failed");
     let listed = parse_trailing_json(&String::from_utf8_lossy(&list.stdout));
     let dirty_id = listed["issues"]
         .as_array()
@@ -1825,10 +1825,10 @@ fn repair_rebuild_preserves_dirty_unflushed_issue() {
     let out = br_cmd(&root)
         .args(["doctor", "--repair", "--json"])
         .output()
-        .expect("br doctor --repair spawned");
+        .expect("agl doctor --repair spawned");
     assert!(
         out.status.success(),
-        "br doctor --repair must verify after preserving the dirty issue: \
+        "agl doctor --repair must verify after preserving the dirty issue: \
          stdout={}\nstderr={}",
         String::from_utf8_lossy(&out.stdout),
         String::from_utf8_lossy(&out.stderr)
@@ -1862,7 +1862,7 @@ fn repair_rebuild_preserves_dirty_unflushed_issue() {
     let show = br_cmd(&root)
         .args(["show", &dirty_id, "--json"])
         .output()
-        .expect("br show spawned");
+        .expect("agl show spawned");
     assert!(
         show.status.success(),
         "preserved issue {dirty_id} vanished across --repair: stderr={}",
@@ -1873,7 +1873,7 @@ fn repair_rebuild_preserves_dirty_unflushed_issue() {
     let status = br_cmd(&root)
         .args(["sync", "--status", "--json"])
         .output()
-        .expect("br sync --status spawned");
+        .expect("agl sync --status spawned");
     let status_json = parse_trailing_json(&String::from_utf8_lossy(&status.stdout));
     assert_eq!(
         status_json["dirty_count"], 1,
@@ -1882,7 +1882,7 @@ fn repair_rebuild_preserves_dirty_unflushed_issue() {
     let flush = br_cmd(&root)
         .args(["sync", "--flush-only"])
         .output()
-        .expect("br sync spawned");
+        .expect("agl sync spawned");
     assert!(flush.status.success(), "post-repair flush failed");
     let jsonl =
         fs::read_to_string(root.join(".beads").join("issues.jsonl")).expect("read issues.jsonl");
@@ -1918,10 +1918,10 @@ fn startup_auto_recovery_preserves_dirty_unflushed_issue() {
     let list = br_cmd(&root)
         .args(["list", "--json"])
         .output()
-        .expect("br list spawned");
+        .expect("agl list spawned");
     assert!(
         list.status.success(),
-        "br list must auto-recover: stderr={}",
+        "agl list must auto-recover: stderr={}",
         String::from_utf8_lossy(&list.stderr)
     );
     let listed = parse_trailing_json(&String::from_utf8_lossy(&list.stdout));
@@ -1940,7 +1940,7 @@ fn startup_auto_recovery_preserves_dirty_unflushed_issue() {
     let status = br_cmd(&root)
         .args(["sync", "--status", "--json"])
         .output()
-        .expect("br sync --status spawned");
+        .expect("agl sync --status spawned");
     let status_json = parse_trailing_json(&String::from_utf8_lossy(&status.stdout));
     assert_eq!(
         status_json["dirty_count"], 1,
@@ -1963,8 +1963,8 @@ struct StartupRecoveryFixture {
 fn startup_fixture_run(root: &Path, args: &[&str], label: &str) -> std::process::Output {
     let mut cmd = br_cmd(root);
     for key in [
-        "BR_DISABLE_READ_ONLY_FAST_OPEN",
-        "BR_OUTPUT_FORMAT",
+        "AGL_DISABLE_READ_ONLY_FAST_OPEN",
+        "AGL_OUTPUT_FORMAT",
         "TOON_DEFAULT_FORMAT",
         "TOON_STATS",
     ] {
@@ -2153,7 +2153,7 @@ impl StartupRecoveryFixture {
         let db_path = self.root.join(".beads/beads.db");
         let conn = Connection::open(db_path.to_string_lossy().into_owned())
             .expect("open fixture for page location");
-        let integer = |row: beads_rust::franken_sync::Row| {
+        let integer = |row: agent_ledger::franken_sync::Row| {
             row.get(0)
                 .and_then(fsqlite_types::SqliteValue::as_integer)
                 .and_then(|value| u64::try_from(value).ok())
@@ -2447,7 +2447,7 @@ fn assert_startup_refuses_with_diagnostics(
         };
         for detail in [
             "Automatic database recovery refused",
-            "br doctor --repair",
+            "agl doctor --repair",
             ".br_recovery",
         ]
         .into_iter()
@@ -2690,7 +2690,7 @@ fn repair_keeps_preservation_unverified_after_later_local_sidecar_repair() {
         fs::read(root.join(".beads/issues.jsonl")).unwrap(),
         fixture.jsonl
     );
-    let storage = beads_rust::storage::SqliteStorage::open(&root.join(".beads/beads.db")).unwrap();
+    let storage = agent_ledger::storage::SqliteStorage::open(&root.join(".beads/beads.db")).unwrap();
     assert!(storage.get_issue(&fixture.db_only_id).unwrap().is_none());
     assert_eq!(
         storage.get_issue(&fixture.issue_id).unwrap().unwrap().title,
@@ -2716,7 +2716,7 @@ fn repair_rebuild_reports_dirty_restore_failure_and_retains_repeat_evidence() {
     conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
         .expect("checkpoint relationship damage");
     conn.close().expect("close damaged relationship fixture");
-    let source = beads_rust::storage::SqliteStorage::open(&db_path)
+    let source = agent_ledger::storage::SqliteStorage::open(&db_path)
         .expect("source database remains readable");
     assert_eq!(
         source.get_dependencies_full(&fixture.issue_id).unwrap()[0]
@@ -2752,7 +2752,7 @@ fn repair_rebuild_reports_dirty_restore_failure_and_retains_repeat_evidence() {
     before.assert_repair_retained_sources(&fixture);
 
     let rebuilt =
-        beads_rust::storage::SqliteStorage::open(&db_path).expect("open reconstructed database");
+        agent_ledger::storage::SqliteStorage::open(&db_path).expect("open reconstructed database");
     assert_eq!(
         rebuilt.get_issue(&fixture.issue_id).unwrap().unwrap().title,
         "flushed title",
@@ -2771,7 +2771,7 @@ fn repair_rebuild_reports_dirty_restore_failure_and_retains_repeat_evidence() {
             .unwrap()
             .unwrap()
             .status,
-        beads_rust::model::Status::Tombstone,
+        agent_ledger::model::Status::Tombstone,
         "independently successful tombstone restoration must survive"
     );
     drop(rebuilt);
@@ -2802,7 +2802,7 @@ fn repair_rebuild_reports_unreadable_dirty_issue_and_repeated_loss() {
             .all(|id| id != fixture.db_only_id.as_str()),
         "an unreadable issue must not be counted as preserved: {repair}"
     );
-    let storage = beads_rust::storage::SqliteStorage::open(&fixture.root.join(".beads/beads.db"))
+    let storage = agent_ledger::storage::SqliteStorage::open(&fixture.root.join(".beads/beads.db"))
         .expect("open reconstructed database");
     assert!(storage.get_issue(&fixture.db_only_id).unwrap().is_none());
     assert_eq!(
@@ -3062,7 +3062,7 @@ fn startup_auto_recovery_refuses_unreadable_relationships() {
         );
         assert_eq!(shown[0]["title"], "unflushed local title");
         let storage =
-            beads_rust::storage::SqliteStorage::open(&fixture.root.join(".beads/beads.db"))
+            agent_ledger::storage::SqliteStorage::open(&fixture.root.join(".beads/beads.db"))
                 .expect("open partially preserved database");
         let comments = storage.get_comments(&fixture.issue_id).unwrap();
         assert!(
@@ -3226,7 +3226,7 @@ fn assert_complete_recovered_unflushed_state(
             .iter()
             .any(|issue| issue["id"] == fixture.db_only_id)
     );
-    let storage = beads_rust::storage::SqliteStorage::open(&fixture.root.join(".beads/beads.db"))
+    let storage = agent_ledger::storage::SqliteStorage::open(&fixture.root.join(".beads/beads.db"))
         .expect("open recovered database");
     assert_eq!(
         storage.get_issue(&fixture.issue_id).unwrap().unwrap().title,
@@ -3260,7 +3260,7 @@ fn assert_complete_recovered_unflushed_state(
             .unwrap()
             .unwrap()
             .status,
-        beads_rust::model::Status::Tombstone
+        agent_ledger::model::Status::Tombstone
     );
     let dirty = storage.get_dirty_issue_ids().unwrap();
     for id in [
@@ -3403,8 +3403,8 @@ fn repair_rebuild_keeps_dirty_rows_and_names_unreadable_comments() {
     let create = br_cmd(&root)
         .args(["create", "--title", "flushed title", "--json"])
         .output()
-        .expect("br create spawned");
-    assert!(create.status.success(), "br create failed");
+        .expect("agl create spawned");
+    assert!(create.status.success(), "agl create failed");
     let id = parse_trailing_json(&String::from_utf8_lossy(&create.stdout))["id"]
         .as_str()
         .expect("created id")
@@ -3412,8 +3412,8 @@ fn repair_rebuild_keeps_dirty_rows_and_names_unreadable_comments() {
     let flush = br_cmd(&root)
         .args(["sync", "--flush-only"])
         .output()
-        .expect("br sync spawned");
-    assert!(flush.status.success(), "br sync --flush-only failed");
+        .expect("agl sync spawned");
+    assert!(flush.status.success(), "agl sync --flush-only failed");
     for args in [
         vec![
             "update",
@@ -3430,7 +3430,7 @@ fn repair_rebuild_keeps_dirty_rows_and_names_unreadable_comments() {
             "--no-auto-flush",
         ],
     ] {
-        let out = br_cmd(&root).args(&args).output().expect("br spawned");
+        let out = br_cmd(&root).args(&args).output().expect("agl spawned");
         assert!(out.status.success(), "br {args:?} failed");
     }
 
@@ -3465,7 +3465,7 @@ fn repair_rebuild_keeps_dirty_rows_and_names_unreadable_comments() {
     let out = br_cmd(&root)
         .args(["doctor", "--repair", "--json"])
         .output()
-        .expect("br doctor --repair spawned");
+        .expect("agl doctor --repair spawned");
     let repair = assert_partial_preservation_repair(&root, &out, &[&id, "comments"]);
     assert!(
         repair["preserved_dirty_issue_ids"]
@@ -3486,7 +3486,7 @@ fn repair_rebuild_keeps_dirty_rows_and_names_unreadable_comments() {
     let show = br_cmd(&root)
         .args(["show", &id, "--json"])
         .output()
-        .expect("br show spawned");
+        .expect("agl show spawned");
     assert!(
         show.status.success(),
         "preserved issue {id} must be readable"
@@ -3598,7 +3598,7 @@ fn e2e_reviewed_schema_migration_plan_apply_barrier_and_non_deleting_undo() {
         String::from_utf8_lossy(&refused.stderr)
     );
     assert!(
-        refusal_text.contains("br doctor migrate-schema heal")
+        refusal_text.contains("agl doctor migrate-schema heal")
             && refusal_text.contains("bd-e2e-schema"),
         "refusal must name the heal command and the database-only issue: {refusal_text}"
     );
@@ -3633,7 +3633,7 @@ fn e2e_reviewed_schema_migration_plan_apply_barrier_and_non_deleting_undo() {
     assert_eq!(plan_json["from_version"], 14);
     assert_eq!(
         plan_json["to_version"],
-        beads_rust::storage::schema::CURRENT_SCHEMA_VERSION
+        agent_ledger::storage::schema::CURRENT_SCHEMA_VERSION
     );
     let token = plan_json["plan_token"]
         .as_str()
@@ -3673,7 +3673,7 @@ fn e2e_reviewed_schema_migration_plan_apply_barrier_and_non_deleting_undo() {
         .to_string();
     assert_eq!(
         db_user_version(&db_path),
-        i64::from(beads_rust::storage::schema::CURRENT_SCHEMA_VERSION)
+        i64::from(agent_ledger::storage::schema::CURRENT_SCHEMA_VERSION)
     );
     let run_dir = root
         .join(".beads/.br_recovery/schema-migrations")
@@ -3712,7 +3712,7 @@ fn e2e_reviewed_schema_migration_plan_apply_barrier_and_non_deleting_undo() {
     );
     assert_eq!(
         db_user_version(&db_path),
-        i64::from(beads_rust::storage::schema::CURRENT_SCHEMA_VERSION)
+        i64::from(agent_ledger::storage::schema::CURRENT_SCHEMA_VERSION)
     );
 
     let undo = br_cmd(&root)
@@ -3747,7 +3747,7 @@ fn e2e_reviewed_schema_migration_plan_apply_barrier_and_non_deleting_undo() {
 }
 
 // ---------------------------------------------------------------------------
-// `br doctor explain` is a real command (beads_rust-v7o2.3): it resolves a
+// `agl doctor explain` is a real command (beads_rust-v7o2.3): it resolves a
 // finding id or check name through the registry, re-runs the flat checks
 // against the workspace, and names the fixer that addresses the finding.
 // ---------------------------------------------------------------------------
@@ -3796,7 +3796,7 @@ fn doctor_explain_reports_live_observation_and_fixers() {
     assert!(
         fixers[0]["dry_run_command"]
             .as_str()
-            .is_some_and(|c| c.starts_with("br doctor --repair --dry-run --only ")),
+            .is_some_and(|c| c.starts_with("agl doctor --repair --dry-run --only ")),
         "dry-run command shape: {env}"
     );
     assert!(
@@ -3926,7 +3926,7 @@ fn doctor_capabilities_command_filter_narrows_the_envelope() {
     );
 }
 
-/// `br doctor --selftest` drives this binary through a full lifecycle in a
+/// `agl doctor --selftest` drives this binary through a full lifecycle in a
 /// throwaway workspace: exit 0 with a receipt whose every step passed, the
 /// caller's workspace byte-identical afterwards, the temp workspace removed
 /// (kept under `--selftest-dir` with `--keep`), and an unwritable
@@ -4057,7 +4057,7 @@ fn read_bundle(path: &Path) -> BTreeMap<String, Vec<u8>> {
     members
 }
 
-/// `br doctor --bundle` writes the incident-evidence archive the health
+/// `agl doctor --bundle` writes the incident-evidence archive the health
 /// contract promises: command captures, listings, family hashes, the
 /// read-only table dumps, and redacted copies; database bytes and
 /// `issues.jsonl` only on request; never overwrites an existing file.

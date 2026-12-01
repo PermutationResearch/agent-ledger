@@ -55,7 +55,7 @@ impl DatasetMetadata {
     }
 }
 
-const SOURCE_COMMIT_OVERRIDE_ENV: &str = "BR_DATASET_SOURCE_COMMIT";
+const SOURCE_COMMIT_OVERRIDE_ENV: &str = "AGL_DATASET_SOURCE_COMMIT";
 const SOURCE_COMMIT_OVERRIDE_ENVS: &[&str] = &[
     SOURCE_COMMIT_OVERRIDE_ENV,
     "RCH_SOURCE_COMMIT",
@@ -74,7 +74,7 @@ const WORKSPACE_FAILURE_FIXTURE_DIR: &str = "tests/fixtures/workspace_failures";
 /// Known datasets for testing.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum KnownDataset {
-    BeadsRust,
+    AgentLedger,
     BeadsViewer,
     CodingAgentSessionSearch,
     BrennerBot,
@@ -83,8 +83,8 @@ pub enum KnownDataset {
 impl KnownDataset {
     pub const fn name(self) -> &'static str {
         match self {
-            Self::BeadsRust => "beads_rust",
-            Self::BeadsViewer => "beads_viewer",
+            Self::AgentLedger => "agent_ledger",
+            Self::BeadsViewer => "agent-ledger-viewer",
             Self::CodingAgentSessionSearch => "coding_agent_session_search",
             Self::BrennerBot => "brenner_bot",
         }
@@ -92,9 +92,9 @@ impl KnownDataset {
 
     pub fn source_path(self) -> PathBuf {
         match self {
-            // Use CARGO_MANIFEST_DIR for BeadsRust since we're running from within the repo
-            Self::BeadsRust => PathBuf::from(env!("CARGO_MANIFEST_DIR")),
-            Self::BeadsViewer => PathBuf::from("/data/projects/beads_viewer"),
+            // Use CARGO_MANIFEST_DIR for AgentLedger since we're running from within the repo
+            Self::AgentLedger => PathBuf::from(env!("CARGO_MANIFEST_DIR")),
+            Self::BeadsViewer => PathBuf::from("/data/projects/agent-ledger-viewer"),
             Self::CodingAgentSessionSearch => {
                 PathBuf::from("/data/projects/coding_agent_session_search")
             }
@@ -108,7 +108,7 @@ impl KnownDataset {
 
     pub const fn all() -> &'static [Self] {
         &[
-            Self::BeadsRust,
+            Self::AgentLedger,
             Self::BeadsViewer,
             Self::CodingAgentSessionSearch,
             Self::BrennerBot,
@@ -250,11 +250,11 @@ pub fn isolated_workspace_failure_fixture(
         .prefix("br-workspace-failure-")
         .disable_cleanup(true)
         .tempdir()?;
-    // Canonicalize the workspace root so it matches what `br where`/`info`
-    // report: br resolves its database/JSONL paths through the canonical
+    // Canonicalize the workspace root so it matches what `agl where`/`info`
+    // report: agl resolves its database/JSONL paths through the canonical
     // `.beads` dir, and on macOS the raw system temp root is `/var/...` (a
     // symlink to `/private/var/...`). Comparing an un-canonicalized fixture
-    // path against br's canonical output would spuriously fail there.
+    // path against agl's canonical output would spuriously fail there.
     let root = dunce::canonicalize(temp_dir.path())?;
     copy_workspace_failure_fixture_root(&fixture.root, &root)?;
 
@@ -492,7 +492,7 @@ impl IsolatedDataset {
             root,
             beads_dir,
             metadata,
-            source_dataset: KnownDataset::BeadsRust, // Placeholder
+            source_dataset: KnownDataset::AgentLedger, // Placeholder
         })
     }
 
@@ -501,7 +501,7 @@ impl IsolatedDataset {
         &self.root
     }
 
-    /// Upgrade the isolated copy through br's reviewed schema-migration
+    /// Upgrade the isolated copy through agl's reviewed schema-migration
     /// workflow. The source dataset remains untouched.
     pub fn migrate_to_current_schema(&self) -> std::io::Result<()> {
         migrate_workspace_to_current_schema(&self.root)
@@ -529,7 +529,7 @@ impl IsolatedDataset {
 
 /// Upgrade a copied fixture through the public plan/apply workflow.
 pub fn migrate_workspace_to_current_schema(root: &Path) -> std::io::Result<()> {
-    let binary = assert_cmd::cargo::cargo_bin!("br");
+    let binary = assert_cmd::cargo::cargo_bin!("agl");
     let plan = std::process::Command::new(binary)
         .args(["doctor", "migrate-schema", "plan", "--json"])
         .current_dir(root)
@@ -743,7 +743,7 @@ fn hash_beads_directory(beads_dir: &Path) -> std::io::Result<String> {
         }
     }
 
-    Ok(beads_rust::util::hex_encode(&hasher.finalize())[..16].to_string())
+    Ok(agent_ledger::util::hex_encode(&hasher.finalize())[..16].to_string())
 }
 
 fn normalize_source_commit(value: &str) -> Option<String> {
@@ -808,8 +808,8 @@ fn get_git_commit(repo_path: &Path) -> Option<String> {
 // Dataset Override Support (beads_rust-b4nj)
 // =============================================================================
 
-const DATASET_REPLAY_ENV: &str = "BR_DATASET_REPLAY";
-const DATASET_REPLAY_REASON_ENV: &str = "BR_DATASET_REPLAY_REASON";
+const DATASET_REPLAY_ENV: &str = "AGL_DATASET_REPLAY";
+const DATASET_REPLAY_REASON_ENV: &str = "AGL_DATASET_REPLAY_REASON";
 
 fn dataset_replay_override_with(
     mut read_env: impl FnMut(&str) -> Option<OsString>,
@@ -822,30 +822,30 @@ fn dataset_replay_override_with(
         _ => {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::InvalidInput,
-                "explicit corpus replay requires nonempty BR_DATASET_REPLAY and BR_DATASET_REPLAY_REASON",
+                "explicit corpus replay requires nonempty AGL_DATASET_REPLAY and AGL_DATASET_REPLAY_REASON",
             ));
         }
     };
     let reason = reason.into_string().map_err(|_| {
         std::io::Error::new(
             std::io::ErrorKind::InvalidInput,
-            "BR_DATASET_REPLAY_REASON must be UTF-8 text",
+            "AGL_DATASET_REPLAY_REASON must be UTF-8 text",
         )
     })?;
     if reason.trim().is_empty() {
         return Err(std::io::Error::new(
             std::io::ErrorKind::InvalidInput,
-            "BR_DATASET_REPLAY_REASON must explain the explicit corpus replay",
+            "AGL_DATASET_REPLAY_REASON must explain the explicit corpus replay",
         ));
     }
     Ok(Some(
-        DatasetOverride::new(path, reason).with_name(KnownDataset::BeadsRust.name()),
+        DatasetOverride::new(path, reason).with_name(KnownDataset::AgentLedger.name()),
     ))
 }
 
-/// Prepare the BeadsRust corpus for the five history, label and read-concurrency
-/// replay tests. `BR_DATASET_REPLAY` names a workspace containing `.beads`, and
-/// `BR_DATASET_REPLAY_REASON` records why that corpus was selected. The normal
+/// Prepare the AgentLedger corpus for the five history, label and read-concurrency
+/// replay tests. `AGL_DATASET_REPLAY` names a workspace containing `.beads`, and
+/// `AGL_DATASET_REPLAY_REASON` records why that corpus was selected. The normal
 /// dataset remains the default; explicit replay never skips or rebuilds JSONL
 /// into a replacement dataset when its source or reviewed migration is invalid.
 pub fn isolated_beads_rust_replay(
@@ -877,11 +877,11 @@ pub fn isolated_beads_rust_replay(
         }
         isolated_from_override(&override_config)?
     } else {
-        if !DatasetRegistry::new().is_available(KnownDataset::BeadsRust) {
-            eprintln!("Skipping {test_name}: beads_rust dataset not available");
+        if !DatasetRegistry::new().is_available(KnownDataset::AgentLedger) {
+            eprintln!("Skipping {test_name}: agent_ledger dataset not available");
             return Ok(None);
         }
-        IsolatedDataset::from_dataset(KnownDataset::BeadsRust)?
+        IsolatedDataset::from_dataset(KnownDataset::AgentLedger)?
     };
     if isolated.metadata.is_override {
         isolated.temp_dir.disable_cleanup(true);
@@ -904,7 +904,7 @@ pub fn isolated_beads_rust_replay(
             && error.kind() == std::io::ErrorKind::Unsupported;
         let retained = isolated.temp_dir.keep();
         let message = format!(
-            "{test_name}: migrate isolated beads_rust dataset: {error}; failing workspace retained at {}",
+            "{test_name}: migrate isolated agent_ledger dataset: {error}; failing workspace retained at {}",
             retained.display()
         );
         if skip_default {
@@ -1031,7 +1031,7 @@ pub fn isolated_from_override(
         root,
         beads_dir,
         metadata,
-        source_dataset: KnownDataset::BeadsRust, // Placeholder for overrides
+        source_dataset: KnownDataset::AgentLedger, // Placeholder for overrides
     })
 }
 
@@ -1077,7 +1077,7 @@ impl IntegrityCheckResult {
 /// # Example
 ///
 /// ```ignore
-/// let mut guard = DatasetIntegrityGuard::new(KnownDataset::BeadsRust)?;
+/// let mut guard = DatasetIntegrityGuard::new(KnownDataset::AgentLedger)?;
 /// guard.verify_before().assert_ok();
 ///
 /// // ... run tests ...
@@ -1292,7 +1292,7 @@ impl DatasetProvenance {
 /// # Example
 ///
 /// ```ignore
-/// let provenance = run_with_integrity(KnownDataset::BeadsRust, |isolated| {
+/// let provenance = run_with_integrity(KnownDataset::AgentLedger, |isolated| {
 ///     // ... run test commands on isolated.workspace_root() ...
 ///     Ok(())
 /// })?;
@@ -1337,15 +1337,15 @@ mod tests {
 
     fn isolated_beads_rust_or_skip(test_name: &str) -> Option<IsolatedDataset> {
         let registry = DatasetRegistry::new();
-        if !registry.is_available(KnownDataset::BeadsRust) {
-            eprintln!("Skipping {test_name}: beads_rust dataset not available (no beads.db in CI)");
+        if !registry.is_available(KnownDataset::AgentLedger) {
+            eprintln!("Skipping {test_name}: agent_ledger dataset not available (no beads.db in CI)");
             return None;
         }
 
-        match IsolatedDataset::from_dataset(KnownDataset::BeadsRust) {
+        match IsolatedDataset::from_dataset(KnownDataset::AgentLedger) {
             Ok(isolated) => Some(isolated),
             Err(error) => {
-                eprintln!("Skipping {test_name}: failed to copy beads_rust dataset: {error}");
+                eprintln!("Skipping {test_name}: failed to copy agent_ledger dataset: {error}");
                 None
             }
         }
@@ -1354,9 +1354,9 @@ mod tests {
     #[test]
     fn test_registry_creation() {
         let registry = DatasetRegistry::new();
-        // beads_rust may not be available in CI (no beads.db)
+        // agent_ledger may not be available in CI (no beads.db)
         // Just verify the registry can be created
-        let _ = registry.is_available(KnownDataset::BeadsRust);
+        let _ = registry.is_available(KnownDataset::AgentLedger);
     }
 
     #[test]
@@ -1370,7 +1370,7 @@ mod tests {
         assert!(isolated.beads_dir.join("beads.db").exists());
 
         // Verify metadata was captured
-        assert_eq!(isolated.metadata.name, "beads_rust");
+        assert_eq!(isolated.metadata.name, "agent_ledger");
         assert!(isolated.metadata.issue_count > 0);
         assert!(isolated.metadata.copy_duration.is_some());
     }
@@ -1387,22 +1387,22 @@ mod tests {
         assert!(!isolated.beads_dir.exists());
     }
 
-    /// Helper to check if `beads_rust` dataset is available (has `beads.db`)
+    /// Helper to check if `agent_ledger` dataset is available (has `beads.db`)
     fn beads_rust_available() -> bool {
-        DatasetRegistry::new().is_available(KnownDataset::BeadsRust)
+        DatasetRegistry::new().is_available(KnownDataset::AgentLedger)
     }
 
     #[test]
     fn test_source_integrity_check() {
         if !beads_rust_available() {
-            eprintln!("Skipping test_source_integrity_check: beads_rust dataset not available");
+            eprintln!("Skipping test_source_integrity_check: agent_ledger dataset not available");
             return;
         }
 
         let registry = DatasetRegistry::new();
 
         // This should pass (source unchanged during test)
-        let result = registry.verify_source_integrity(KnownDataset::BeadsRust);
+        let result = registry.verify_source_integrity(KnownDataset::AgentLedger);
         assert!(result.is_ok(), "Source integrity check failed: {result:?}");
     }
 
@@ -1413,14 +1413,14 @@ mod tests {
     #[test]
     fn test_integrity_guard_creation() {
         if !beads_rust_available() {
-            eprintln!("Skipping test_integrity_guard_creation: beads_rust dataset not available");
+            eprintln!("Skipping test_integrity_guard_creation: agent_ledger dataset not available");
             return;
         }
 
         let guard =
-            DatasetIntegrityGuard::new(KnownDataset::BeadsRust).expect("should create guard");
+            DatasetIntegrityGuard::new(KnownDataset::AgentLedger).expect("should create guard");
 
-        assert_eq!(guard.dataset_name(), "beads_rust");
+        assert_eq!(guard.dataset_name(), "agent_ledger");
         assert!(!guard.original_hash().is_empty());
         assert!(!guard.fully_verified()); // Not yet verified
     }
@@ -1429,13 +1429,13 @@ mod tests {
     fn test_integrity_guard_verify_before() {
         if !beads_rust_available() {
             eprintln!(
-                "Skipping test_integrity_guard_verify_before: beads_rust dataset not available"
+                "Skipping test_integrity_guard_verify_before: agent_ledger dataset not available"
             );
             return;
         }
 
         let mut guard =
-            DatasetIntegrityGuard::new(KnownDataset::BeadsRust).expect("should create guard");
+            DatasetIntegrityGuard::new(KnownDataset::AgentLedger).expect("should create guard");
 
         let result = guard.verify_before();
         assert!(result.passed, "Before check failed: {}", result.message);
@@ -1446,13 +1446,13 @@ mod tests {
     fn test_integrity_guard_verify_after() {
         if !beads_rust_available() {
             eprintln!(
-                "Skipping test_integrity_guard_verify_after: beads_rust dataset not available"
+                "Skipping test_integrity_guard_verify_after: agent_ledger dataset not available"
             );
             return;
         }
 
         let mut guard =
-            DatasetIntegrityGuard::new(KnownDataset::BeadsRust).expect("should create guard");
+            DatasetIntegrityGuard::new(KnownDataset::AgentLedger).expect("should create guard");
 
         // Verify both before and after
         let before = guard.verify_before();
@@ -1468,18 +1468,18 @@ mod tests {
     #[test]
     fn test_integrity_guard_to_json() {
         if !beads_rust_available() {
-            eprintln!("Skipping test_integrity_guard_to_json: beads_rust dataset not available");
+            eprintln!("Skipping test_integrity_guard_to_json: agent_ledger dataset not available");
             return;
         }
 
         let mut guard =
-            DatasetIntegrityGuard::new(KnownDataset::BeadsRust).expect("should create guard");
+            DatasetIntegrityGuard::new(KnownDataset::AgentLedger).expect("should create guard");
 
         guard.verify_before();
         guard.verify_after();
 
         let json = guard.to_json();
-        assert_eq!(json["dataset_name"], "beads_rust");
+        assert_eq!(json["dataset_name"], "agent_ledger");
         assert_eq!(json["verified_before"], true);
         assert_eq!(json["verified_after"], true);
         assert!(json["original_hash"].is_string());
@@ -1528,7 +1528,7 @@ mod tests {
             override_config.reason,
             "replay the original schema-15 corpus"
         );
-        assert_eq!(override_config.name.as_deref(), Some("beads_rust"));
+        assert_eq!(override_config.name.as_deref(), Some("agent_ledger"));
     }
 
     #[test]
@@ -1547,7 +1547,7 @@ mod tests {
             })
             .expect_err("an invalid explicit replay must not fall back or skip");
             assert_eq!(error.kind(), std::io::ErrorKind::InvalidInput);
-            assert!(error.to_string().contains("BR_DATASET_REPLAY"));
+            assert!(error.to_string().contains("AGL_DATASET_REPLAY"));
         }
     }
 
@@ -1585,14 +1585,14 @@ mod tests {
     #[test]
     fn test_isolated_from_override() {
         if !beads_rust_available() {
-            eprintln!("Skipping test_isolated_from_override: beads_rust dataset not available");
+            eprintln!("Skipping test_isolated_from_override: agent_ledger dataset not available");
             return;
         }
 
-        // Use beads_rust as the override source (we know it exists)
+        // Use agent_ledger as the override source (we know it exists)
         let override_cfg = DatasetOverride::new(
-            KnownDataset::BeadsRust.source_path(),
-            "testing override with beads_rust",
+            KnownDataset::AgentLedger.source_path(),
+            "testing override with agent_ledger",
         )
         .with_name("override_test");
 
@@ -1604,7 +1604,7 @@ mod tests {
         assert!(isolated.metadata.is_override);
         assert_eq!(
             isolated.metadata.override_reason,
-            Some("testing override with beads_rust".to_string())
+            Some("testing override with agent_ledger".to_string())
         );
         assert!(isolated.metadata.issue_count > 0);
     }
@@ -1798,12 +1798,12 @@ mod tests {
     #[test]
     fn test_run_with_integrity() {
         let registry = DatasetRegistry::new();
-        if !registry.is_available(KnownDataset::BeadsRust) {
-            eprintln!("Skipping test_run_with_integrity: beads_rust dataset not available");
+        if !registry.is_available(KnownDataset::AgentLedger) {
+            eprintln!("Skipping test_run_with_integrity: agent_ledger dataset not available");
             return;
         }
 
-        let (result, provenance) = run_with_integrity(KnownDataset::BeadsRust, |isolated| {
+        let (result, provenance) = run_with_integrity(KnownDataset::AgentLedger, |isolated| {
             // Verify we have a valid isolated dataset
             assert!(isolated.beads_dir.exists());
             assert!(isolated.metadata.issue_count > 0);
@@ -1832,7 +1832,7 @@ mod tests {
             return;
         };
 
-        let expected_commit = get_git_commit(&KnownDataset::BeadsRust.source_path());
+        let expected_commit = get_git_commit(&KnownDataset::AgentLedger.source_path());
 
         assert_eq!(
             isolated.metadata.source_commit, expected_commit,

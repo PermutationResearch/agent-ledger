@@ -192,7 +192,7 @@ fn e2e_graph_single_issue_honors_toon_env_mode() {
     let graph = run_br_with_env(
         &workspace,
         ["graph", &blocker_id],
-        [("BR_OUTPUT_FORMAT", "toon")],
+        [("AGL_OUTPUT_FORMAT", "toon")],
         "graph_toon_env",
     );
     assert!(graph.status.success(), "graph failed: {}", graph.stderr);

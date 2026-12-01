@@ -476,7 +476,7 @@ pub fn classify_file_state(db_path: &Path, jsonl_path: &Path) -> Vec<AnomalyClas
     // A WAL header shorter than 32 bytes is a partial write — except for the
     // single value 0. A 0-byte WAL is the documented resting state after a
     // successful `PRAGMA wal_checkpoint(TRUNCATE)` with no concurrent readers,
-    // which `SqliteStorage::Drop` runs on every mutating br invocation. Treating
+    // which `SqliteStorage::Drop` runs on every mutating agl invocation. Treating
     // it as `TruncatedWal` would false-alarm a healthy store into `Recoverable`,
     // so floor the heuristic at `> 0` — the health-path counterpart of the same
     // `> 0` floor the recovery path's `quarantine_truncated_wal_sidecar`
@@ -811,7 +811,7 @@ mod tests {
     fn zero_byte_wal_is_clean_checkpoint_state_not_truncated() {
         // #358 (health-path counterpart of #291): a 0-byte WAL is the documented
         // resting state after `PRAGMA wal_checkpoint(TRUNCATE)` (run by
-        // `SqliteStorage::Drop` on every mutating br invocation), not corruption.
+        // `SqliteStorage::Drop` on every mutating agl invocation), not corruption.
         // Classifying it as `TruncatedWal` would false-alarm a healthy store into
         // `Recoverable`. The `< 32` guard must carry a `> 0` floor, mirroring the
         // recovery path's `quarantine_truncated_wal_sidecar` (#291).

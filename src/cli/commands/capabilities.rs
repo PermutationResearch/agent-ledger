@@ -16,7 +16,7 @@ struct CapabilitiesOutput {
     version: &'static str,
     contract_version: &'static str,
     /// Compile-time Cargo features of this binary, so an agent can tell
-    /// whether `br serve` or `br upgrade` exist before trying them.
+    /// whether `agl serve` or `agl upgrade` exist before trying them.
     build_features: BuildFeatures,
     features: &'static [FeatureCapability],
     commands: Vec<CommandCapability>,
@@ -39,9 +39,9 @@ struct FeatureCapability {
 /// Cargo features compiled into this binary.
 #[derive(Debug, Serialize)]
 struct BuildFeatures {
-    /// `br serve` (stdio MCP server) is available.
+    /// `agl serve` (stdio MCP server) is available.
     mcp: bool,
-    /// `br upgrade` can download releases.
+    /// `agl upgrade` can download releases.
     self_update: bool,
 }
 
@@ -142,11 +142,11 @@ const FEATURES: &[FeatureCapability] = &[
     },
     FeatureCapability {
         name: "schema_export",
-        description: "br schema emits JSON schemas and command envelope shapes.",
+        description: "agl schema emits JSON schemas and command envelope shapes.",
     },
     FeatureCapability {
         name: "coordination_diagnostics",
-        description: "br coordination status diagnoses hidden or stale in-progress claims.",
+        description: "agl coordination status diagnoses hidden or stale in-progress claims.",
     },
     FeatureCapability {
         name: "mcp_stdio_optional",
@@ -237,7 +237,7 @@ const ENV_VARS: &[EnvVarCapability] = &[
         description: "Override the JSONL path when explicitly allowed.",
     },
     EnvVarCapability {
-        name: "BR_OUTPUT_FORMAT",
+        name: "AGL_OUTPUT_FORMAT",
         description: "Default output format: text, json, or toon.",
     },
     EnvVarCapability {
@@ -257,7 +257,7 @@ const ENV_VARS: &[EnvVarCapability] = &[
 const SAFETY: &[SafetyCapability] = &[
     SafetyCapability {
         name: "no_automatic_git_operations",
-        guarantee: "br never commits, pushes, pulls, or installs hooks automatically.",
+        guarantee: "agl never commits, pushes, pulls, or installs hooks automatically.",
     },
     SafetyCapability {
         name: "sync_path_allowlist",
@@ -274,11 +274,11 @@ const SAFETY: &[SafetyCapability] = &[
 ];
 
 const RECOMMENDED_ENTRYPOINTS: &[&str] = &[
-    "br capabilities --format json",
-    "br robot-docs guide",
-    "br ready --json",
-    "br coordination status --json",
-    "br schema commands --format json",
+    "agl capabilities --format json",
+    "agl robot-docs guide",
+    "agl ready --json",
+    "agl coordination status --json",
+    "agl schema commands --format json",
 ];
 
 /// Execute the capabilities command.
@@ -305,7 +305,7 @@ pub fn execute(args: &CapabilitiesArgs, outer_ctx: &OutputContext) -> Result<()>
         .transpose()?;
 
     let payload = CapabilitiesOutput {
-        tool: "br",
+        tool: "agl",
         version: env!("CARGO_PKG_VERSION"),
         contract_version: CONTRACT_VERSION,
         build_features: BUILD_FEATURES,
@@ -494,39 +494,39 @@ fn subcommand_capability(command: &ClapCommand) -> SubcommandCapability {
 fn parent_examples(name: &str) -> &'static [&'static str] {
     match name {
         "comments" => &[
-            "br comments list br-abc --json",
-            "br comments add br-abc --message \"Investigation notes\" --json",
-            "br comments add br-abc --file notes.md --json",
+            "agl comments list br-abc --json",
+            "agl comments add br-abc --message \"Investigation notes\" --json",
+            "agl comments add br-abc --file notes.md --json",
         ],
         "dep" => &[
-            "br dep add br-task br-blocker --type blocks --json",
-            "br dep import edges.jsonl --robot",
-            "br dep list br-task --direction both --format json",
-            "br dep cycles --blocking-only --json",
+            "agl dep add br-task br-blocker --type blocks --json",
+            "agl dep import edges.jsonl --robot",
+            "agl dep list br-task --direction both --format json",
+            "agl dep cycles --blocking-only --json",
         ],
         "query" => &[
-            "br query list --json",
-            "br query save p0-open --priority 0 --status open --description \"P0 open work\" --format json",
-            "br query run p0-open --assignee agent-name --format json",
+            "agl query list --json",
+            "agl query save p0-open --priority 0 --status open --description \"P0 open work\" --format json",
+            "agl query run p0-open --assignee agent-name --format json",
         ],
         "label" => &[
-            "br label list --json",
-            "br label add br-abc --label needs-review --json",
+            "agl label list --json",
+            "agl label add br-abc --label needs-review --json",
         ],
         "epic" => &[
-            "br epic status --json",
-            "br epic close-eligible --dry-run --json",
+            "agl epic status --json",
+            "agl epic close-eligible --dry-run --json",
         ],
         "gate" => &[
-            "br gate list br-abc --json",
-            "br gate report br-abc --gate ci_green --provider ci --status pass --to in_progress --json",
+            "agl gate list br-abc --json",
+            "agl gate report br-abc --gate ci_green --provider ci --status pass --to in_progress --json",
         ],
         "capacity" => &[
-            "br capacity exemptions br-abc --history --json",
-            "br capacity exempt br-abc --status in_progress --provider operator --reason incident --expires +1h --json",
+            "agl capacity exemptions br-abc --history --json",
+            "agl capacity exempt br-abc --status in_progress --provider operator --reason incident --expires +1h --json",
         ],
-        "config" => &["br config get output.format --json"],
-        "history" => &["br history list --json"],
+        "config" => &["agl config get output.format --json"],
+        "history" => &["agl history list --json"],
         _ => &[],
     }
 }
@@ -534,7 +534,7 @@ fn parent_examples(name: &str) -> &'static [&'static str] {
 fn command_safety_notes(name: &str) -> &'static [&'static str] {
     match name {
         "init" => &[
-            "JSON and TOON return an InitResult receipt; discover its schema with `br schema all --json`.",
+            "JSON and TOON return an InitResult receipt; discover its schema with `agl schema all --json`.",
             "Without `--force`, an existing database is refused. `--force` preserves issues, sets the prefix, and rewrites metadata.json.",
             "Existing config.yaml, .gitignore, and issues.jsonl entries are preserved.",
         ],
@@ -568,7 +568,7 @@ fn command_safety_notes(name: &str) -> &'static [&'static str] {
             "`--hard` prunes tombstones from JSONL immediately and should be rare.",
         ],
         "sync" => &[
-            "br sync never runs git operations.",
+            "agl sync never runs git operations.",
             "External JSONL paths require both `BEADS_JSONL` and `--allow-external-jsonl`.",
             "Use `--status --json` or `--witness` for read-only diagnostics.",
         ],
@@ -601,7 +601,7 @@ fn command_safety_notes(name: &str) -> &'static [&'static str] {
         ],
         "scheduler" => &[
             "Scheduler is read-only and ranks already-ready issues; it does not claim work.",
-            "Scheduler honors the same `workflow.status_groups.ready` group as `br ready`.",
+            "Scheduler honors the same `workflow.status_groups.ready` group as `agl ready`.",
             "Use `--limit` for returned recommendations and `--candidate-limit` for the scoring window.",
         ],
         "upgrade" => {
@@ -614,7 +614,7 @@ fn command_safety_notes(name: &str) -> &'static [&'static str] {
 fn comments_safety_notes(name: &str) -> &'static [&'static str] {
     match name {
         "comments" => &[
-            "Bare `br comments <id>` lists comments; `comments add` is the mutating subcommand.",
+            "Bare `agl comments <id>` lists comments; `comments add` is the mutating subcommand.",
             "Use `--message` or `--file` for scripted comments instead of relying on shell word joining.",
         ],
         "comments add" => &[
@@ -658,12 +658,12 @@ fn dep_safety_notes(name: &str) -> &'static [&'static str] {
         "dep tree" => &[
             "Dependency tree is read-only; `--direction down` follows blockers from the root issue.",
             "Use `--max-depth` to bound large graphs in automation.",
-            "Use global `--json` for JSON or `BR_OUTPUT_FORMAT=toon` for TOON; local `--format` selects text or mermaid.",
+            "Use global `--json` for JSON or `AGL_OUTPUT_FORMAT=toon` for TOON; local `--format` selects text or mermaid.",
         ],
         "dep cycles" => &[
             "Cycle detection is read-only.",
             "Use `--blocking-only` when planning ready-work unblock order.",
-            "Use global `--json` for JSON or `BR_OUTPUT_FORMAT=toon` for TOON; `dep cycles` does not accept a local `--format` flag.",
+            "Use global `--json` for JSON or `AGL_OUTPUT_FORMAT=toon` for TOON; `dep cycles` does not accept a local `--format` flag.",
         ],
         _ => &[],
     }
@@ -672,13 +672,13 @@ fn dep_safety_notes(name: &str) -> &'static [&'static str] {
 fn query_safety_notes(name: &str) -> &'static [&'static str] {
     match name {
         "query" => &[
-            "Saved queries live in br config storage, not in shell history.",
+            "Saved queries live in agl config storage, not in shell history.",
             "`query run` is read-only; `query save` and `query delete` mutate saved-query config.",
         ],
         "query save" => &[
             "Query names cannot be empty and cannot contain `:` or `/`.",
             "Saving fails if the name already exists; delete the old query first to replace it.",
-            "Saved filters use the same filter flags as `br list`.",
+            "Saved filters use the same filter flags as `agl list`.",
         ],
         "query run" => &[
             "Query run is read-only and executes the saved filters through the list command.",
@@ -704,9 +704,9 @@ fn command_contract(name: &str) -> CommandContract {
             workspace: "required",
             machine_output: &["json", "toon", "text"],
             examples: &[
-                "br comments add br-abc --message \"Investigation notes\" --json",
-                "br comment add br-abc \"Short note\" --json",
-                "br comments add br-abc --file notes.md --author Codex --json",
+                "agl comments add br-abc --message \"Investigation notes\" --json",
+                "agl comment add br-abc \"Short note\" --json",
+                "agl comments add br-abc --file notes.md --author Codex --json",
             ],
         },
         "comments list" => CommandContract {
@@ -714,8 +714,8 @@ fn command_contract(name: &str) -> CommandContract {
             workspace: "required",
             machine_output: &["json", "toon", "text"],
             examples: &[
-                "br comments list br-abc --json",
-                "br comments br-abc --json",
+                "agl comments list br-abc --json",
+                "agl comments br-abc --json",
             ],
         },
         "dep add" => CommandContract {
@@ -723,9 +723,9 @@ fn command_contract(name: &str) -> CommandContract {
             workspace: "required",
             machine_output: &["json", "toon", "text"],
             examples: &[
-                "br dep add br-task br-blocker --type blocks --json",
-                "br dep add br-child br-parent --type parent-child --json",
-                "br dep add br-task external:repo-123 --metadata '{\"repo\":\"other\"}' --json",
+                "agl dep add br-task br-blocker --type blocks --json",
+                "agl dep add br-child br-parent --type parent-child --json",
+                "agl dep add br-task external:repo-123 --metadata '{\"repo\":\"other\"}' --json",
             ],
         },
         "dep import" => CommandContract {
@@ -733,23 +733,23 @@ fn command_contract(name: &str) -> CommandContract {
             workspace: "required",
             machine_output: &["json", "toon", "text"],
             examples: &[
-                "br dep import edges.jsonl --robot",
-                "br dep import .beads/issues.jsonl --robot",
+                "agl dep import edges.jsonl --robot",
+                "agl dep import .beads/issues.jsonl --robot",
             ],
         },
         "dep remove" => CommandContract {
             operation: "write",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
-            examples: &["br dep remove br-task br-blocker --json"],
+            examples: &["agl dep remove br-task br-blocker --json"],
         },
         "dep list" => CommandContract {
             operation: "read",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
             examples: &[
-                "br dep list br-task --direction down --format json",
-                "br dep list br-task --direction both --type blocks --format toon",
+                "agl dep list br-task --direction down --format json",
+                "agl dep list br-task --direction both --type blocks --format toon",
             ],
         },
         "dep tree" => CommandContract {
@@ -757,9 +757,9 @@ fn command_contract(name: &str) -> CommandContract {
             workspace: "required",
             machine_output: &["json", "toon", "text"],
             examples: &[
-                "br dep tree br-task --direction down --max-depth 5 --json",
-                "BR_OUTPUT_FORMAT=toon br dep tree br-task --direction down --max-depth 5",
-                "br dep tree br-task --direction up --format mermaid",
+                "agl dep tree br-task --direction down --max-depth 5 --json",
+                "AGL_OUTPUT_FORMAT=toon agl dep tree br-task --direction down --max-depth 5",
+                "agl dep tree br-task --direction up --format mermaid",
             ],
         },
         "dep cycles" => CommandContract {
@@ -767,9 +767,9 @@ fn command_contract(name: &str) -> CommandContract {
             workspace: "required",
             machine_output: &["json", "toon", "text"],
             examples: &[
-                "br dep cycles --json",
-                "br dep cycles --blocking-only --json",
-                "BR_OUTPUT_FORMAT=toon br dep cycles --blocking-only",
+                "agl dep cycles --json",
+                "agl dep cycles --blocking-only --json",
+                "AGL_OUTPUT_FORMAT=toon agl dep cycles --blocking-only",
             ],
         },
         "query save" => CommandContract {
@@ -777,8 +777,8 @@ fn command_contract(name: &str) -> CommandContract {
             workspace: "required",
             machine_output: &["json", "toon", "text"],
             examples: &[
-                "br query save p0-open --priority 0 --status open --description \"P0 open work\" --format json",
-                "br query save mine --assignee agent-name --status in_progress --format json",
+                "agl query save p0-open --priority 0 --status open --description \"P0 open work\" --format json",
+                "agl query save mine --assignee agent-name --status in_progress --format json",
             ],
         },
         "query run" => CommandContract {
@@ -786,78 +786,78 @@ fn command_contract(name: &str) -> CommandContract {
             workspace: "required",
             machine_output: &["json", "csv", "toon", "text"],
             examples: &[
-                "br query run p0-open --format json",
-                "br query run p0-open --status open --format toon",
+                "agl query run p0-open --format json",
+                "agl query run p0-open --status open --format toon",
             ],
         },
         "query list" => CommandContract {
             operation: "read",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
-            examples: &["br query list --json"],
+            examples: &["agl query list --json"],
         },
         "query delete" => CommandContract {
             operation: "write",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
-            examples: &["br query delete stale-filter --json"],
+            examples: &["agl query delete stale-filter --json"],
         },
         "label add" => CommandContract {
             operation: "write",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
-            examples: &["br label add br-abc --label needs-review --json"],
+            examples: &["agl label add br-abc --label needs-review --json"],
         },
         "label remove" => CommandContract {
             operation: "write",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
-            examples: &["br label remove br-abc --label needs-review --json"],
+            examples: &["agl label remove br-abc --label needs-review --json"],
         },
         "label list" => CommandContract {
             operation: "read",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
-            examples: &["br label list --json"],
+            examples: &["agl label list --json"],
         },
         "label rename" => CommandContract {
             operation: "write",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
-            examples: &["br label rename old-label new-label --json"],
+            examples: &["agl label rename old-label new-label --json"],
         },
         "epic status" => CommandContract {
             operation: "read",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
-            examples: &["br epic status --json"],
+            examples: &["agl epic status --json"],
         },
         "epic close-eligible" => CommandContract {
             operation: "read",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
-            examples: &["br epic close-eligible --dry-run --json"],
+            examples: &["agl epic close-eligible --dry-run --json"],
         },
         "gate report" => CommandContract {
             operation: "write",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
             examples: &[
-                "br gate report br-abc --gate ci_green --provider ci --status pass --to in_progress --json",
+                "agl gate report br-abc --gate ci_green --provider ci --status pass --to in_progress --json",
             ],
         },
         "gate list" => CommandContract {
             operation: "read",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
-            examples: &["br gate list br-abc --json"],
+            examples: &["agl gate list br-abc --json"],
         },
         "capacity exempt" => CommandContract {
             operation: "write",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
             examples: &[
-                "br capacity exempt br-abc --status in_progress --provider operator --reason incident --expires +1h --json",
+                "agl capacity exempt br-abc --status in_progress --provider operator --reason incident --expires +1h --json",
             ],
         },
         "capacity renew" => CommandContract {
@@ -865,7 +865,7 @@ fn command_contract(name: &str) -> CommandContract {
             workspace: "required",
             machine_output: &["json", "toon", "text"],
             examples: &[
-                "br capacity renew br-abc --status in_progress --provider operator --reason incident --expires +2h --json",
+                "agl capacity renew br-abc --status in_progress --provider operator --reason incident --expires +2h --json",
             ],
         },
         "capacity revoke" => CommandContract {
@@ -873,52 +873,52 @@ fn command_contract(name: &str) -> CommandContract {
             workspace: "required",
             machine_output: &["json", "toon", "text"],
             examples: &[
-                "br capacity revoke br-abc --status in_progress --provider operator --reason resolved --json",
+                "agl capacity revoke br-abc --status in_progress --provider operator --reason resolved --json",
             ],
         },
         "capacity exemptions" => CommandContract {
             operation: "read",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
-            examples: &["br capacity exemptions br-abc --history --json"],
+            examples: &["agl capacity exemptions br-abc --history --json"],
         },
         "capabilities" => CommandContract {
             operation: "read",
             workspace: "none",
             machine_output: &["json", "toon", "text"],
-            examples: &["br capabilities --format json"],
+            examples: &["agl capabilities --format json"],
         },
         "robot-docs" => CommandContract {
             operation: "read",
             workspace: "none",
             machine_output: &["json", "toon", "text"],
-            examples: &["br robot-docs guide"],
+            examples: &["agl robot-docs guide"],
         },
         "schema" => CommandContract {
             operation: "read",
             workspace: "none",
             machine_output: &["json", "toon", "text"],
-            examples: &["br schema commands --format json"],
+            examples: &["agl schema commands --format json"],
         },
         "version" => CommandContract {
             operation: "read",
             workspace: "none",
             machine_output: &["json", "toon", "text"],
-            examples: &["br version --json"],
+            examples: &["agl version --json"],
         },
         "completions" => CommandContract {
             operation: "read",
             workspace: "none",
             machine_output: &["text"],
-            examples: &["br completions zsh"],
+            examples: &["agl completions zsh"],
         },
         "init" => CommandContract {
             operation: "write",
             workspace: "none",
             machine_output: &["json", "toon", "text"],
             examples: &[
-                "br init --prefix br --json",
-                "BR_OUTPUT_FORMAT=toon br init --prefix br",
+                "agl init --prefix br --json",
+                "AGL_OUTPUT_FORMAT=toon agl init --prefix br",
             ],
         },
         "create" => CommandContract {
@@ -926,25 +926,25 @@ fn command_contract(name: &str) -> CommandContract {
             workspace: "required",
             machine_output: &["json", "toon", "text"],
             examples: &[
-                "br create \"Fix login\" --type bug --priority 1 --json",
-                "br create --title \"Investigate slow ready\" --slug slow-ready --labels perf,agent-workflow --json",
-                "br create --file backlog.md --json",
+                "agl create \"Fix login\" --type bug --priority 1 --json",
+                "agl create --title \"Investigate slow ready\" --slug slow-ready --labels perf,agent-workflow --json",
+                "agl create --file backlog.md --json",
             ],
         },
         "q" => CommandContract {
             operation: "write",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
-            examples: &["br q \"Quick note\""],
+            examples: &["agl q \"Quick note\""],
         },
         "update" => CommandContract {
             operation: "write",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
             examples: &[
-                "br update br-abc --claim --json",
-                "br update br-abc --status in_progress --assignee agent-name --json",
-                "br update br-abc --add-label needs-review --json",
+                "agl update br-abc --claim --json",
+                "agl update br-abc --status in_progress --assignee agent-name --json",
+                "agl update br-abc --add-label needs-review --json",
             ],
         },
         "close" => CommandContract {
@@ -952,81 +952,81 @@ fn command_contract(name: &str) -> CommandContract {
             workspace: "required",
             machine_output: &["json", "toon", "text"],
             examples: &[
-                "br close br-abc --reason \"Completed\" --json",
-                "br close br-abc --reason \"Completed\" --suggest-next --json",
-                "br close br-abc --agent-name Codex --model gpt-5 --harness local --json",
+                "agl close br-abc --reason \"Completed\" --json",
+                "agl close br-abc --reason \"Completed\" --suggest-next --json",
+                "agl close br-abc --agent-name Codex --model gpt-5 --harness local --json",
             ],
         },
         "reopen" => CommandContract {
             operation: "write",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
-            examples: &["br reopen br-abc --json"],
+            examples: &["agl reopen br-abc --json"],
         },
         "delete" => CommandContract {
             operation: "write",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
-            examples: &["br delete br-abc --reason duplicate --json"],
+            examples: &["agl delete br-abc --reason duplicate --json"],
         },
         "defer" => CommandContract {
             operation: "write",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
-            examples: &["br defer br-abc --until tomorrow --json"],
+            examples: &["agl defer br-abc --until tomorrow --json"],
         },
         "undefer" => CommandContract {
             operation: "write",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
-            examples: &["br undefer br-abc --json"],
+            examples: &["agl undefer br-abc --json"],
         },
         "list" => CommandContract {
             operation: "read",
             workspace: "required",
             machine_output: &["json", "toon", "csv", "text"],
-            examples: &["br list --status open --format json"],
+            examples: &["agl list --status open --format json"],
         },
         "ready" => CommandContract {
             operation: "read",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
-            examples: &["br ready --json"],
+            examples: &["agl ready --json"],
         },
         "scheduler" => CommandContract {
             operation: "read",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
             examples: &[
-                "br scheduler --json",
-                "br scheduler --limit 5 --candidate-limit 100 --format json",
+                "agl scheduler --json",
+                "agl scheduler --limit 5 --candidate-limit 100 --format json",
             ],
         },
         "coordination" => CommandContract {
             operation: "read",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
-            examples: &["br coordination status --json"],
+            examples: &["agl coordination status --json"],
         },
         "blocked" => CommandContract {
             operation: "read",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
-            examples: &["br blocked --json"],
+            examples: &["agl blocked --json"],
         },
         "show" => CommandContract {
             operation: "read",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
-            examples: &["br show br-abc --json"],
+            examples: &["agl show br-abc --json"],
         },
         "search" => CommandContract {
             operation: "read",
             workspace: "required",
             machine_output: &["json", "toon", "csv", "text"],
             examples: &[
-                "br search \"auth\" --format json",
-                "br search \"auth\" --status open --priority 0 --format toon",
+                "agl search \"auth\" --format json",
+                "agl search \"auth\" --status open --priority 0 --format toon",
             ],
         },
         "count" => CommandContract {
@@ -1034,42 +1034,42 @@ fn command_contract(name: &str) -> CommandContract {
             workspace: "required",
             machine_output: &["json", "toon", "text"],
             examples: &[
-                "br count --by status --json",
-                "br count --by-label --status open --json",
+                "agl count --by status --json",
+                "agl count --by-label --status open --json",
             ],
         },
         "stale" => CommandContract {
             operation: "read",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
-            examples: &["br stale --days 30 --json"],
+            examples: &["agl stale --days 30 --json"],
         },
         "stats" | "status" => CommandContract {
             operation: "read",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
-            examples: &["br stats --format json"],
+            examples: &["agl stats --format json"],
         },
         "where" | "info" => CommandContract {
             operation: "read",
             workspace: "optional",
             machine_output: &["json", "toon", "text"],
-            examples: &["br where --json"],
+            examples: &["agl where --json"],
         },
         "sync" => CommandContract {
             operation: "mixed",
             workspace: "required",
             machine_output: &["json", "text"],
-            examples: &["br sync --status --json", "br sync --flush-only"],
+            examples: &["agl sync --status --json", "agl sync --flush-only"],
         },
         "vcs-status" => CommandContract {
             operation: "read",
             workspace: "required",
             machine_output: &["json", "toon", "text"],
             examples: &[
-                "br vcs-status --json",
-                "br vcs-status --timeout-ms 5000 --robot",
-                "br vcs-status --runtime-files --json",
+                "agl vcs-status --json",
+                "agl vcs-status --timeout-ms 5000 --robot",
+                "agl vcs-status --runtime-files --json",
             ],
         },
         "doctor" => CommandContract {
@@ -1077,10 +1077,10 @@ fn command_contract(name: &str) -> CommandContract {
             workspace: "optional",
             machine_output: &["json", "text"],
             examples: &[
-                "br doctor --json",
-                "br doctor migrate-schema plan --json",
-                "br doctor migrate-schema apply --plan-token <TOKEN> --json",
-                "br doctor migrate-schema undo <RUN_ID> --dry-run --json",
+                "agl doctor --json",
+                "agl doctor migrate-schema plan --json",
+                "agl doctor migrate-schema apply --plan-token <TOKEN> --json",
+                "agl doctor migrate-schema undo <RUN_ID> --dry-run --json",
             ],
         },
         "config" => CommandContract {
@@ -1107,13 +1107,13 @@ fn command_contract(name: &str) -> CommandContract {
             operation: "mixed",
             workspace: "optional",
             machine_output: &["json", "text"],
-            examples: &["br agents --check --json"],
+            examples: &["agl agents --check --json"],
         },
         "upgrade" => CommandContract {
             operation: "write",
             workspace: "none",
             machine_output: &["json", "text"],
-            examples: &["br upgrade --check --json"],
+            examples: &["agl upgrade --check --json"],
         },
         _ => CommandContract {
             operation: "unknown",
@@ -1233,7 +1233,7 @@ mod tests {
             contract
                 .examples
                 .iter()
-                .any(|example| example.contains("br vcs-status --json"))
+                .any(|example| example.contains("agl vcs-status --json"))
         );
 
         let detail = command_detail_for_path("vcs-status").expect("vcs-status detail");
@@ -1241,7 +1241,7 @@ mod tests {
         assert!(
             contract
                 .examples
-                .contains(&"br vcs-status --runtime-files --json")
+                .contains(&"agl vcs-status --runtime-files --json")
         );
         assert!(
             detail

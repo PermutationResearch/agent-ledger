@@ -59,8 +59,8 @@ pub mod r#where;
 #[cfg(feature = "self_update")]
 pub mod upgrade;
 
-pub(crate) const GITHUB_REPO_OWNER: &str = "Dicklesworthstone";
-pub(crate) const GITHUB_REPO_NAME: &str = "beads_rust";
+pub(crate) const GITHUB_REPO_OWNER: &str = "PermutationResearch";
+pub(crate) const GITHUB_REPO_NAME: &str = "agent-ledger";
 
 #[must_use]
 pub(crate) fn github_latest_release_api_url() -> String {
@@ -102,7 +102,7 @@ pub fn report_auto_flush_failure(
     }
 
     let message = "Mutation succeeded, but automatic JSONL export failed. \
-                   Fix the export problem, run `br sync --flush-only`, then commit \
+                   Fix the export problem, run `agl sync --flush-only`, then commit \
                    the updated .beads/issues.jsonl.";
     let error_text = error.to_string();
 
@@ -114,7 +114,7 @@ pub fn report_auto_flush_failure(
                 "beads_dir": beads_dir.display().to_string(),
                 "jsonl_path": jsonl_path.display().to_string(),
                 "error": error_text,
-                "recovery": "Run br sync --flush-only after fixing the export problem before committing .beads/issues.jsonl"
+                "recovery": "Run agl sync --flush-only after fixing the export problem before committing .beads/issues.jsonl"
             }
         });
         eprintln!(
@@ -282,7 +282,7 @@ pub(super) fn finalize_batched_blocked_cache_refresh(
 
 /// Whether a CLI status filter contains the `all` meta-value
 /// (case-insensitive), meaning "every status" — the same convention
-/// `br lint --status all` uses. Without this, `all` would parse as the
+/// `agl lint --status all` uses. Without this, `all` would parse as the
 /// custom status literal `Custom("all")` and silently match nothing
 /// (beads_rust-6ilv).
 pub(super) fn status_filter_requests_all(statuses: &[String]) -> bool {
@@ -292,11 +292,11 @@ pub(super) fn status_filter_requests_all(statuses: &[String]) -> bool {
 }
 
 /// Self-reported session identity for capacity occupancy and the `session`
-/// capacity scope (GitHub #384 phase 5). Env-only (`BR_SESSION`): a CLI flag
-/// would collide with `br close --session`, which records close metadata,
+/// capacity scope (GitHub #384 phase 5). Env-only (`AGL_SESSION`): a CLI flag
+/// would collide with `agl close --session`, which records close metadata,
 /// and session identity is a harness-level property anyway.
 pub(crate) fn session_attribution_from_env() -> Option<String> {
-    std::env::var("BR_SESSION")
+    std::env::var("AGL_SESSION")
         .ok()
         .map(|value| value.trim().to_string())
         .filter(|value| !value.is_empty())
@@ -338,7 +338,7 @@ pub(super) fn auto_import_storage_ctx_if_stale(
     // stale after the bulk import's DELETE + INSERT cycle, causing subsequent
     // `get_issue_from_conn` calls inside write transactions to silently
     // return zero rows — the mechanism behind the "Issue not found" errors
-    // on `br --no-db update`.
+    // on `agl --no-db update`.
     if storage_ctx.no_db {
         return Ok(());
     }

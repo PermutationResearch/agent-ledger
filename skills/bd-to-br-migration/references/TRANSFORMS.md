@@ -15,10 +15,10 @@
 
 | Before | After |
 |--------|-------|
-| `## Issue Tracking with bd (beads)` | `## Issue Tracking with br (beads_rust)` |
-| `## Beads (bd)` | `## Beads (br)` |
-| `## Beads (bd) — Dependency-Aware Issue Tracking` | `## Beads (br) — Dependency-Aware Issue Tracking` |
-| `[beads_viewer](https://...)` | `[beads_rust](https://github.com/Dicklesworthstone/beads_rust)` |
+| `## Issue Tracking with bd (beads)` | `## Issue Tracking with agl (agent_ledger)` |
+| `## Beads (bd)` | `## Beads (agl)` |
+| `## Beads (bd) — Dependency-Aware Issue Tracking` | `## Beads (agl) — Dependency-Aware Issue Tracking` |
+| `[agent-ledger-viewer](https://...)` | `[agent_ledger](https://github.com/PermutationResearch/agent-ledger)` |
 
 ---
 
@@ -28,18 +28,18 @@
 
 ```bash
 # Before → After (all identical except name)
-bd ready              → br ready
-bd list               → br list
-bd list --status=open → br list --status=open
-bd show <id>          → br show <id>
-bd create             → br create
-bd create --title="..." --type=task --priority=2 → br create --title="..." --type=task --priority=2
-bd update <id>        → br update <id>
-bd update <id> --status=in_progress → br update <id> --status=in_progress
-bd close <id>         → br close <id>
-bd close <id> --reason="Done" → br close <id> --reason="Done"
-bd dep add            → br dep add
-bd stats              → br stats
+bd ready              → agl ready
+bd list               → agl list
+bd list --status=open → agl list --status=open
+bd show <id>          → agl show <id>
+bd create             → agl create
+bd create --title="..." --type=task --priority=2 → agl create --title="..." --type=task --priority=2
+bd update <id>        → agl update <id>
+bd update <id> --status=in_progress → agl update <id> --status=in_progress
+bd close <id>         → agl close <id>
+bd close <id> --reason="Done" → agl close <id> --reason="Done"
+bd dep add            → agl dep add
+bd stats              → agl stats
 ```
 
 ### Sync Transform (BEHAVIORAL CHANGE)
@@ -51,7 +51,7 @@ bd sync               # Commits and pushes
 
 **After:**
 ```bash
-br sync --flush-only  # Exports only
+agl sync --flush-only  # Exports only
 git add .beads/       # YOU stage
 git commit -m "..."   # YOU commit
 ```
@@ -73,11 +73,11 @@ git commit -m "..."   # YOU commit
 
 **After:**
 ```markdown
-1. **Start**: Run `br ready` to find actionable work
-2. **Claim**: Use `br update <id> --status=in_progress`
+1. **Start**: Run `agl ready` to find actionable work
+2. **Claim**: Use `agl update <id> --status=in_progress`
 3. **Work**: Implement the task
-4. **Complete**: Use `br close <id>`
-5. **Sync**: Run `br sync --flush-only` then manually commit `.beads/`
+4. **Complete**: Use `agl close <id>`
+5. **Sync**: Run `agl sync --flush-only` then manually commit `.beads/`
 ```
 
 ### Agent Workflow with Commands
@@ -97,13 +97,13 @@ git commit -m "..."   # YOU commit
 ```markdown
 ### Agent workflow:
 
-1. `br ready` to find unblocked work.
-2. Claim: `br update <id> --status in_progress`.
+1. `agl ready` to find unblocked work.
+2. Claim: `agl update <id> --status in_progress`.
 3. Implement + test.
 4. Close when done.
 5. Sync and commit:
    ```bash
-   br sync --flush-only
+   agl sync --flush-only
    git add .beads/
    git commit -m "..."
    ```
@@ -127,7 +127,7 @@ git push                # Push to remote
 ```bash
 git status              # Check what changed
 git add <files>         # Stage code changes
-br sync --flush-only    # Export beads to JSONL (no git ops)
+agl sync --flush-only    # Export beads to JSONL (no git ops)
 git add .beads/         # Stage beads changes
 git commit -m "..."     # Commit everything
 git push                # Push to remote
@@ -148,7 +148,7 @@ git status  # MUST show "up to date with origin"
 ### After
 ```bash
 git pull --rebase
-br sync --flush-only    # Export beads to JSONL (no git ops)
+agl sync --flush-only    # Export beads to JSONL (no git ops)
 git add .beads/         # Stage beads changes
 git commit -m "sync beads"  # Commit beads
 git push
@@ -201,7 +201,7 @@ git status  # MUST show "up to date with origin"
 ```markdown
 1. **Pick ready work (Beads):**
    ```bash
-   br ready --json
+   agl ready --json
    ```
 
 2. **Reserve edit surface (Mail):**
@@ -262,32 +262,32 @@ git push
 ### After (Complete Section)
 
 ```markdown
-## Issue Tracking with br (beads_rust)
+## Issue Tracking with agl (agent_ledger)
 
-All issue tracking goes through **br** (beads_rust). No other TODO systems.
+All issue tracking goes through **agl** (agent_ledger). No other TODO systems.
 
-**Note:** `br` is non-invasive and never executes git commands. After `br sync --flush-only`, you must manually run `git add .beads/ && git commit`.
+**Note:** `agl` is non-invasive and never executes git commands. After `agl sync --flush-only`, you must manually run `git add .beads/ && git commit`.
 
 Key invariants:
 - `.beads/` is authoritative state and **must always be committed** with code changes.
-- Do not edit `.beads/*.jsonl` directly; only via `br`.
+- Do not edit `.beads/*.jsonl` directly; only via `agl`.
 
 ### Basics
 
 Check ready work:
 ```bash
-br ready --json
+agl ready --json
 ```
 
 ### Essential Commands
 
 ```bash
-br ready              # Show issues ready to work
-br list --status=open # All open issues
-br create --title="..." --type=task --priority=2
-br update <id> --status=in_progress
-br close <id> --reason="Completed"
-br sync --flush-only  # Export to JSONL (no git ops)
+agl ready              # Show issues ready to work
+agl list --status=open # All open issues
+agl create --title="..." --type=task --priority=2
+agl update <id> --status=in_progress
+agl close <id> --reason="Completed"
+agl sync --flush-only  # Export to JSONL (no git ops)
 ```
 
 ### Session End Checklist
@@ -295,7 +295,7 @@ br sync --flush-only  # Export to JSONL (no git ops)
 ```bash
 git status
 git add <files>
-br sync --flush-only
+agl sync --flush-only
 git add .beads/
 git commit -m "..."
 git push

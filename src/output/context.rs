@@ -92,7 +92,7 @@ pub fn take_output_serialization_failure() -> Option<crate::BeadsError> {
 ///
 /// Instead, the command prints its output normally, records the intended exit
 /// code here, and `main` applies it after auto-flush and storage teardown.
-/// Used by `br dep cycles` (cycles present) and `br create -f` (declared
+/// Used by `agl dep cycles` (cycles present) and `agl create -f` (declared
 /// dependency edges dropped by cycle detection) — see #368.
 static PENDING_EXIT_CODE: Mutex<Option<i32>> = Mutex::new(None);
 
@@ -759,7 +759,7 @@ fn ascii_toon_string_is_clean(value: &str) -> Option<bool> {
 /// `NO_COLOR` is nonempty, the terminal is `TERM=dumb` (basic consoles, editor
 /// embeds, screen readers cannot render ANSI styling or box drawing), or
 /// stdout is not a terminal. Every constructor consults this so the answer
-/// cannot differ between `br list`, `br show`, and subcommands that build
+/// cannot differ between `agl list`, `agl show`, and subcommands that build
 /// their context from an explicit format.
 fn plain_output_forced_by_environment() -> bool {
     std::env::var_os("NO_COLOR").is_some_and(|value| !value.is_empty())
@@ -1366,7 +1366,7 @@ mod tests {
 
     #[test]
     fn detect_mode_uses_env_json_default_when_no_explicit_format_requested() {
-        let cli = Cli::parse_from(["br", "count"]);
+        let cli = Cli::parse_from(["agl", "count"]);
         assert_eq!(
             OutputContext::detect_mode_with_env(&cli, Some(OutputFormat::Json)),
             OutputMode::Json
@@ -1375,7 +1375,7 @@ mod tests {
 
     #[test]
     fn detect_mode_uses_env_toon_default_when_no_explicit_format_requested() {
-        let cli = Cli::parse_from(["br", "count"]);
+        let cli = Cli::parse_from(["agl", "count"]);
         assert_eq!(
             OutputContext::detect_mode_with_env(&cli, Some(OutputFormat::Toon)),
             OutputMode::Toon
@@ -1384,7 +1384,7 @@ mod tests {
 
     #[test]
     fn detect_mode_quiet_overrides_env_machine_format() {
-        let cli = Cli::parse_from(["br", "--quiet", "count"]);
+        let cli = Cli::parse_from(["agl", "--quiet", "count"]);
         assert_eq!(
             OutputContext::detect_mode_with_env(&cli, Some(OutputFormat::Json)),
             OutputMode::Quiet
@@ -1393,7 +1393,7 @@ mod tests {
 
     #[test]
     fn detect_mode_explicit_json_overrides_env_toon_default() {
-        let cli = Cli::parse_from(["br", "--json", "count"]);
+        let cli = Cli::parse_from(["agl", "--json", "count"]);
         assert_eq!(
             OutputContext::detect_mode_with_env(&cli, Some(OutputFormat::Toon)),
             OutputMode::Json
@@ -1402,7 +1402,7 @@ mod tests {
 
     #[test]
     fn detect_mode_uses_robot_flag_for_sync() {
-        let cli = Cli::parse_from(["br", "sync", "--robot"]);
+        let cli = Cli::parse_from(["agl", "sync", "--robot"]);
         assert_eq!(
             OutputContext::detect_mode_with_env(&cli, Some(OutputFormat::Text)),
             OutputMode::Json
@@ -1465,8 +1465,8 @@ mod tests {
 
     #[test]
     fn detect_mode_short_quiet_alias_matches_long_quiet() {
-        let short = Cli::parse_from(["br", "-q", "sync", "--status"]);
-        let long = Cli::parse_from(["br", "--quiet", "sync", "--status"]);
+        let short = Cli::parse_from(["agl", "-q", "sync", "--status"]);
+        let long = Cli::parse_from(["agl", "--quiet", "sync", "--status"]);
 
         assert_eq!(
             OutputContext::detect_mode_with_env(&short, None),

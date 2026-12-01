@@ -350,7 +350,7 @@ fn beads_to_mcp(err: impl Into<crate::BeadsError>) -> McpError {
             if let Some(object) = data.as_object_mut() {
                 object.insert(
                     "recovery".to_string(),
-                    json!("Retry after starting a fresh br serve process"),
+                    json!("Retry after starting a fresh agl serve process"),
                 );
             }
         }
@@ -886,7 +886,7 @@ fn parse_update_fields(
         if status == Status::Tombstone {
             return Err(beads_to_mcp(BeadsError::validation(
                 "status",
-                "Use br delete to apply tombstone metadata and dependency rewiring",
+                "Use agl delete to apply tombstone metadata and dependency rewiring",
             )));
         }
 

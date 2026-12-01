@@ -173,7 +173,7 @@ fn format_rename_result_plain_line(old_name: &str, new_name: &str, count: usize)
 /// With `-l` (repeatable or comma-separated) every positional argument is an
 /// issue ID. Without it the positional list is `<issue>... <label>...`: the
 /// trailing run of arguments that do not have the `<prefix>-<hash>` shape of
-/// an issue ID are labels (so `br label add br-abc backend urgent` adds two
+/// an issue ID are labels (so `agl label add br-abc backend urgent` adds two
 /// labels), and at least the last argument is always a label, which keeps the
 /// classic `label add <issue> <label>` form working for labels that happen to
 /// look like IDs. Labels that contain a dash and might be mistaken for an ID
@@ -413,7 +413,7 @@ fn execute_label_list_command(
 }
 
 /// A positional that neither parses nor resolves as an issue ID is almost
-/// always a label in the wrong position (`br label add backend br-abc`), so
+/// always a label in the wrong position (`agl label add backend br-abc`), so
 /// say that instead of "Issue not found: backend".
 fn label_issue_resolution_error(subcommand: &str, input: &str, err: BeadsError) -> BeadsError {
     if matches!(err, BeadsError::IssueNotFound { .. }) && crate::util::id::parse_id(input).is_err()
@@ -422,7 +422,7 @@ fn label_issue_resolution_error(subcommand: &str, input: &str, err: BeadsError) 
             "issues",
             format!("'{input}' is not an issue ID and does not match any issue"),
             format!(
-                "Labels go after all issue IDs: br label {subcommand} <issue...> {input}; or pass -l {input} to name the label explicitly."
+                "Labels go after all issue IDs: agl label {subcommand} <issue...> {input}; or pass -l {input} to name the label explicitly."
             ),
         );
     }
@@ -1010,7 +1010,7 @@ mod tests {
             } => {
                 assert_eq!(field, "issues");
                 assert!(reason.contains("'backend' is not an issue ID"));
-                assert!(hint.contains("br label add <issue...> backend"));
+                assert!(hint.contains("agl label add <issue...> backend"));
                 assert!(hint.contains("-l backend"));
             }
             other => panic!("expected ValidationWithHint, got {other:?}"),
@@ -1159,7 +1159,7 @@ mod tests {
 
     #[test]
     fn test_parse_issues_and_labels_positional_multiple_labels() {
-        // README form: `br label add br-abc123 backend urgent`.
+        // README form: `agl label add br-abc123 backend urgent`.
         let (issues, labels) =
             parse_issues_and_labels(&strings(&["bd-abc", "backend", "urgent"]), &[]).unwrap();
         assert_eq!(issues, vec!["bd-abc"]);

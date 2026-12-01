@@ -1,6 +1,6 @@
 //! Path validation and allowlist enforcement for sync operations.
 //!
-//! This module defines the explicit allowlist of files that `br sync` is permitted
+//! This module defines the explicit allowlist of files that `agl sync` is permitted
 //! to touch and provides validation functions to enforce this boundary.
 //!
 //! # Safety Model
@@ -411,8 +411,8 @@ fn resolve_symlink_target_for_validation(link_path: &Path, target: &Path) -> Pat
 ///
 /// # Safety Invariants
 ///
-/// - NGI-1: br sync NEVER executes git subprocess commands
-/// - NGI-3: br sync NEVER modifies .git/ directory
+/// - NGI-1: agl sync NEVER executes git subprocess commands
+/// - NGI-3: agl sync NEVER modifies .git/ directory
 ///
 /// # Returns
 ///
@@ -2769,8 +2769,8 @@ fn jsonl_fd_stability_witness(metadata: &std::fs::Metadata) -> Result<(u64, Syst
 /// snapshot.
 ///
 /// The backing lives beside the source (its parent directory is exactly where
-/// `br` already holds write authority for locks, temp exports, and history),
-/// so a sandbox that confines `br` to the workspace — Landlock via `nono`,
+/// `agl` already holds write authority for locks, temp exports, and history),
+/// so a sandbox that confines `agl` to the workspace — Landlock via `nono`,
 /// for one (#436) — never sees a write outside the tree. The process-wide
 /// temp directory is only a fallback for read-only checkouts whose `.beads/`
 /// cannot host even an unlinked file. `tempfile` uses `O_TMPFILE` where the
@@ -3030,10 +3030,10 @@ mod tests {
 
     /// A temp directory under the *canonical* system temp root.
     ///
-    /// br hands sync canonical workspace paths, so the pinned no-follow
+    /// agl hands sync canonical workspace paths, so the pinned no-follow
     /// JSONL traversal never meets a symlinked ancestor; on macOS the raw
     /// `TMPDIR` lives under `/var` -> `/private/var`, which would make these
-    /// tests stricter than br itself.
+    /// tests stricter than agl itself.
     fn canonical_temp_dir() -> TempDir {
         let root = dunce::canonicalize(std::env::temp_dir()).expect("canonicalize temp root");
         TempDir::new_in(root).expect("create temp dir")

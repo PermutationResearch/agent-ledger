@@ -1,8 +1,8 @@
 //! Scenario DSL for unified E2E, Conformance, and Benchmark testing.
 //!
 //! This module defines a `Scenario` struct that can drive tests in three modes:
-//! - **E2E**: Run `br` commands only, validate exit codes and JSON shapes
-//! - **Conformance**: Run both `br` and `bd`, compare outputs with normalization
+//! - **E2E**: Run `agl` commands only, validate exit codes and JSON shapes
+//! - **Conformance**: Run both `agl` and `bd`, compare outputs with normalization
 //! - **Benchmark**: Time commands, capture RSS, produce metrics
 //!
 //! Related beads:
@@ -30,9 +30,9 @@ use walkdir::WalkDir;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum ExecutionMode {
-    /// E2E mode: run br only, validate behavior
+    /// E2E mode: run agl only, validate behavior
     E2E,
-    /// Conformance mode: run br and bd, compare outputs
+    /// Conformance mode: run agl and bd, compare outputs
     Conformance,
     /// Benchmark mode: time execution, capture metrics
     Benchmark,
@@ -310,7 +310,7 @@ impl Invariants {
 /// Setup configuration for a scenario.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub enum ScenarioSetup {
-    /// Start with a fresh (empty) workspace, run `br init`
+    /// Start with a fresh (empty) workspace, run `agl init`
     #[default]
     Fresh,
     /// Copy from a known dataset
@@ -417,7 +417,7 @@ impl WorkspaceEvolutionCommand {
 /// A single step in a long-lived workspace evolution plan.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WorkspaceEvolutionStep {
-    /// Run a `br` command, optionally capturing created IDs for later steps.
+    /// Run a `agl` command, optionally capturing created IDs for later steps.
     Command(WorkspaceEvolutionCommand),
     /// Snapshot the current workspace so later steps can restore it.
     Snapshot { label: String },
@@ -588,7 +588,7 @@ pub struct ScenarioResult {
     pub benchmark_metrics: Option<BenchmarkMetrics>,
 }
 
-/// Result of comparing br and bd outputs.
+/// Result of comparing agl and bd outputs.
 #[derive(Debug)]
 pub struct ComparisonResult {
     pub matched: bool,
@@ -706,7 +706,7 @@ pub struct BenchmarkSummary {
     pub completed_at: String,
     /// Total number of runs (including warmup)
     pub total_runs: u32,
-    /// br statistics
+    /// agl statistics
     pub br_stats: RunStatistics,
     /// bd statistics (if included)
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -1765,7 +1765,7 @@ impl ScenarioRunner {
             &scenario.normalization,
         );
 
-        // Check invariants (on br only)
+        // Check invariants (on agl only)
         let mut invariant_failures = check_invariants(&scenario.invariants, &br_result);
         if let (true, Some(before)) = (scenario.invariants.path_confinement, baseline_snapshot) {
             let after = snapshot_workspace(&workspace.br_workspace);
@@ -1926,7 +1926,7 @@ fn check_invariants(invariants: &Invariants, result: &CommandResult) -> Vec<Stri
     failures
 }
 
-/// Compare br and bd outputs using the specified mode and normalization.
+/// Compare agl and bd outputs using the specified mode and normalization.
 #[allow(clippy::too_many_lines)]
 fn compare_outputs(
     br_result: &CommandResult,
@@ -1965,7 +1965,7 @@ fn compare_outputs(
         }
 
         CompareMode::ExactJson => {
-            let (Ok(br), Ok(bd)) = (br_json, bd_json) else {
+            let (Ok(agl), Ok(bd)) = (br_json, bd_json) else {
                 return (
                     ComparisonResult {
                         matched: false,
@@ -1980,7 +1980,7 @@ fn compare_outputs(
             (
                 ComparisonResult {
                     matched,
-                    br_json: Some(br),
+                    br_json: Some(agl),
                     bd_json: Some(bd),
                     diff_description: if matched {
                         None
@@ -1993,7 +1993,7 @@ fn compare_outputs(
         }
 
         CompareMode::NormalizedJson => {
-            let (Ok(mut br), Ok(mut bd)) = (br_json, bd_json) else {
+            let (Ok(mut agl), Ok(mut bd)) = (br_json, bd_json) else {
                 return (
                     ComparisonResult {
                         matched: false,
@@ -2012,7 +2012,7 @@ fn compare_outputs(
             }
 
             // Apply normalization
-            let br_log = normalization.apply(&mut br);
+            let br_log = normalization.apply(&mut agl);
             let bd_log = normalization.apply(&mut bd);
             normalization_log.extend(br_log.into_iter().map(|s| format!("br: {s}")));
             normalization_log.extend(bd_log.into_iter().map(|s| format!("bd: {s}")));
@@ -2024,7 +2024,7 @@ fn compare_outputs(
             (
                 ComparisonResult {
                     matched,
-                    br_json: Some(br),
+                    br_json: Some(agl),
                     bd_json: Some(bd),
                     diff_description: if matched {
                         // Log tolerance info even on match for debugging visibility
@@ -2045,7 +2045,7 @@ fn compare_outputs(
         }
 
         CompareMode::ContainsFields(fields) => {
-            let (Ok(br), Ok(bd)) = (br_json, bd_json) else {
+            let (Ok(agl), Ok(bd)) = (br_json, bd_json) else {
                 return (
                     ComparisonResult {
                         matched: false,
@@ -2070,7 +2070,7 @@ fn compare_outputs(
             (
                 ComparisonResult {
                     matched,
-                    br_json: Some(br),
+                    br_json: Some(agl),
                     bd_json: Some(bd),
                     diff_description: if matched {
                         None
@@ -2083,7 +2083,7 @@ fn compare_outputs(
         }
 
         CompareMode::ArrayUnordered => {
-            let (Ok(mut br), Ok(mut bd)) = (br_json, bd_json) else {
+            let (Ok(mut agl), Ok(mut bd)) = (br_json, bd_json) else {
                 return (
                     ComparisonResult {
                         matched: false,
@@ -2094,15 +2094,15 @@ fn compare_outputs(
                     normalization_log,
                 );
             };
-            let _ = normalization.apply(&mut br);
+            let _ = normalization.apply(&mut agl);
             let _ = normalization.apply(&mut bd);
-            sort_arrays_recursively(&mut br);
+            sort_arrays_recursively(&mut agl);
             sort_arrays_recursively(&mut bd);
             let matched = br == bd;
             (
                 ComparisonResult {
                     matched,
-                    br_json: Some(br),
+                    br_json: Some(agl),
                     bd_json: Some(bd),
                     diff_description: if matched {
                         None
@@ -2115,7 +2115,7 @@ fn compare_outputs(
         }
 
         CompareMode::FieldsExcluded(fields) => {
-            let (Ok(mut br), Ok(mut bd)) = (br_json, bd_json) else {
+            let (Ok(mut agl), Ok(mut bd)) = (br_json, bd_json) else {
                 return (
                     ComparisonResult {
                         matched: false,
@@ -2134,7 +2134,7 @@ fn compare_outputs(
             (
                 ComparisonResult {
                     matched,
-                    br_json: Some(br),
+                    br_json: Some(agl),
                     bd_json: Some(bd),
                     diff_description: if matched {
                         None
@@ -2147,7 +2147,7 @@ fn compare_outputs(
         }
 
         CompareMode::StructureOnly => {
-            let (Ok(br), Ok(bd)) = (br_json, bd_json) else {
+            let (Ok(agl), Ok(bd)) = (br_json, bd_json) else {
                 return (
                     ComparisonResult {
                         matched: false,
@@ -2158,7 +2158,7 @@ fn compare_outputs(
                     normalization_log,
                 );
             };
-            let br_shape = structure_only(&br);
+            let br_shape = structure_only(&agl);
             let bd_shape = structure_only(&bd);
             let matched = br_shape == bd_shape;
             (
@@ -3220,7 +3220,7 @@ pub mod catalog {
         // Per the post-#292 doctor contract (commits 96c3fad2, 1c3c4fe1):
         // any non-OK check — WARN or ERROR — now flips `ok` to false and
         // exits 1. The stress harness legitimately produces WARN-level
-        // finding (RUST_LOG=beads_rust=debug set by the test runner).
+        // finding (RUST_LOG=agent_ledger=debug set by the test runner).
         // This does not degrade the
         // workspace's semantic health, so the e2e test asserts
         // `workspace_health == "healthy"` on the JSON payload rather
@@ -3270,12 +3270,12 @@ mod tests {
             || key.starts_with("BEADS_")
             || matches!(
                 key.as_ref(),
-                "BR_OUTPUT_FORMAT" | "TOON_DEFAULT_FORMAT" | "TOON_STATS"
+                "AGL_OUTPUT_FORMAT" | "TOON_DEFAULT_FORMAT" | "TOON_STATS"
             )
     }
 
     fn run_materialized_br(root: &Path, args: &[&str], label: &str) -> CommandResult {
-        let bin_path = assert_cmd::cargo::cargo_bin!("br");
+        let bin_path = assert_cmd::cargo::cargo_bin!("agl");
         let mut command = Command::new(bin_path);
         command.current_dir(root);
         command.args(args);
@@ -3871,13 +3871,13 @@ mod tests {
     fn test_id_normalization_preserves_prefix() {
         let rules = NormalizationRules::conformance_default();
         let mut value = serde_json::json!({
-            "id": "beads_rust-task-abcd1234"
+            "id": "agent_ledger-task-abcd1234"
         });
 
         rules.apply(&mut value);
 
         // Prefix before last dash should be preserved
-        assert_eq!(value["id"], "beads_rust-task-HASH");
+        assert_eq!(value["id"], "agent_ledger-task-HASH");
     }
 
     #[test]

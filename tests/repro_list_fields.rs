@@ -258,8 +258,8 @@ fn list_fields_retain_relations_and_support_toon_without_changing_text_or_csv() 
     assert!(!csv.stdout.contains("UNSELECTED_LONG_BODY"));
     // `--json` outranks `--quiet`: the documented mode-detection order checks
     // `--json`/`--robot` before `--quiet` (AGENTS.md "Mode Detection", README
-    // "Output Modes"), and shipped br 0.6.0 behaves that way — `br list --json
-    // --quiet` prints the page while `br list --quiet` prints nothing.
+    // "Output Modes"), and shipped br 0.6.0 behaves that way — `agl list --json
+    // --quiet` prints the page while `agl list --quiet` prints nothing.
     //
     // So this combination cannot print nothing, and asserting that it does was
     // unsatisfiable rather than merely wrong: `--fields` is only applied in

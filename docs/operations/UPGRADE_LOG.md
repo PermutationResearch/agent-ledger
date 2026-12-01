@@ -1,6 +1,6 @@
 # Dependency Upgrade Log
 
-**Date:** 2026-01-18  |  **Project:** beads_rust  |  **Language:** Rust
+**Date:** 2026-01-18  |  **Project:** agent_ledger  |  **Language:** Rust
 
 ## Summary
 - **Updated:** 4  |  **Skipped:** 1  |  **Failed:** 0  |  **Needs attention:** 0
@@ -64,7 +64,7 @@ cargo test --lib
 
 # Upgrade Session: 2026-02-19
 
-**Date:** 2026-02-19  |  **Project:** beads_rust  |  **Language:** Rust
+**Date:** 2026-02-19  |  **Project:** agent_ledger  |  **Language:** Rust
 
 ## Summary
 - **Updated:** 24  |  **Replaced:** 1 (serde_yaml -> serde_yml)  |  **Skipped:** 4  |  **Failed:** 0
@@ -150,7 +150,7 @@ cargo test --lib
 
 # Upgrade Session: 2026-04-20
 
-**Date:** 2026-04-20  |  **Project:** beads_rust  |  **Language:** Rust
+**Date:** 2026-04-20  |  **Project:** agent_ledger  |  **Language:** Rust
 
 ## Summary
 - **Updated:** 2 (sibling /dp libraries)  |  **Skipped:** 2  |  **Failed:** 0
@@ -169,7 +169,7 @@ cargo test --lib
 
 ## Skipped (already at latest)
 
-| Crate | Local `/dp` version | crates.io | beads_rust pin |
+| Crate | Local `/dp` version | crates.io | agent_ledger pin |
 |-------|--------------------|-----------|----------------|
 | fsqlite (+ full workspace) | 0.1.2 / 0.1.3 (vfs) | 0.1.2 / 0.1.3 | matches |
 | fastmcp-rust | 0.2.1 | 0.2.1 | matches |

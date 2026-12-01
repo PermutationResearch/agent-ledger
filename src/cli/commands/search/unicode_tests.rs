@@ -1,7 +1,7 @@
 //! Unicode search regressions for beads_rust-whnbi.
 //!
 //! Exercise the actual command collector with storage, not a replacement SQL
-//! model. The low-level storage search API remains ASCII-folded; br search
+//! model. The low-level storage search API remains ASCII-folded; agl search
 //! deliberately routes non-ASCII queries through its client-side matcher.
 
 use super::*;

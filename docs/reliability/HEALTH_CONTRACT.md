@@ -1,6 +1,6 @@
 # Workspace Health Contract
 
-Canonical reference for beads_rust workspace health classification.
+Canonical reference for agent_ledger workspace health classification.
 Executable implementation: `src/health.rs`.
 
 ## Health Levels
@@ -52,9 +52,9 @@ Executable implementation: `src/health.rs`.
 | `OrphanedLockFile` | Degraded | `.beads.lock` file stat | Verify liveness and inspect the doctor repair plan; file presence alone does not prove the lock is abandoned |
 
 A WAL or journal can contain committed or recoverable data absent from the main
-database. Do not delete it to clear a diagnostic. Capture `br doctor --bundle`
+database. Do not delete it to clear a diagnostic. Capture `agl doctor --bundle`
 with `--include-db` when database bytes are needed, review
-`br doctor --repair --dry-run --json`, and follow the
+`agl doctor --repair --dry-run --json`, and follow the
 [engine operating model](ENGINE_OPERATING_MODEL.md#4-database-family-and-sidecar-inventory).
 Keep the original family and recovery artifacts until the incident is resolved;
 any eventual removal is an operator decision. These recovery choices also apply
@@ -110,12 +110,12 @@ Each row is a workspace component; columns indicate which subsystem owns and val
 
 ## Observability Contract
 
-`br doctor --json` includes machine-readable reliability records:
+`agl doctor --json` includes machine-readable reliability records:
 
 - `report.reliability_audit`: workspace classification evidence derived from `AnomalyClass`.
 - `recovery_audit`: repair action, outcome, applied local actions, quarantine artifacts, and JSONL rebuild counts.
 
-`br sync --status --json` carries the same write-gate fields (beads_rust#334):
+`agl sync --status --json` carries the same write-gate fields (beads_rust#334):
 
 - `workspace_health`: the same `healthy`/`degraded`/`recoverable`/`unsafe`
   vocabulary doctor emits, computed from the cheap signals available in
@@ -130,10 +130,10 @@ Each row is a workspace component; columns indicate which subsystem owns and val
   (`source: "sync.status"`, `anomalies[].code/severity/message`), in the
   same shape as `report.reliability_audit` from doctor.
 - `git_export`: a compatibility slot, not a health probe. Sync always emits
-  `{available:false, reason:"not_probed", diagnostic_command:"br vcs-status --json"}`
+  `{available:false, reason:"not_probed", diagnostic_command:"agl vcs-status --json"}`
   and omits the former optional observation fields. Consumers that need
   tracked/worktree/index/hash visibility must explicitly run the isolated,
-  bounded `br vcs-status --json` diagnostic.
+  bounded `agl vcs-status --json` diagnostic.
 
 The same records are emitted through `tracing` with target `br::reliability` so field logs can be correlated with doctor JSON, quarantined artifacts, and replay fixtures.
 
@@ -143,7 +143,7 @@ CI and release verification must run these suites before a change can ship:
 
 - `cargo test --test workspace_failure_replay -- --nocapture`
 - `cargo test --test e2e_sync_failure_injection -- --nocapture`
-- `BR_LONG_STRESS_ITERATIONS=8 cargo test --test e2e_workspace_scenarios scenario_long_lived_single_workspace_stress_suite -- --nocapture`
+- `AGL_LONG_STRESS_ITERATIONS=8 cargo test --test e2e_workspace_scenarios scenario_long_lived_single_workspace_stress_suite -- --nocapture`
 - `cargo test --test e2e_concurrency e2e_interleaved_command_families_preserve_workspace_integrity -- --nocapture`
 
 These gates cover the failure-corpus replay, crash-injection matrix, long-lived
@@ -160,9 +160,9 @@ When a field failure occurs, the following artifacts should be collected for dia
 2. **`beads.db-wal`** - WAL sidecar if present
 3. **`beads.db-shm`** - SHM sidecar if present
 4. **`issues.jsonl`** - Full JSONL interchange file
-5. **`br doctor --json`** - Structured diagnostic output
-6. **`br doctor --repair --dry-run --json`** - Projected repair actions
-7. **Environment**: OS, fsqlite version, beads_rust version
+5. **`agl doctor --json`** - Structured diagnostic output
+6. **`agl doctor --repair --dry-run --json`** - Projected repair actions
+7. **Environment**: OS, fsqlite version, agent_ledger version
 8. **Timeline**: last successful operation, operation that failed, error message
 9. **`.br_history/`** - Recent JSONL backups (last 3)
 10. **`metadata` table dump** - All key-value pairs
@@ -171,7 +171,7 @@ When a field failure occurs, the following artifacts should be collected for dia
 ### Capture Command
 
 ```sh
-br doctor --bundle /tmp/incident-$(date +%Y%m%d-%H%M%S).tar.gz
+agl doctor --bundle /tmp/incident-$(date +%Y%m%d-%H%M%S).tar.gz
 # add --include-db to attach beads.db/-wal/-shm/-journal bytes,
 # --include-jsonl to attach issues.jsonl (e-mail addresses redacted)
 ```
@@ -183,8 +183,8 @@ listing every member) covers the list above:
 |---|---|
 | 1-3 database family | `db-family.json` (presence, size, mtime, SHA-256 of every family member, certificates and namespace files included); bytes under `db/` only with `--include-db` |
 | 4 `issues.jsonl` | `issues.jsonl.summary.json` (SHA-256, size, record count); the file itself only with `--include-jsonl`, redacted |
-| 5 `br doctor --json` | `doctor.json` (+ `doctor.json.stderr.txt` when stderr was non-empty; the exit code is in `manifest.json`) |
-| 6 `br doctor --repair --dry-run --json` | `doctor-repair-dry-run.json` |
+| 5 `agl doctor --json` | `doctor.json` (+ `doctor.json.stderr.txt` when stderr was non-empty; the exit code is in `manifest.json`) |
+| 6 `agl doctor --repair --dry-run --json` | `doctor-repair-dry-run.json` |
 | 7 environment | `manifest.json` (`br_version`, `git_sha`, `platform`, `engine` block with the engine version and sidecar inventory), `version.txt` |
 | 8 timeline | `db-dump.json` `recent_events` (newest `--bundle-events N`, default 200); the failing command and its output are still the reporter's to add |
 | 9 `.br_history/` | `listings.json` (names, sizes, mtimes of `.beads/`, `.beads/.br_recovery/`, `.beads/.br_history/`; no backup bytes) |

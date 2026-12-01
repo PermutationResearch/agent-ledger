@@ -1,5 +1,5 @@
 > **Historical planning document (2026-01).** It describes the Go `bd` code
-> base the port started from, not `br` as it exists now. For the current
+> base the port started from, not `agl` as it exists now. For the current
 > architecture see [docs/ARCHITECTURE.md](../ARCHITECTURE.md), section
 > "As built".
 
@@ -118,7 +118,7 @@ Update it as soon as new work is discovered or completed.
   - [x] Parse rules for labels/deps + priority default behavior.
   - [x] Cancellation behavior + theme.
   - [x] Output path (daemon RPC vs direct, JSON vs text + flush scheduling).
-- [x] **Merge-driver scope decision for br** (beads_rust-o27):
+- [x] **Merge-driver scope decision for agl** (beads_rust-o27):
   - [x] v1 default: **opt out** of merge-driver install (no git ops).
   - [x] If optional merge is kept, require full-field schema to avoid data loss.
 
@@ -146,7 +146,7 @@ Update it as soon as new work is discovered or completed.
 - Git-integrated synchronization
 - Non-invasive design philosophy (no auto git hooks, no daemon required)
 
-**Key Design Principles (br vs bd):**
+**Key Design Principles (agl vs bd):**
 - **No automatic git hooks** — Users add hooks manually if desired
 - **No automatic git operations** — No auto-commit, no auto-push
 - **No daemon/RPC** — Simple CLI only, no background processes
@@ -219,7 +219,7 @@ legacy_beads/
 │   ├── compact/                # JSONL compaction
 │   ├── configfile/             # Configuration file handling
 │   ├── validation/             # Input validation
-│   ├── hooks/                  # Hook system (SKIP for br)
+│   ├── hooks/                  # Hook system (SKIP for agl)
 │   ├── git/                    # Git integration
 │   ├── rpc/                    # RPC daemon (SKIP initially)
 │   ├── linear/                 # Linear.app integration (SKIP)
@@ -229,7 +229,7 @@ legacy_beads/
 
 ### 2.1 Workspace Layout (.beads)
 
-The runtime workspace lives in a `.beads/` directory at the repo root. The files below are the ones `bd` expects or produces. This matters for `br` because the Rust port needs to read and write the same files (or intentionally ignore them).
+The runtime workspace lives in a `.beads/` directory at the repo root. The files below are the ones `bd` expects or produces. This matters for `agl` because the Rust port needs to read and write the same files (or intentionally ignore them).
 
 **Core files:**
 - `beads.db` - primary SQLite database (filename is configurable via `metadata.json`)
@@ -1466,7 +1466,7 @@ Legacy beads migrations are **idempotent Go functions**, not versioned SQL files
 
 **Migration catalog (ordered):**
 
-Core/classic migrations (keep for `br`):
+Core/classic migrations (keep for `agl`):
 1. `dirty_issues_table` - dirty tracking for incremental export.
 2. `external_ref_column` - `issues.external_ref`.
 3. `composite_indexes` - query performance indexes.
@@ -1500,7 +1500,7 @@ Core/classic migrations (keep for `br`):
 31. `owner_column` - owner attribution (classic).
 32. `source_system_column` - federation adapter tracking (classic).
 
-Gastown/HOP migrations (exclude for classic `br`):
+Gastown/HOP migrations (exclude for classic `agl`):
 - `gate_columns` (await_type/await_id/timeout/waiters)
 - `agent_fields` (hook_bead, role_bead, agent_state, rig, etc.)
 - `mol_type_column` (molecule type)
@@ -1510,7 +1510,7 @@ Gastown/HOP migrations (exclude for classic `br`):
 - `work_type_column` (open_competition)
 - `quality_score_column` (HOP quality)
 
-**Porting note:** For `br`, prefer a **single consolidated schema** that already includes only the classic fields, then add minimal migrations for forward compatibility. Avoid porting migrations that only serve Gastown or AI compaction.
+**Porting note:** For `agl`, prefer a **single consolidated schema** that already includes only the classic fields, then add minimal migrations for forward compatibility. Avoid porting migrations that only serve Gastown or AI compaction.
 
 ---
 
@@ -2812,7 +2812,7 @@ The `metadata` table is internal state. Keys are feature-specific and may be nam
 - `jsonl_content_hash`, `last_import_time`, `last_import_hash` (staleness checks)
 - `jsonl_content_hash:<repo>`, `last_import_mtime:<repo>` (per-repo in multi-repo mode)
 
-`br` should treat these as opaque unless a specific feature requires them.
+`agl` should treat these as opaque unless a specific feature requires them.
 
 ---
 
@@ -2966,11 +2966,11 @@ For the classic Rust port, the hash should include **only classic fields** while
 
 ## 12. Key Architectural Patterns
 
-### 12.1 Non-Invasive Design (br vs bd)
+### 12.1 Non-Invasive Design (agl vs bd)
 
-The Rust port (`br`) is designed to be LESS invasive than the Go version (`bd`):
+The Rust port (`agl`) is designed to be LESS invasive than the Go version (`bd`):
 
-| Feature | `bd` (Go) | `br` (Rust) |
+| Feature | `bd` (Go) | `agl` (Rust) |
 |---------|-----------|-------------|
 | Auto git hooks | Yes (installed by default) | No |
 | Auto git commit | Yes (after changes) | No |
@@ -2983,9 +2983,9 @@ The Rust port (`br`) is designed to be LESS invasive than the Go version (`bd`):
 **Explicit Operations Only:**
 
 ```bash
-# br requires explicit sync
-br create "New issue"           # Creates in DB only
-br sync --flush-only            # Exports to JSONL
+# agl requires explicit sync
+agl create "New issue"           # Creates in DB only
+agl sync --flush-only            # Exports to JSONL
 git add .beads/ && git commit   # User's responsibility
 git push                        # User's responsibility
 ```
@@ -2995,10 +2995,10 @@ git push                        # User's responsibility
 Commands that don't specify an issue ID default to the last touched issue:
 
 ```bash
-br create "Fix bug"     # Creates bd-abc123, sets as last touched
-br update --priority 0  # Updates bd-abc123 (implicit)
-br show                 # Shows bd-abc123 (implicit)
-br close                # Closes bd-abc123 (implicit)
+agl create "Fix bug"     # Creates bd-abc123, sets as last touched
+agl update --priority 0  # Updates bd-abc123 (implicit)
+agl show                 # Shows bd-abc123 (implicit)
+agl close                # Closes bd-abc123 (implicit)
 ```
 
 **Implementation:**
@@ -3027,9 +3027,9 @@ func ResolveIssueID(input string) string {
 Users can specify partial IDs for convenience:
 
 ```bash
-br show abc       # Matches bd-abc123 if unique
-br show bd-abc    # Also matches bd-abc123
-br close abc def  # Closes bd-abc123 and bd-def456
+agl show abc       # Matches bd-abc123 if unique
+agl show bd-abc    # Also matches bd-abc123
+agl close abc def  # Closes bd-abc123 and bd-def456
 ```
 
 **Resolution Algorithm:**
@@ -3180,7 +3180,7 @@ Error: Issue not found: bd-xyz
 
 No issue matches the ID 'bd-xyz'.
 
-Hint: Use 'br list' to see available issues, or check the ID spelling.
+Hint: Use 'agl list' to see available issues, or check the ID spelling.
 ```
 
 ---
@@ -3264,7 +3264,7 @@ pub struct Issue {
 ### 14.4 Schema Compatibility
 
 **Critical:** The Rust implementation MUST use the same SQLite schema as Go beads. This allows:
-- Cross-tool usage (run `bd` and `br` on same `.beads/`)
+- Cross-tool usage (run `bd` and `agl` on same `.beads/`)
 - Migration from Go to Rust without data conversion
 - Shared JSONL format for git sync
 
@@ -3416,7 +3416,7 @@ The storage layer exposes both a full `Storage` interface and a narrower `Transa
 - Roll back on **any error** or **panic**, commit only on clean return.
 - Be used for multi-step operations (create issue + dependencies + labels + events) to ensure atomicity.
 
-The interface also allows **UnderlyingDB/UnderlyingConn** access for extensions. For `br`, keep these as *optional escape hatches* but avoid using them directly in core commands.
+The interface also allows **UnderlyingDB/UnderlyingConn** access for extensions. For `agl`, keep these as *optional escape hatches* but avoid using them directly in core commands.
 
 ### 15.2 ID Generation: Base36 + Adaptive Length
 
@@ -3431,7 +3431,7 @@ The effective ID scheme in current legacy beads is **base36**, not hex:
   - `max_hash_length`
 - Hierarchical children use **parent.N** with a `child_counters` table; maximum depth defaults to 3.
 
-**Porting note:** This supersedes earlier “hex short ID” assumptions. `br` should implement base36 adaptive length for true parity.
+**Porting note:** This supersedes earlier “hex short ID” assumptions. `agl` should implement base36 adaptive length for true parity.
 
 ### 15.3 Partial ID Resolution (CLI Behavior)
 
@@ -3595,7 +3595,7 @@ Legacy "list" behavior is effectively `SearchIssues` with filters; there is no s
 - `AverageLeadTime` is computed in hours via `julianday(closed_at) - julianday(created_at)`.
 - `EpicsEligibleForClosure` counts epics where **all** children are closed.
 
-**Porting note:** These stats intentionally do **not** share the full ready/blocked logic. Maintain this behavior for parity; if we want to reconcile in `br`, it should be a deliberate change.
+**Porting note:** These stats intentionally do **not** share the full ready/blocked logic. Maintain this behavior for parity; if we want to reconcile in `agl`, it should be a deliberate change.
 
 ### 15.14 Import Collision Resolution (Detailed)
 
@@ -3777,7 +3777,7 @@ Behavioral notes:
 #### ready / blocked
 
 - `ready` filters: `--assignee`, `--unassigned`, `--priority`, `--label`, `--label-any`, `--type`, `--parent`, `--mol-type`, `--limit`, `--sort` (hybrid|priority|oldest), `--include-deferred`.
-- `ready --gated` and molecule-specific flows are out of scope for `br` classic port.
+- `ready --gated` and molecule-specific flows are out of scope for `agl` classic port.
 - `blocked` is a direct read of blocked cache; supports `--parent`.
 
 ### 15.16 Config and Environment Precedence (Classic)
@@ -3843,24 +3843,24 @@ Legacy `bd` sync + background behaviors combine three layers: **explicit sync**,
 - Clears export hashes before import.
 - After import, schedules a **flush** (full export if ID remaps happened).
 
-**Porting note:** `br` should preserve **flush-only** and **import-only** semantics, but **omit git operations**. Auto-flush/import behaviors are part of classic UX and should remain, gated by explicit flags.
+**Porting note:** `agl` should preserve **flush-only** and **import-only** semantics, but **omit git operations**. Auto-flush/import behaviors are part of classic UX and should remain, gated by explicit flags.
 
 ### 15.19 Classic-Only Command Subset (Scope Table)
 
 The Rust port targets the **classic** issue tracker (SQLite + JSONL) and intentionally omits Gastown/daemon/hook automation. This table defines the initial scope.
 
-**Included in `br` v1 (classic parity):**
+**Included in `agl` v1 (classic parity):**
 - Init & core CRUD: `init`, `create`, `update`, `close`, `reopen`, `delete` (tombstone)
 - Views & queries: `list`, `show`, `ready`, `blocked`, `search`, `stats`, `count`, `stale`, `orphans`
 - Structure: `dep`, `label`, `comments`
 - Sync: `sync --flush-only`, `sync --import-only` (no git ops)
 - Config: `config get/set/list/unset` (yaml-only vs DB-backed)
 
-**Explicitly excluded in `br` v1:**
+**Explicitly excluded in `agl` v1:**
 - Gastown features: `gate`, `agent`, `molecule`, `rig`, `convoy`, `hop`, `session`
 - Daemon / RPC / auto-git hooks / auto-commit / auto-push
 - Linear/Jira integrations
-- TUI or visualization features (delegated to `bv`)
+- TUI or visualization features (delegated to `aglv`)
 
 ### 15.20 Core Flag Matrix (Classic Commands)
 
@@ -3881,7 +3881,7 @@ This matrix is a compact reference for core flags. It is not exhaustive, but it 
 | `stale` | `--days`, `--status`, `--limit` | JSON returns array of Issue |
 | `orphans` | `--details`, `--fix` | `--fix` is interactive; JSON output is list of orphanIssueOutput |
 
-### 15.21 `br` Compatibility Checklist (Classic)
+### 15.21 `agl` Compatibility Checklist (Classic)
 
 Use these assertions to validate parity with `bd` (classic, non-Gastown). Each item should map to a conformance test.
 
@@ -3916,7 +3916,7 @@ Reference hygiene:
 - Replacement is applied to description/notes/design/acceptance_criteria using a boundary-aware regex that treats hyphenated IDs as whole tokens.
 
 Porting note:
-- For `br`, keep tombstone behavior and text reference rewriting; hard delete should be explicitly scoped and **not** resurrectable via sync.
+- For `agl`, keep tombstone behavior and text reference rewriting; hard delete should be explicitly scoped and **not** resurrectable via sync.
 
 ### 15.23 Reopen and Comments (Classic UX)
 
@@ -4124,7 +4124,7 @@ Porting note:
 - Close reason is stored **both** in the issue row and as the event comment.
 - Close **rebuilds blocked cache** and marks issue dirty.
 - Legacy code also auto-closes **convoys** (Gastown) when all tracked issues close;
-  this behavior should be **excluded** in `br`.
+  this behavior should be **excluded** in `agl`.
 
 **Tombstone semantics**:
 - Tombstone creation:
@@ -4275,7 +4275,7 @@ Porting note:
 - Close fields: `closed_at`, `close_reason`, `closed_by_session`
 - Scheduling: `due_at`, `defer_until`
 - Pinned/wisp: `pinned`, `wisp` (maps to `ephemeral`)
-- Additional fields exist for Gastown/agent features (exclude in `br` classic port)
+- Additional fields exist for Gastown/agent features (exclude in `agl` classic port)
 
 ---
 
@@ -4454,7 +4454,7 @@ Porting note:
 
 **Non-invasive port note**:
 - Legacy bd installs git hooks, merge drivers, and writes repo-specific git config in init flows.
-- `br` must **not** auto-install or auto-modify git state. Any git integration must be **explicit**
+- `agl` must **not** auto-install or auto-modify git state. Any git integration must be **explicit**
   and opt-in (per project goals).
 
 **Purpose**:
@@ -4462,7 +4462,7 @@ Porting note:
 - Seeds the database from JSONL in git history or local JSONL when requested.
 
 **Backend and path selection**:
-- `--backend` accepts `sqlite` (default) and `dolt` (legacy; not ported to `br`).
+- `--backend` accepts `sqlite` (default) and `dolt` (legacy; not ported to `agl`).
 - Database path comes from `--db`, else `BEADS_DB`, else `.beads/beads.db`.
 - If DB path is inside `.beads/`, init also creates `.beads/` and local files.
 
@@ -4517,7 +4517,7 @@ Porting note:
 
 **Non-invasive port note**:
 - Legacy bd’s sync assumes automatic git commit/push behavior in many flows.
-- `br` must be **less invasive**: no automatic hooks, no background daemon actions,
+- `agl` must be **less invasive**: no automatic hooks, no background daemon actions,
   no implicit commit/push. Any git ops must be explicit CLI commands.
 
 **Direct-mode enforcement**:
@@ -4578,7 +4578,7 @@ Porting note:
 ### 15.40 Configuration System (config.yaml + DB config)
 
 **Non-invasive port note**:
-- `br` should avoid hidden or implicit config that triggers git ops or background behavior.
+- `agl` should avoid hidden or implicit config that triggers git ops or background behavior.
 - Keep config explicit; prefer on-demand commands over daemon-autostart defaults.
 
 **Config sources and precedence**:
@@ -5410,7 +5410,7 @@ Gastown-only flags and types are noted but excluded from the Rust port (see Port
 - Human: `Reopened <id>` with optional `: <reason>`.
 
 **Port notes (non-invasive)**:
-- `br` should preserve the above semantics for classic use.
+- `agl` should preserve the above semantics for classic use.
 - Gastown-only flags (mol, agent, gate, rig, convoy) are excluded from v1.
 
 ---
@@ -5490,7 +5490,7 @@ Gastown-only flags and types are noted but excluded from the Rust port (see Port
 - Auto-flush manager debounces writes and exports JSONL after changes.
 - Auto-import triggers when JSONL content hash differs from DB metadata.
 
-**Classic port intent (br)**:
+**Classic port intent (agl)**:
 - Keep explicit `export` and `import` commands.
 - Keep an explicit `sync --flush-only` alias for export (no git operations).
 - Drop automatic git operations, pull/push, auto-commit, and sync-branch.
@@ -5529,7 +5529,7 @@ Gastown-only flags and types are noted but excluded from the Rust port (see Port
 - `--stats`: show compaction statistics.
 
 **Port decision**:
-- `br` v1 should exclude AI compaction and any remote API dependency.
+- `agl` v1 should exclude AI compaction and any remote API dependency.
 - `prune`/`purge` may be kept as explicit maintenance commands only.
 
 #### 15.50.3 migrate
@@ -5542,7 +5542,7 @@ Gastown-only flags and types are noted but excluded from the Rust port (see Port
 - `hash-ids`, `issues`, `sync`, `tombstones` (legacy, often Gastown-related).
 
 **Port decision**:
-- `br` v1 keeps schema migration only (forward-compatible upgrades).
+- `agl` v1 keeps schema migration only (forward-compatible upgrades).
 - Drop multi-repo sync-branch, hash-ids, and other Gastown-specific migrations.
 
 ---
@@ -5637,7 +5637,7 @@ Gastown-only flags and types are noted but excluded from the Rust port (see Port
 - `--dry-run` prints sample mappings.
 
 **Port note**:
-- `br` v1 should keep partial ID resolution and strict prefix validation
+- `agl` v1 should keep partial ID resolution and strict prefix validation
   but may defer rename-prefix until after core commands stabilize.
 
 ---
@@ -5661,7 +5661,7 @@ Gastown-only flags and types are noted but excluded from the Rust port (see Port
 - Resolves `.beads` directory for target rig and uses `PrefixOverride` for ID generation.
 
 **Port decision**:
-- `br` v1 keeps `--repo` as an explicit target option.
+- `agl` v1 keeps `--repo` as an explicit target option.
 - `--rig` / `--prefix` routing (Gastown) is excluded from classic port.
 
 ---
@@ -5684,7 +5684,7 @@ Gastown-only flags and types are noted but excluded from the Rust port (see Port
 - Fixed range `0..4` (no custom ranges in classic).
 
 **Port note**:
-- `br` v1 keeps custom statuses and types.
+- `agl` v1 keeps custom statuses and types.
 - Gastown-only built-in types (agent/rig/gate/etc.) excluded.
 
 ---
@@ -5706,7 +5706,7 @@ Gastown-only flags and types are noted but excluded from the Rust port (see Port
   - `import` ignores `--json` and writes human output to stderr.
 
 **Port note**:
-- `br` should keep this separation to avoid corrupting JSONL / JSON output.
+- `agl` should keep this separation to avoid corrupting JSONL / JSON output.
 
 ---
 
@@ -5732,7 +5732,7 @@ Gastown-only flags and types are noted but excluded from the Rust port (see Port
 - Filters out ephemeral/wisp issues.
 
 **Port note**:
-- `br` should keep `--no-db` but limit features to safe read/write of JSONL.
+- `agl` should keep `--no-db` but limit features to safe read/write of JSONL.
 
 ---
 
@@ -5841,7 +5841,7 @@ resurrect tombstones.
 - Legacy cleanup removes backup files and runs `git clean -f` in `.beads/`.
 
 **Port note**:
-- `br` v1 should **exclude** git-side merge driver and cleanup behavior
+- `agl` v1 should **exclude** git-side merge driver and cleanup behavior
   (conflicts with non-invasive policy). Keep merge logic only if explicitly
   invoked for JSONL repair (see resolve-conflicts).
 
@@ -5982,7 +5982,7 @@ resurrect tombstones.
 `{ "source": "...", "target": "...", "closed": true }`
 
 **Port note**:
-- `move` / `refile` are Gastown-oriented and are **excluded** from `br` v1.
+- `move` / `refile` are Gastown-oriented and are **excluded** from `agl` v1.
 
 ---
 
@@ -6020,7 +6020,7 @@ resurrect tombstones.
 - No `.beads` -> message “Beads not initialized”.
 
 **Port note (non-invasive)**:
-- `br` v1 should **exclude** `reset` because it deletes files and modifies git config.
+- `agl` v1 should **exclude** `reset` because it deletes files and modifies git config.
 - If reintroduced, require explicit confirm prompts and avoid touching hooks by default.
 
 #### 15.61.2 clean (referenced, not present)
@@ -6031,7 +6031,7 @@ resurrect tombstones.
   and in doctor `--fix` tooling.
 
 **Port note**:
-- Do **not** implement `br clean` unless a clear spec is restored.
+- Do **not** implement `agl clean` unless a clear spec is restored.
 
 ---
 
@@ -6051,7 +6051,7 @@ referenced in `compacted_at_commit` and reading JSONL at that point in history.
 - Human-only; `--json` flag is accepted but **not used** in the current implementation.
 
 **Port note**:
-- `br` v1 should **exclude** restore (too invasive; git state mutation).
+- `agl` v1 should **exclude** restore (too invasive; git state mutation).
 
 ---
 
@@ -6100,7 +6100,7 @@ referenced in `compacted_at_commit` and reading JSONL at that point in history.
 ```
 
 **Port note**:
-- Optional for `br` v1, but consistent with “agent-first” workflows.
+- Optional for `agl` v1, but consistent with “agent-first” workflows.
 
 ---
 
@@ -6131,7 +6131,7 @@ referenced in `compacted_at_commit` and reading JSONL at that point in history.
 - Symbols: `+` create/bonded, `→` update/started, `✓` closed, `✗` fail, `⊘` deleted, `💬` comment.
 
 **Port note**:
-- Exclude from `br` v1 (daemon is excluded).
+- Exclude from `agl` v1 (daemon is excluded).
 
 ---
 
@@ -6286,7 +6286,7 @@ If `.beads/redirect` is active:
 - Export only; do **not** commit/push (accumulate changes for a later sync).
 
 **Port note (non-invasive)**:
-- `br` v1 should **exclude all git-based sync modes**.
+- `agl` v1 should **exclude all git-based sync modes**.
 - Keep only `sync --flush-only` as a synonym for `export` if desired.
 
 ---
@@ -6314,7 +6314,7 @@ If `.beads/redirect` is active:
 - `sync.remote` (remote name for sync-from-main)
 
 **Port note**:
-- `br` v1 should keep DB-stored keys required for classic workflows
+- `agl` v1 should keep DB-stored keys required for classic workflows
   and limit YAML-only keys to startup behavior (no daemon, no git hooks).
 
 ---
@@ -6343,7 +6343,7 @@ This is the field-level merge logic used by `bd merge` and the sync 3-way merge.
 - `closed_at`: max; `close_reason` / `closed_by_session` from later closed_at.
 
 **Port note**:
-- Only relevant if `br` retains JSONL merge tooling. Otherwise omit.
+- Only relevant if `agl` retains JSONL merge tooling. Otherwise omit.
 
 ---
 
@@ -6408,7 +6408,7 @@ Notes:
 - Exit code is **1** if warnings are found in human mode.
 
 **Port note (non-invasive)**:
-- Keep lint in `br` v1 (useful for agents), but keep **strictly read-only**.
+- Keep lint in `agl` v1 (useful for agents), but keep **strictly read-only**.
 - Scope to classic types only; avoid gastown-only types.
 
 ---
@@ -6473,7 +6473,7 @@ only a CLI convenience.
 
 **Port note**:
 - Keep the grammar and quirks for compatibility; do **not** auto-fix the
-  description parsing bug unless explicitly opted-in for `br`.
+  description parsing bug unless explicitly opted-in for `agl`.
 
 ---
 
@@ -6530,7 +6530,7 @@ Notes:
 
 **Port note (non-invasive)**:
 - `bd info` prints hook warnings by calling git hook detectors.
-  For `br`, **omit hook checks** unless explicitly requested with a flag.
+  For `agl`, **omit hook checks** unless explicitly requested with a flag.
 - `--whats-new` / `--thanks` are informational; include only if desired.
 
 ---
@@ -6577,7 +6577,7 @@ Notes:
 - Exits **1** if incompatible.
 
 **Port note**:
-- If `br` has no daemon, `--daemon` should either be omitted or return a clear
+- If `agl` has no daemon, `--daemon` should either be omitted or return a clear
   error stating that no daemon is supported.
 
 ---
@@ -6647,7 +6647,7 @@ This command is **deprecated** and slated for removal upstream.
 
 **Port note (classic scope)**:
 - This is **deprecated upstream** and intertwined with formula/mol systems.
-- Recommendation for `br` v1: **exclude** unless explicitly requested; if included,
+- Recommendation for `agl` v1: **exclude** unless explicitly requested; if included,
   keep it label-based only (no mol/wisp/daemon).
 
 ---
@@ -6726,7 +6726,7 @@ Notes:
 - Child rendering uses **parent-child** dependencies only, sorted by priority then ID.
 
 **Port note (non-invasive)**:
-- `br` can keep `graph` as read-only visualization.
+- `agl` can keep `graph` as read-only visualization.
 - Preserve the **reverse-dependency** traversal semantics to match `bd`.
 
 ---
@@ -6788,7 +6788,7 @@ Creates an issue and outputs **only the ID** (no JSON; always one line).
 - Output: `bd-abc123` to stdout only.
 
 **Port note**:
-- Keep in `br` v1 for agent scripting.
+- Keep in `agl` v1 for agent scripting.
 - Respect `--json`? Legacy ignores it; match behavior.
 
 ---
@@ -6825,7 +6825,7 @@ context recovery. It is **pure output**, no DB writes.
 - Outputs different session-end steps accordingly (sync vs no sync vs local-only).
 
 **Port note (non-invasive)**:
-- `bd prime` is highly git-opinionated. For `br` v1, either **omit**
+- `bd prime` is highly git-opinionated. For `agl` v1, either **omit**
   or provide a simplified, **non-git** version.
 
 ---
@@ -6838,7 +6838,7 @@ Two human-facing help commands with **static text** output only:
 - `bd human`: curated list of core commands for non-agent users.
 
 **Port note**:
-- Optional for `br`; safe to omit or re-author in Rust-specific style.
+- Optional for `agl`; safe to omit or re-author in Rust-specific style.
 
 ---
 
@@ -6870,11 +6870,11 @@ PR readiness checklist for the **Go** beads repo (tests, lint, nix hash).
 ```
 
 **Port note (non-invasive)**:
-- This is **Go-repo specific**; exclude from `br` v1 unless rewritten for Rust.
+- This is **Go-repo specific**; exclude from `agl` v1 unless rewritten for Rust.
 
 ---
 
-### 15.82 Non-Classic CLI Flag Matrix (Excluded / Optional for br v1)
+### 15.82 Non-Classic CLI Flag Matrix (Excluded / Optional for agl v1)
 
 This matrix captures **non-classic** commands and their flags so the Rust port can
 explicitly exclude (or later opt-in) with eyes open. Where a command is partially
@@ -6901,8 +6901,8 @@ unless the command defines its own dedicated flag.
 
 | Command | Flags | Exclusion Note |
 |---|---|---|
-| `init` | `--prefix`, `--quiet`, `--branch`, `--backend`, `--contributor`, `--team`, `--stealth`, `--setup-exclude`, `--skip-hooks`, `--skip-merge-driver`, `--force`, `--from-jsonl` | `br` keeps minimal init (prefix + sqlite); hook/merge-driver setup excluded |
-| `sync` | `--message`, `--dry-run`, `--no-push`, `--no-pull`, `--rename-on-import`, `--flush-only`, `--import-only`, `--status`, `--merge`, `--from-main`, `--no-git-history`, `--squash`, `--check`, `--accept-rebase`, `--json` | `br` keeps only `--flush-only` / `--import-only` (no git ops) |
+| `init` | `--prefix`, `--quiet`, `--branch`, `--backend`, `--contributor`, `--team`, `--stealth`, `--setup-exclude`, `--skip-hooks`, `--skip-merge-driver`, `--force`, `--from-jsonl` | `agl` keeps minimal init (prefix + sqlite); hook/merge-driver setup excluded |
+| `sync` | `--message`, `--dry-run`, `--no-push`, `--no-pull`, `--rename-on-import`, `--flush-only`, `--import-only`, `--status`, `--merge`, `--from-main`, `--no-git-history`, `--squash`, `--check`, `--accept-rebase`, `--json` | `agl` keeps only `--flush-only` / `--import-only` (no git ops) |
 | `merge` | `--debug` | Merge-driver helper excluded |
 | `resolve-conflicts` | `--mode`, `--dry-run`, `--json`, `--path` | Excluded |
 | `worktree create` | `--branch` | Excluded |
@@ -7003,11 +7003,11 @@ unless the command defines its own dedicated flag.
 
 ---
 
-### 15.83 Sync Workflow Deep Dive (Git-Heavy, Excluded in br v1)
+### 15.83 Sync Workflow Deep Dive (Git-Heavy, Excluded in agl v1)
 
 `bd sync` is a **git-centric**, multi-step pipeline that treats SQLite as the source
 of truth but protects against cross-clone data loss with a pull-first 3‑way merge.
-`br` v1 should **exclude** all git workflows and keep only `sync --flush-only`
+`agl` v1 should **exclude** all git workflows and keep only `sync --flush-only`
 and `sync --import-only` as aliases of export/import.
 
 **Key design choices**:
@@ -7073,7 +7073,7 @@ and `sync --import-only` as aliases of export/import.
 ```
 
 **Port note**:
-- `br` should **not** implement git pulls/pushes, sync branches, or 3‑way JSONL merges.
+- `agl` should **not** implement git pulls/pushes, sync branches, or 3‑way JSONL merges.
 - Keep only `--flush-only` / `--import-only` as explicit user actions.
 
 #### 15.83.1 3‑Way Merge Rules (sync_merge.go)
@@ -7105,7 +7105,7 @@ This section synthesizes **actual import/export correctness rules** from
 - `export.error_policy`: `strict` (default), `best-effort`, `partial`, `required-core`.
 - `auto_export.error_policy`: defaults to `best-effort` for auto-flush.
 
-**Port note (br)**:
+**Port note (agl)**:
 - External refs: **skip Linear canonicalization** (integration excluded); treat `external_ref` as opaque.
 - `export.retry_attempts` (default 3), `export.retry_backoff_ms` (default 100).
 - `export.skip_encoding_errors` (default false).
@@ -7216,14 +7216,14 @@ This section synthesizes **actual import/export correctness rules** from
 - **Daemon/RPC import** is **not implemented** (returns error: use `--no-daemon`).
 
 **Port note**:
-- `br` should either implement proper JSON summaries or **omit** the `--json`
+- `agl` should either implement proper JSON summaries or **omit** the `--json`
   flags for import/export to avoid misleading behavior.
 
 ---
 
 ### 15.85 Maintenance / Repair Commands (Non‑Classic)
 
-These commands are **git‑heavy** or destructive and should be excluded from `br` v1.
+These commands are **git‑heavy** or destructive and should be excluded from `agl` v1.
 They are documented here for completeness and compatibility reasoning.
 
 #### 15.85.1 `bd cleanup`
@@ -7267,7 +7267,7 @@ Modes:
 - Auto mode uses Anthropic Haiku; concurrency defaults to 5 workers.
 
 **Port note**:
-- Exclude all compaction modes from `br` v1.
+- Exclude all compaction modes from `agl` v1.
 
 #### 15.85.3 `bd repair`
 
@@ -7332,7 +7332,7 @@ Large health check + auto‑fix framework:
 ```
 
 **Port note**:
-- `br` should keep only **minimal, non‑destructive** integrity checks
+- `agl` should keep only **minimal, non‑destructive** integrity checks
   (JSONL validity + schema sanity) if any.
 
 ---
@@ -7353,7 +7353,7 @@ Large health check + auto‑fix framework:
   - **normal run**: `{ "closed": ["bd-..."], "count": N }`.
 
 **Port note**:
-- Optional to keep in `br`; easy to re‑implement on top of dependency graph.
+- Optional to keep in `agl`; easy to re‑implement on top of dependency graph.
 
 **Template semantics (classic)**:
 - `is_template=true` marks read‑only template issues.
@@ -7365,7 +7365,7 @@ Large health check + auto‑fix framework:
 
 ### 15.87 Excluded Integrations & Automation (JSON Output Shapes)
 
-These commands are **excluded** in `br` v1 but their JSON shapes are captured for
+These commands are **excluded** in `agl` v1 but their JSON shapes are captured for
 compatibility tests and future parity decisions.
 
 #### 15.87.1 Hooks
@@ -7435,7 +7435,7 @@ These are **Gastown‑only** surfaces; JSON shapes are still documented for pari
 - `swarm list` → `{ "swarms": [ { "id", "title", "epic_id", "epic_title", "status", "coordinator", "total_issues", "completed_issues", "active_issues", "progress_percent" } ] }`
 
 **Mol / formula / wisp / pour**:
-- Emit JSON maps shaped around `types.Molecule` or batch results. Keep **excluded** for `br` v1.
+- Emit JSON maps shaped around `types.Molecule` or batch results. Keep **excluded** for `agl` v1.
 
 #### 15.87.6 Linear / Jira
 
@@ -7486,18 +7486,18 @@ The canonical defaults and env bindings live in `internal/config`:
   `BEADS_IDENTITY`, `BEADS_REMOTE_SYNC_INTERVAL`.
 
 **Port note**:
-- `br` should **shrink** config to non‑invasive keys only and keep explicit
+- `agl` should **shrink** config to non‑invasive keys only and keep explicit
   user‑driven sync/flush behavior.
 
 ---
 
-### 15.89 Conformance Harness Plan (bd ↔ br)
+### 15.89 Conformance Harness Plan (bd ↔ agl)
 
 Goal: automated parity testing for **classic** commands in JSON mode.
 
 **Harness outline**:
 1. Seed a fixture repo with deterministic issues + dependencies.
-2. Run `bd <cmd> --json` and `br <cmd> --json` with identical inputs.
+2. Run `bd <cmd> --json` and `agl <cmd> --json` with identical inputs.
 3. Normalize volatile fields (timestamps, hashes, ordering).
 4. Compare JSON output and database schema snapshots.
 
@@ -7554,14 +7554,14 @@ external_ref, deps. It then calls the same create path as `bd create`.
 - Schedules auto‑flush after successful create.
 
 **Port note**:
-- Optional in `br` v1. If omitted, document as unsupported.
+- Optional in `agl` v1. If omitted, document as unsupported.
 
 ---
 
 ### 15.91 Non-Invasive Boundaries (Explicit Do‑Not‑Port List)
 
 The Rust port must remain **non‑invasive**. The following behaviors are explicitly
-out of scope for `br` v1 (even if they exist in legacy `bd`):
+out of scope for `agl` v1 (even if they exist in legacy `bd`):
 
 **Git mutations (do NOT perform automatically):**
 - Installing or modifying **git hooks** (pre‑commit, post‑merge, etc.).
@@ -7670,7 +7670,7 @@ compatibility and avoid subtle sync bugs.
 - Triggers full export after rename.
 
 **Port note**:
-- `br` may exclude `rename-prefix` in v1; if included, it must **omit**
+- `agl` may exclude `rename-prefix` in v1; if included, it must **omit**
   git‑sync steps (pull/sync‑branch) and require explicit user confirmation.
 
 ---
@@ -7701,7 +7701,7 @@ compatibility and avoid subtle sync bugs.
 
 **Gastown‑only fields (legacy)**:
 - Legacy Issue JSON may contain fields for **agents, gates, molecules, rigs, HOP/convoy**.
-- `br` v1 should **ignore** these fields on import and **not** emit them on export.
+- `agl` v1 should **ignore** these fields on import and **not** emit them on export.
 - If strict parity is required for a future gastown‑aware build, these fields
   must be preserved as opaque data in a dedicated extension payload.
 
@@ -7714,7 +7714,7 @@ compatibility and avoid subtle sync bugs.
   - Fetches dependencies and **comments** per issue.
   - Labels are included because `GetIssue` already populates them.
 - Result: comments can be missing in manual exports but present in auto‑flush.
-**Port note (br)**:
+**Port note (agl)**:
 - Prefer **consistent export** (include comments/labels/deps in all JSONL exports),
   unless strict legacy parity is explicitly required.
 
@@ -7738,7 +7738,7 @@ compatibility and avoid subtle sync bugs.
 **External refs**:
 - `external_ref` is preserved as provided.
 - Linear external refs are normalized to canonical form on import (legacy behavior).
-**Port note (br)**:
+**Port note (agl)**:
 - Skip Linear normalization (integration is excluded); treat `external_ref` as opaque.
 
 **Import ordering**:
@@ -7768,7 +7768,7 @@ compatibility and avoid subtle sync bugs.
 
 **Git hygiene**:
 - `bd doctor` checks that `.beads/last-touched` is **not tracked** by git.
-**Port note (br)**:
+**Port note (agl)**:
 - Warn only; do **not** modify git state or untrack files automatically.
 
 ---
@@ -7808,7 +7808,7 @@ compatibility and avoid subtle sync bugs.
 
 **Porting note**:
 - Keep event insertion in the same transaction as the mutation to preserve audit integrity.
-- Do **not** add event streaming, activity feeds, or daemon‑driven event dispatch in `br` v1.
+- Do **not** add event streaming, activity feeds, or daemon‑driven event dispatch in `agl` v1.
 
 ---
 
@@ -7821,7 +7821,7 @@ compatibility and avoid subtle sync bugs.
 - `issue_type` must be built‑in or allowed custom type.
 - `estimated_minutes` must be non‑negative.
 - Enforces `closed_at` / `deleted_at` invariants.
-**Port note (br)**:
+**Port note (agl)**:
 - Treat `hooked` as **invalid** (gastown‑only).
 - Allow `pinned` only if you explicitly keep pinned beads as a classic feature.
 
@@ -7847,9 +7847,9 @@ compatibility and avoid subtle sync bugs.
 - `mr` → `merge-request`
 - `feat` → `feature`
 - `mol` → `molecule`
-**Port note (br)**:
+**Port note (agl)**:
 - Exclude gastown‑only types and aliases (`mol`, `merge-request`, `gate`, `agent`, `role`, `rig`, `convoy`, `event`, etc.).
-- `br` v1 should accept only classic types (task, bug, feature, epic, chore) unless
+- `agl` v1 should accept only classic types (task, bug, feature, epic, chore) unless
   a compatibility flag is explicitly enabled.
 
 **Pinned / template guards**:
@@ -7867,8 +7867,8 @@ compatibility and avoid subtle sync bugs.
   - status changes
   - close operations
 - Read path: `NOT EXISTS (SELECT 1 FROM blocked_issues_cache ...)` → ~25× faster.
-**Port note (br)**:
-- `conditional-blocks` and `waits-for` are gastown‑only; `br` v1 can omit these
+**Port note (agl)**:
+- `conditional-blocks` and `waits-for` are gastown‑only; `agl` v1 can omit these
   cache rules and restrict blocking to `blocks` + `parent-child`.
 
 **List/Search (high‑fanout reads)**:
@@ -7938,6 +7938,6 @@ Complete example of `.beads/issues.jsonl`:
 
 ---
 
-*Document generated for beads_rust porting project.*
+*Document generated for agent_ledger porting project.*
 *This is the authoritative specification - consult this instead of Go source files.*
 *Last updated: 2026-01-16*

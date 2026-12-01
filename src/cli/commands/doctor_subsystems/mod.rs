@@ -1,5 +1,5 @@
 //! Doctor subsystems — foundation for the WP1 (chokepoint) refactor of
-//! `br doctor --repair`.
+//! `agl doctor --repair`.
 //!
 //! These modules are landed standalone and do **not** yet rewire the
 //! existing [`crate::cli::commands::doctor`] `repair_*` call sites — that

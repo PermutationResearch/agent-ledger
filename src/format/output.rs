@@ -20,7 +20,7 @@ pub struct StaleIssue {
 
 /// Minimal issue output for ready command (bd parity).
 ///
-/// Contains the ready-work context, including br's per-issue prerequisites.
+/// Contains the ready-work context, including agl's per-issue prerequisites.
 /// Does NOT include: `compaction_level`, `original_size`, `dependency_count`, `dependent_count`
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct ReadyIssue {
@@ -42,8 +42,8 @@ pub struct ReadyIssue {
     /// Labels attached to the issue.
     ///
     /// Always emitted (as `[]` when empty) so downstream consumers can filter
-    /// `br ready --json` output on labels the same way they filter
-    /// `br list --json` (#309).
+    /// `agl ready --json` output on labels the same way they filter
+    /// `agl list --json` (#309).
     pub labels: Vec<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub notes: Option<String>,
@@ -99,7 +99,7 @@ pub struct BlockedIssueOutput {
     pub updated_at: DateTime<Utc>,
 }
 
-/// Paginated machine-readable output from `br blocked`.
+/// Paginated machine-readable output from `agl blocked`.
 ///
 /// `total` is the complete filtered blocked set before `limit` is applied.
 /// This prevents a bounded page from being mistaken for the complete
@@ -137,7 +137,7 @@ pub struct IssueWithCounts {
     pub dependent_count: usize,
 }
 
-/// Paginated list response envelope for `br list --json`.
+/// Paginated list response envelope for `agl list --json`.
 ///
 /// Wraps the issue array with pagination metadata so consumers can detect
 /// truncation and iterate through all results using `--limit` / `--offset`.
@@ -191,7 +191,7 @@ pub struct IssueDetails {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rollup: Option<RollupSummary>,
     /// The `acceptance_criteria` checklist as structured items (1-based
-    /// `index`, `text`, `checked`), the same parse `br update
+    /// `index`, `text`, `checked`), the same parse `agl update
     /// --check-acceptance` edits by; empty when the field has no checklist
     /// (GitHub #477).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]

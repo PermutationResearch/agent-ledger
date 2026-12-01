@@ -97,7 +97,7 @@ fn harness_env_isolation() {
     // Run with custom env var
     let result = ws.run_br_env(
         ["info", "--json"],
-        [("BR_TEST_VAR", "test_value")],
+        [("AGL_TEST_VAR", "test_value")],
         "info_with_env",
     );
     result.assert_success();

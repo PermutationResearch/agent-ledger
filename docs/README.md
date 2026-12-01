@@ -15,7 +15,7 @@ or numbers that never shipped or have since changed.
 | [SYNC_SAFETY.md](SYNC_SAFETY.md), [SYNC_MAINTENANCE_CHECKLIST.md](SYNC_MAINTENANCE_CHECKLIST.md), [E2E_SYNC_TESTS.md](E2E_SYNC_TESTS.md) | Sync safety model, maintenance checklist, sync e2e guide | `tests/e2e_sync_git_safety.rs` and the static `Command::new` check |
 | [reliability/HEALTH_CONTRACT.md](reliability/HEALTH_CONTRACT.md) | Workspace health levels and anomaly taxonomy | vocabulary from `src/health.rs` |
 | [reliability/ENGINE_OPERATING_MODEL.md](reliability/ENGINE_OPERATING_MODEL.md) | FrankenSQLite decision, August 2026 incident, containment, sidecars, bump checklist | manual; receipts attached per release |
-| [COORDINATION_EVIDENCE.md](COORDINATION_EVIDENCE.md) | `br coordination status` contract | `tests/e2e_coordination.rs` |
+| [COORDINATION_EVIDENCE.md](COORDINATION_EVIDENCE.md) | `agl coordination status` contract | `tests/e2e_coordination.rs` |
 | [GH384_ACCEPTANCE_MATRIX.md](GH384_ACCEPTANCE_MATRIX.md) | Workflow capacity acceptance matrix | `tests/e2e_workflow_capacity_scopes.rs` |
 | [TEST_HARNESS.md](TEST_HARNESS.md), [TESTING_GUIDELINES.md](TESTING_GUIDELINES.md), [SNAPSHOT_TESTING.md](SNAPSHOT_TESTING.md), [E2E_COVERAGE_MATRIX.md](E2E_COVERAGE_MATRIX.md) | How to run and extend the suites; RCH time caps; coverage matrix | manual (matrix regeneration tracked in `beads_rust-wqmw.4`) |
 | [CI_SUPPLY_CHAIN.md](CI_SUPPLY_CHAIN.md) | Workflow action pin policy and proof commands | `tests/workflow_*.rs` |

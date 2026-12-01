@@ -1,6 +1,6 @@
 # Testing Guidelines
 
-Practical conventions for tests in `beads_rust`. Created 2026-05-09 as part of the audit-driven cleanup; the rules here are enforced by tests in `tests/no_id_pinning.rs` and the patterns in `tests/common/ordering.rs`.
+Practical conventions for tests in `agent_ledger`. Created 2026-05-09 as part of the audit-driven cleanup; the rules here are enforced by tests in `tests/no_id_pinning.rs` and the patterns in `tests/common/ordering.rs`.
 
 ## Don't pin generated content-hash IDs in assertions
 

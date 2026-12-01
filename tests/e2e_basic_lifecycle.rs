@@ -1,11 +1,11 @@
 mod common;
 
 #[cfg(target_os = "linux")]
-use beads_rust::franken_sync::Connection;
-use beads_rust::model::{Comment, Dependency, DependencyType, Issue, IssueType, Priority, Status};
-use beads_rust::storage::SqliteStorage;
+use agent_ledger::franken_sync::Connection;
+use agent_ledger::model::{Comment, Dependency, DependencyType, Issue, IssueType, Priority, Status};
+use agent_ledger::storage::SqliteStorage;
 #[cfg(target_os = "linux")]
-use beads_rust::sync::{blocking_jsonl_family_write_lock_with_timeout, blocking_write_lock};
+use agent_ledger::sync::{blocking_jsonl_family_write_lock_with_timeout, blocking_write_lock};
 use chrono::Utc;
 use common::cli::{
     BrRun, BrWorkspace, extract_json_payload, parse_json_value, parse_list_issues, run_br,
@@ -507,8 +507,8 @@ fn clear_br_env_for_std_command(cmd: &mut StdCommand) {
             || key.starts_with("BEADS_")
             || matches!(
                 key.as_ref(),
-                "BR_DISABLE_READ_ONLY_FAST_OPEN"
-                    | "BR_OUTPUT_FORMAT"
+                "AGL_DISABLE_READ_ONLY_FAST_OPEN"
+                    | "AGL_OUTPUT_FORMAT"
                     | "TOON_DEFAULT_FORMAT"
                     | "TOON_STATS"
             )
@@ -518,7 +518,7 @@ fn clear_br_env_for_std_command(cmd: &mut StdCommand) {
     }
 }
 
-/// GitHub #391: `br dep cycles` must agree with the add-time gate — a
+/// GitHub #391: `agl dep cycles` must agree with the add-time gate — a
 /// `related` edge accepted without a cycle check can never fail the cycle
 /// health report (which exits nonzero on active cycles since #368).
 #[test]
@@ -694,13 +694,13 @@ fn run_sync_merge_with_exhausted_publication_names(
     let write_lock =
         blocking_write_lock(&beads_dir).expect("hold workspace write lock while arming fixture");
 
-    let mut cmd = StdCommand::new(assert_cmd::cargo::cargo_bin!("br"));
+    let mut cmd = StdCommand::new(assert_cmd::cargo::cargo_bin!("agl"));
     cmd.current_dir(&workspace.root);
     cmd.args(["sync", "--merge", "--allow-external-jsonl", "--json"]);
     clear_br_env_for_std_command(&mut cmd);
-    cmd.env("BR_HISTORY_MIN_INTERVAL_SECS", "0");
+    cmd.env("AGL_HISTORY_MIN_INTERVAL_SECS", "0");
     cmd.env("NO_COLOR", "1");
-    cmd.env("RUST_LOG", "beads_rust=debug");
+    cmd.env("RUST_LOG", "agent_ledger=debug");
     cmd.env("RUST_BACKTRACE", "1");
     cmd.env("HOME", &workspace.root);
     cmd.stdout(Stdio::piped());
@@ -834,7 +834,7 @@ fn e2e_basic_lifecycle() {
         "show text missing title"
     );
 
-    // Terminal-state transitions must go through `br close` so close-policy
+    // Terminal-state transitions must go through `agl close` so close-policy
     // (close-reason / AC / attribution) is enforced; `update --status closed`
     // refuses by design (#301).
     let close_args = vec![
@@ -1056,18 +1056,18 @@ fn json_stdout_write_failure_exits_with_io_error() {
         .write(true)
         .open("/dev/full")
         .expect("open /dev/full");
-    let mut cmd = StdCommand::new(assert_cmd::cargo::cargo_bin!("br"));
+    let mut cmd = StdCommand::new(assert_cmd::cargo::cargo_bin!("agl"));
     cmd.current_dir(&workspace.root);
     cmd.args(["list", "--json", "--no-auto-import", "--no-auto-flush"]);
     clear_br_env_for_std_command(&mut cmd);
     cmd.env("NO_COLOR", "1");
-    cmd.env("RUST_LOG", "beads_rust=debug");
+    cmd.env("RUST_LOG", "agent_ledger=debug");
     cmd.env("RUST_BACKTRACE", "1");
     cmd.env("HOME", &workspace.root);
     cmd.stdout(Stdio::from(dev_full));
     cmd.stderr(Stdio::piped());
 
-    let output = cmd.output().expect("run br with /dev/full stdout");
+    let output = cmd.output().expect("run agl with /dev/full stdout");
     let stderr = String::from_utf8_lossy(&output.stderr);
 
     assert_eq!(
@@ -1128,7 +1128,7 @@ fn e2e_non_hermetic_smoke_existing_workspace_preserves_env_sensitive_paths() {
     let smoke_env = || {
         vec![
             ("BEADS_DIR".to_string(), external_beads_dir_str.clone()),
-            ("BR_OUTPUT_FORMAT".to_string(), "json".to_string()),
+            ("AGL_OUTPUT_FORMAT".to_string(), "json".to_string()),
         ]
     };
 
@@ -1320,7 +1320,7 @@ fn e2e_update_claim_multiple_ids_is_all_or_nothing() {
 
 /// GitHub issue #393: the `--claim --json` echo must carry the resulting
 /// assignee so an agent can confirm the claim landed without a follow-up
-/// `br show`. The field is emitted unconditionally (null when unassigned) so
+/// `agl show`. The field is emitted unconditionally (null when unassigned) so
 /// "not claimed" and "not reported" stay distinguishable.
 #[test]
 fn e2e_update_claim_json_echo_reports_assignee() {
@@ -1445,9 +1445,9 @@ fn claim_issue_event_snapshot(workspace: &BrWorkspace, closed_id: &str, open_id:
     })
 }
 
-/// GitHub #497: `br update --claim` on a closed issue used to flip it to
+/// GitHub #497: `agl update --claim` on a closed issue used to flip it to
 /// `in_progress` and erase `closed_at` / `close_reason`. It must refuse before
-/// any mutation, leave the close record intact, and point at `br reopen`.
+/// any mutation, leave the close record intact, and point at `agl reopen`.
 #[test]
 fn e2e_update_claim_refuses_closed_issue_and_preserves_close_fields() {
     let _log = common::test_log("e2e_update_claim_refuses_closed_issue_and_preserves_close_fields");
@@ -1507,7 +1507,7 @@ fn e2e_update_claim_refuses_closed_issue_and_preserves_close_fields() {
             "{label}: {message}"
         );
         assert!(
-            message.contains(&format!("br reopen {id}")),
+            message.contains(&format!("agl reopen {id}")),
             "{label}: {message}"
         );
         assert_eq!(snapshot(), baseline, "{label}: issue/event state changed");
@@ -1598,7 +1598,7 @@ fn e2e_update_claim_refuses_deferred_work_and_preserves_batch_state() {
                     message.contains(&format!("cannot claim deferred issue {id}")),
                     "{message}"
                 );
-                assert!(message.contains(&format!("br undefer {id}")), "{message}");
+                assert!(message.contains(&format!("agl undefer {id}")), "{message}");
                 assert_eq!(claim_issue_event_snapshot(&workspace, id, sibling), before);
                 assert_eq!(
                     fs::read(workspace.root.join(".beads/issues.jsonl")).unwrap(),
@@ -2128,7 +2128,7 @@ fn e2e_sync_merge_resume_reuses_receipt_tombstone_cutoff() {
         .expect("seed boundary tombstone");
 
     let mut base_bytes = Vec::new();
-    beads_rust::sync::export_to_writer(&storage, &mut base_bytes)
+    agent_ledger::sync::export_to_writer(&storage, &mut base_bytes)
         .expect("export canonical merge base");
     drop(storage);
     fs::write(&base_path, &base_bytes).expect("write merge base");
@@ -2267,7 +2267,7 @@ fn e2e_sync_merge_resume_reuses_receipt_tombstone_cutoff() {
     );
 
     let mut receipt_reviewed_bytes = Vec::new();
-    beads_rust::sync::export_to_writer(&storage, &mut receipt_reviewed_bytes)
+    agent_ledger::sync::export_to_writer(&storage, &mut receipt_reviewed_bytes)
         .expect("reconstruct receipt-reviewed bytes from committed database");
     drop(storage);
     assert_eq!(
@@ -2284,7 +2284,7 @@ fn e2e_sync_merge_resume_reuses_receipt_tombstone_cutoff() {
     );
     let reviewed_digest = Sha256::digest(&receipt_reviewed_bytes);
     assert_eq!(
-        beads_rust::util::hex_encode(&reviewed_digest),
+        agent_ledger::util::hex_encode(&reviewed_digest),
         committed_receipt["jsonl_after_raw_sha256"]
             .as_str()
             .expect("receipt raw hash"),
@@ -2570,7 +2570,7 @@ fn e2e_pending_merge_gate_refuses_file_only_mutations_without_changing_witnesses
                 && rendered.contains("pending sync-merge state is valid")
                 && rendered.contains("phase=database_committed")
                 && rendered.contains(&receipt_id)
-                && rendered.contains("br sync --merge"),
+                && rendered.contains("agl sync --merge"),
             "{action} returned the wrong refusal diagnostic:\n{rendered}"
         );
     };
@@ -2626,16 +2626,16 @@ fn e2e_pending_merge_gate_refuses_file_only_mutations_without_changing_witnesses
         [("EDITOR", "true")],
         "pending_gate_config_edit",
     );
-    assert_refused("br config edit", &config_edit);
-    assert_unchanged("br config edit");
+    assert_refused("agl config edit", &config_edit);
+    assert_unchanged("agl config edit");
 
     let agents_add = run_br(
         &workspace,
         ["agents", "--add", "--force"],
         "pending_gate_agents_add",
     );
-    assert_refused("br agents --add --force", &agents_add);
-    assert_unchanged("br agents --add --force");
+    assert_refused("agl agents --add --force", &agents_add);
+    assert_unchanged("agl agents --add --force");
 
     // Read-only commands stay read-only: `list` warns about the pending
     // merge, does not import the newer JSONL generation, and leaves the
@@ -2661,7 +2661,7 @@ fn e2e_pending_merge_gate_refuses_file_only_mutations_without_changing_witnesses
         "newer JSONL was imported despite the pending gate:\n{}",
         list.stdout
     );
-    assert_unchanged("br list");
+    assert_unchanged("agl list");
 
     // A database mutation is refused before auto-import or any storage write.
     let create = run_br(
@@ -2669,8 +2669,8 @@ fn e2e_pending_merge_gate_refuses_file_only_mutations_without_changing_witnesses
         ["--json", "create", "must-not-cross-pending-gate"],
         "pending_gate_create",
     );
-    assert_refused("br create", &create);
-    assert_unchanged("br create");
+    assert_refused("agl create", &create);
+    assert_unchanged("agl create");
 
     // The no-DB JSONL writer is refused too, without touching either artifact.
     let no_db_create = run_br(
@@ -2696,7 +2696,7 @@ fn e2e_pending_merge_gate_refuses_file_only_mutations_without_changing_witnesses
             && no_db_rendered.contains("sync --merge"),
         "wrong no-DB refusal:\n{no_db_rendered}"
     );
-    assert_unchanged("br --no-db create");
+    assert_unchanged("agl --no-db create");
 
     // Doctor reports the dedicated finding without writing, and every repair
     // surface refuses with the unsafe-refusal exit code.
@@ -2706,9 +2706,9 @@ fn e2e_pending_merge_gate_refuses_file_only_mutations_without_changing_witnesses
         report_rendered.contains("sync.merge_pending"),
         "doctor omitted the dedicated pending finding:\n{report_rendered}"
     );
-    assert_unchanged("br doctor");
+    assert_unchanged("agl doctor");
     let refused_unsafe =
-        beads_rust::cli::commands::doctor_subsystems::exit_codes::DoctorExitCode::RefusedUnsafe
+        agent_ledger::cli::commands::doctor_subsystems::exit_codes::DoctorExitCode::RefusedUnsafe
             .as_i32();
     let repair_surfaces: [(&str, &[&str]); 3] = [
         ("doctor --repair", &["--json", "doctor", "--repair"]),
@@ -4233,7 +4233,7 @@ fn e2e_version_text() {
         version.stderr
     );
     assert!(
-        version.stdout.contains("br version"),
+        version.stdout.contains("agl version"),
         "version output missing header"
     );
 }

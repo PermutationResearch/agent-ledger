@@ -7,7 +7,7 @@ Most commands return non-zero exit codes on failure and may emit a structured er
 Example:
 
 ```bash
-br show br-NOTEXIST --json > out.json 2>/dev/null || true
+agl show br-NOTEXIST --json > out.json 2>/dev/null || true
 jq .error out.json
 ```
 
@@ -15,7 +15,7 @@ Minimal regression check:
 
 ```bash
 set +e
-br show br-NOTEXIST --json >out.json 2>err.json
+agl show br-NOTEXIST --json >out.json 2>err.json
 status=$?
 set -e
 test "$status" -eq 3
@@ -30,7 +30,7 @@ Shape:
   "error": {
     "code": "ISSUE_NOT_FOUND",
     "message": "Issue not found: br-NOTEXIST",
-    "hint": "Run 'br list' to see available issues.",
+    "hint": "Run 'agl list' to see available issues.",
     "retryable": false,
     "context": { "searched_id": "br-NOTEXIST" }
   }
@@ -57,10 +57,10 @@ duplicate work.
 
 ## Partial-batch failures: two documents on stdout
 
-Since [#336], a command that partially applies a batch (e.g. `br close <blocked> <closeable> --json`) exits non-zero and writes **two** JSON documents to stdout: first the payload document describing what *did* happen, then the error envelope describing what failed:
+Since [#336], a command that partially applies a batch (e.g. `agl close <blocked> <closeable> --json`) exits non-zero and writes **two** JSON documents to stdout: first the payload document describing what *did* happen, then the error envelope describing what failed:
 
 ```console
-$ br close t-s4u t-k7x --json; echo "exit=$?"
+$ agl close t-s4u t-k7x --json; echo "exit=$?"
 {"closed":[{"id":"t-k7x",...}],"skipped":[{"id":"t-s4u","reason":"blocked by: t-41y — ..."}]}
 {
   "error": {
@@ -81,7 +81,7 @@ Parse with a streaming JSON deserializer (each document is self-delimiting), or 
 Machine-readable schema:
 
 ```bash
-br schema error --format json
+agl schema error --format json
 ```
 
 [#336]: https://github.com/Dicklesworthstone/beads_rust/issues/336

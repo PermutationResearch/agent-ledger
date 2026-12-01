@@ -2,9 +2,9 @@
 
 mod common;
 
-use beads_rust::model::{Comment, Dependency, DependencyType, Issue, Priority};
-use beads_rust::util::content_hash;
-use beads_rust::validation::IssueValidator;
+use agent_ledger::model::{Comment, Dependency, DependencyType, Issue, Priority};
+use agent_ledger::util::content_hash;
+use agent_ledger::validation::IssueValidator;
 use common::{ByteCursor, EmptyCustomIssueCursorExt};
 use libfuzzer_sys::fuzz_target;
 use serde_json::Value;

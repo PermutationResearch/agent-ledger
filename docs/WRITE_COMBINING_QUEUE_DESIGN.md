@@ -1,6 +1,6 @@
 # Write-Combining Queue Design
 
-Status: design artifact only. The current production fallback remains one `br`
+Status: design artifact only. The current production fallback remains one `agl`
 process per `.write.lock` acquisition.
 
 ## Purpose
@@ -208,7 +208,7 @@ Useful existing entry points:
 ```bash
 cargo test --test bench_contention_replay -- --list
 cargo test --test bench_contention_replay contention_ci_profile_records_and_replays_trace -- --nocapture
-BR_CONTENTION_64=1 cargo test --test bench_contention_replay manual_64_worker_contention_profile_records_replayable_trace -- --ignored --nocapture
+AGL_CONTENTION_64=1 cargo test --test bench_contention_replay manual_64_worker_contention_profile_records_replayable_trace -- --ignored --nocapture
 ```
 
 ## Rollout Plan

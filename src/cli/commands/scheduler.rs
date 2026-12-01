@@ -212,7 +212,7 @@ fn build_scheduler_output(
     let now = Utc::now();
     let candidate_limit = (args.candidate_limit > 0).then_some(args.candidate_limit);
     // Honor the configured "ready" status group (#354) so the scheduler scores
-    // the same candidate set `br ready` surfaces. Defaults to `[open]`.
+    // the same candidate set `agl ready` surfaces. Defaults to `[open]`.
     let workflow = crate::close_policy::load_for_beads_dir(beads_dir)?.workflow;
     workflow.validate_ready_status_group()?;
     let mut filters = ReadyFilters {
@@ -572,13 +572,13 @@ const fn scheduler_coordination_status_hint(
 ) -> Option<&'static str> {
     match recommended_action {
         RecommendedAction::InspectMail => Some(
-            "run br coordination status with Agent Mail snapshots before treating this claim as abandoned",
+            "run agl coordination status with Agent Mail snapshots before treating this claim as abandoned",
         ),
         RecommendedAction::AskOwner => {
             Some("ask the assignee or operator before changing ownership")
         }
         RecommendedAction::ReclaimCandidate => {
-            Some("review br coordination status suggested_commands before reclaiming")
+            Some("review agl coordination status suggested_commands before reclaiming")
         }
         RecommendedAction::LeaveActive => Some("leave active coordination evidence alone"),
         RecommendedAction::Observe => None,

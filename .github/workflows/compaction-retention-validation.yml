@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   validate-and-activate:
-    if: github.repository == 'Dicklesworthstone/beads_rust' && github.ref == 'refs/heads/main'
+    if: github.repository == 'PermutationResearch/agent-ledger' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -81,7 +81,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          cargo build --locked --bin br
+          cargo build --locked --bin agl
           python3 .github/tests/compaction-retention-imports.py target/debug/br
       - name: Run the complete test suite
         shell: bash

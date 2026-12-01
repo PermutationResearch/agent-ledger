@@ -10,8 +10,8 @@
 mod common;
 
 use assert_cmd::Command;
-use beads_rust::franken_sync::Connection;
-use beads_rust::model::{Comment, Dependency, DependencyType};
+use agent_ledger::franken_sync::Connection;
+use agent_ledger::model::{Comment, Dependency, DependencyType};
 use common::dataset_registry::isolated_beads_rust_replay;
 use fsqlite_types::SqliteValue;
 use std::ffi::OsStr;
@@ -31,7 +31,7 @@ const WRITE_LOCK_WAIT_OBSERVATION_TIMEOUT: Duration = Duration::from_secs(5);
 const WRITE_LOCK_WAIT_POLL_INTERVAL: Duration = Duration::from_millis(25);
 const CONTENTION_SUCCESS_LOCK_TIMEOUT_MS: &str = "1000";
 
-/// Result of running a br command.
+/// Result of running a agl command.
 #[derive(Debug)]
 struct BrResult {
     stdout: String,
@@ -47,7 +47,7 @@ fn should_clear_inherited_br_env(key: &OsStr) -> bool {
         || key.starts_with("BEADS_")
         || matches!(
             key.as_ref(),
-            "BR_OUTPUT_FORMAT" | "TOON_DEFAULT_FORMAT" | "TOON_STATS"
+            "AGL_OUTPUT_FORMAT" | "TOON_DEFAULT_FORMAT" | "TOON_STATS"
         )
 }
 
@@ -92,7 +92,7 @@ where
     K: AsRef<OsStr>,
     V: AsRef<OsStr>,
 {
-    let mut cmd = StdCommand::new(assert_cmd::cargo::cargo_bin!("br"));
+    let mut cmd = StdCommand::new(assert_cmd::cargo::cargo_bin!("agl"));
     cmd.current_dir(root);
     cmd.args(args);
     clear_inherited_br_env_std(&mut cmd);
@@ -101,12 +101,12 @@ where
     cmd.envs(env_vars);
     cmd.env("RUST_BACKTRACE", "1");
     cmd.env("HOME", root);
-    // Hermetic $PATH: dual `br` installs otherwise trip the br_path_dupes
+    // Hermetic $PATH: dual `agl` installs otherwise trip the br_path_dupes
     // doctor warning inside spawned doctor runs (beads_rust-ozdh class).
     cmd.env("PATH", common::cli::deduplicated_br_path());
     cmd.stdout(Stdio::piped());
     cmd.stderr(Stdio::piped());
-    cmd.spawn().expect("spawn br child")
+    cmd.spawn().expect("spawn agl child")
 }
 
 #[cfg(target_os = "linux")]
@@ -358,7 +358,7 @@ fn run_paused_write_lock_waiter(
         }
     }
 
-    let owner = beads_rust::sync::blocking_write_lock(&root.join(".beads")).unwrap();
+    let owner = agent_ledger::sync::blocking_write_lock(&root.join(".beads")).unwrap();
     let mut guard = ChildGuard(Some(spawn_br_child_in_dir(
         root,
         [
@@ -394,7 +394,7 @@ fn run_paused_write_lock_waiter(
     guard.0.take().unwrap().wait_with_output().unwrap()
 }
 
-/// Run br command in a specific directory.
+/// Run agl command in a specific directory.
 fn run_br_in_dir<I, S>(root: &PathBuf, args: I) -> BrResult
 where
     I: IntoIterator<Item = S>,
@@ -403,7 +403,7 @@ where
     run_br_in_dir_with_env(root, args, std::iter::empty::<(String, String)>())
 }
 
-/// Run br command in a specific directory with environment overrides.
+/// Run agl command in a specific directory with environment overrides.
 fn run_br_in_dir_with_env<I, S, E, K, V>(root: &PathBuf, args: I, env_vars: E) -> BrResult
 where
     I: IntoIterator<Item = S>,
@@ -413,7 +413,7 @@ where
     V: AsRef<OsStr>,
 {
     let start = Instant::now();
-    let mut cmd = Command::cargo_bin("br").expect("find br binary");
+    let mut cmd = Command::cargo_bin("agl").expect("find agl binary");
     cmd.current_dir(root);
     cmd.args(args);
     clear_inherited_br_env(&mut cmd);
@@ -720,7 +720,7 @@ fn extract_json_payload(stdout: &str) -> String {
     stdout.trim().to_string()
 }
 
-/// Parse issues list from `br list --json` stdout, handling both the legacy
+/// Parse issues list from `agl list --json` stdout, handling both the legacy
 /// plain-array format and the current paginated envelope format:
 /// `{"issues": [...], "total": N, "limit": N, "offset": 0, "has_more": false}`.
 fn extract_issues_array(stdout: &str) -> Vec<serde_json::Value> {
@@ -738,7 +738,7 @@ fn extract_issues_array(stdout: &str) -> Vec<serde_json::Value> {
     Vec::new()
 }
 
-/// Assert that `br doctor` reports the workspace as healthy.
+/// Assert that `agl doctor` reports the workspace as healthy.
 ///
 /// If the initial check fails with only recoverable storage-layer issues, this
 /// runs `doctor --repair`, which checkpoints the WAL and reconciles derived
@@ -951,13 +951,13 @@ fn e2e_later_writer_waits_for_registered_earlier_waiter() {
     let init = run_br_in_dir(&root, ["init"]);
     assert!(init.success, "{init:?}");
     let beads_dir = root.join(".beads");
-    let owner = beads_rust::sync::blocking_write_lock(&beads_dir).unwrap();
+    let owner = agent_ledger::sync::blocking_write_lock(&beads_dir).unwrap();
     let (acquired_sender, acquired_receiver) = std::sync::mpsc::channel();
     let (release_sender, release_receiver) = std::sync::mpsc::channel();
 
     let later = thread::scope(|scope| {
         let earlier = scope.spawn(move || {
-            let lock = beads_rust::sync::blocking_write_lock_with_timeout(&beads_dir, Some(5_000))
+            let lock = agent_ledger::sync::blocking_write_lock_with_timeout(&beads_dir, Some(5_000))
                 .expect("earlier waiter acquires first");
             acquired_sender.send(()).unwrap();
             release_receiver
@@ -1019,7 +1019,7 @@ fn e2e_registered_writer_progresses_before_replenishing_short_writes() {
     assert!(created.success, "{created:?}");
     let issue: serde_json::Value = serde_json::from_str(&created.stdout).unwrap();
     let id = issue["id"].as_str().unwrap();
-    let owner = beads_rust::sync::blocking_write_lock(&root.join(".beads")).unwrap();
+    let owner = agent_ledger::sync::blocking_write_lock(&root.join(".beads")).unwrap();
     let epoch = Instant::now();
     let mut peers = Vec::new();
     for index in 0..7 {
@@ -1093,9 +1093,9 @@ fn e2e_registered_writer_progresses_before_replenishing_short_writes() {
 
 #[cfg(target_os = "linux")]
 fn assert_replenishing_comment_order(root: &Path) {
-    let conn = beads_rust::franken_sync::compat::open_with_flags(
+    let conn = agent_ledger::franken_sync::compat::open_with_flags(
         &root.join(".beads/beads.db").to_string_lossy(),
-        beads_rust::franken_sync::compat::OpenFlags::SQLITE_OPEN_READ_ONLY,
+        agent_ledger::franken_sync::compat::OpenFlags::SQLITE_OPEN_READ_ONLY,
     )
     .unwrap();
     let rows = conn.query("SELECT text FROM comments ORDER BY id").unwrap();
@@ -1155,7 +1155,7 @@ fn e2e_simultaneous_claim_processes_have_one_winner() {
     assert!(created.success, "{created:?}");
     let issue: serde_json::Value = serde_json::from_str(&created.stdout).unwrap();
     let id = issue["id"].as_str().unwrap();
-    let owner = beads_rust::sync::blocking_write_lock(&root.join(".beads")).unwrap();
+    let owner = agent_ledger::sync::blocking_write_lock(&root.join(".beads")).unwrap();
     let children = ["alice", "bob"].map(|actor| {
         (
             actor,
@@ -1227,7 +1227,7 @@ fn e2e_claim_waiting_behind_deferral_refuses_without_mutation() {
     assert!(created.success, "{created:?}");
     let issue: serde_json::Value = serde_json::from_str(&created.stdout).unwrap();
     let id = issue["id"].as_str().unwrap();
-    let owner = beads_rust::sync::blocking_write_lock(&root.join(".beads")).unwrap();
+    let owner = agent_ledger::sync::blocking_write_lock(&root.join(".beads")).unwrap();
     let deferrer = spawn_br_child_in_dir(
         &root,
         [
@@ -1277,7 +1277,7 @@ fn e2e_claim_waiting_behind_deferral_refuses_without_mutation() {
     assert!(shown[0]["assignee"].is_null());
     assert_eq!(shown[0]["defer_until"], "2099-01-01T00:00:00Z");
     assert!(shown[0]["labels"].is_null() || shown[0]["labels"].as_array().unwrap().is_empty());
-    let storage = beads_rust::storage::SqliteStorage::open(&root.join(".beads/beads.db")).unwrap();
+    let storage = agent_ledger::storage::SqliteStorage::open(&root.join(".beads/beads.db")).unwrap();
     let events = storage.get_events(id, 0).unwrap();
     assert!(
         events.iter().all(|event| event.actor != "claimer"),
@@ -1698,7 +1698,7 @@ fn e2e_noop_auto_import_apply_cost_scales_with_issue_count() {
             let result = run_br_in_dir_with_env(
                 &root,
                 ["--no-auto-flush", "count", "--json"],
-                [("RUST_LOG", "error,beads_rust::sync=debug")],
+                [("RUST_LOG", "error,agent_ledger::sync=debug")],
             );
             assert!(result.success, "no-op auto-import failed: {result:?}");
             let payload: serde_json::Value = serde_json::from_str(&result.stdout).unwrap();
@@ -1796,7 +1796,7 @@ fn e2e_noop_auto_import_releases_lock_before_queued_commands_time_out() {
     children.0.push(spawn_br_child_in_dir_with_env(
         &root,
         ["--no-auto-flush", "count", "--json"],
-        [("RUST_LOG", "error,beads_rust::sync=debug")],
+        [("RUST_LOG", "error,agent_ledger::sync=debug")],
     ));
     let first_waiter = wait_for_workspace_waiters(&root, 1);
     wait_for_child_to_block_on_write_lock(&mut children.0[0], "no-op importing reader");
@@ -2287,7 +2287,7 @@ fn e2e_concurrent_reads_succeed() {
 /// This guards against the failure mode we actually care about: hidden
 /// write-like teardown work surfacing as `database is busy` or corrupting the
 /// workspace under concurrent read traffic.
-/// `BR_DATASET_REPLAY` and `BR_DATASET_REPLAY_REASON` select the same explicit
+/// `AGL_DATASET_REPLAY` and `AGL_DATASET_REPLAY_REASON` select the same explicit
 /// legacy corpus replay used by the real-dataset history and label tests.
 #[test]
 fn e2e_parallel_read_only_commands_serialize_without_busy_on_drop() {
@@ -3921,9 +3921,9 @@ fn e2e_close_update_reopen_preserve_blocked_cache_integrity() {
 
     // Compute an independent graph oracle from final primary statuses. Inspect
     // raw cache rows so stale-aware public getters cannot mask cache corruption.
-    let conn = beads_rust::franken_sync::compat::open_with_flags(
+    let conn = agent_ledger::franken_sync::compat::open_with_flags(
         &root.join(".beads/beads.db").to_string_lossy(),
-        beads_rust::franken_sync::compat::OpenFlags::SQLITE_OPEN_READ_ONLY,
+        agent_ledger::franken_sync::compat::OpenFlags::SQLITE_OPEN_READ_ONLY,
     )
     .expect("open quiescent database read-only");
     let marker = conn

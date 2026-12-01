@@ -103,16 +103,16 @@ fn release_workflow_uses_tagless_asset_file_names() -> Result<(), String> {
     require_contains(&workflow, r#"ASSET_VERSION="${TAG#v}""#)?;
     require_contains(
         &workflow,
-        "br-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}",
+        "agl-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}",
     )?;
     require_contains(
         &workflow,
-        "artifacts/br-${ASSET_VERSION}-linux_amd64.tar.gz",
+        "artifacts/agl-${ASSET_VERSION}-linux_amd64.tar.gz",
     )?;
-    require_contains(&workflow, "artifacts/br-${ASSET_VERSION}-windows_amd64.zip")?;
-    require_not_contains(&workflow, "artifacts/br-${ASSET_VERSION}-${platform}.*")?;
-    require_not_contains(&workflow, "br-${{ github.ref_name }}-${{ matrix.name }}")?;
-    require_not_contains(&workflow, "artifacts/br-${{ github.ref_name }}-*")?;
+    require_contains(&workflow, "artifacts/agl-${ASSET_VERSION}-windows_amd64.zip")?;
+    require_not_contains(&workflow, "artifacts/agl-${ASSET_VERSION}-${platform}.*")?;
+    require_not_contains(&workflow, "agl-${{ github.ref_name }}-${{ matrix.name }}")?;
+    require_not_contains(&workflow, "artifacts/agl-${{ github.ref_name }}-*")?;
 
     Ok(())
 }
@@ -233,7 +233,7 @@ fn release_workflow_canaries_published_assets_with_selftest() -> Result<(), Stri
     let selftest = step_run("Selftest the published binary")?;
     if !selftest.contains("doctor --selftest --json") {
         return Err(format!(
-            "canary must drive the published binary through `br doctor --selftest --json`, found:\n{selftest}"
+            "canary must drive the published binary through `agl doctor --selftest --json`, found:\n{selftest}"
         ));
     }
     if canary.permissions.is_some() {
@@ -437,7 +437,7 @@ fn release_assembler_reverifies_signatures_and_attests_before_publication() -> R
         "minisign -Vm \"$archive\" -x \"${archive}.minisig\" -P \"$MINISIGN_PUBLIC_KEY\"",
     )?;
     for platform in REQUIRED_PLATFORMS {
-        require_contains(&script, &format!("br-${{ASSET_VERSION}}-{platform}"))?;
+        require_contains(&script, &format!("agl-${{ASSET_VERSION}}-{platform}"))?;
     }
     let attest = workflow
         .find("- name: Generate SLSA provenance attestations")
@@ -486,7 +486,7 @@ fn release_archives_include_the_repository_license() -> Result<(), String> {
     require_contains(&tar_script, "tar -czvf")?;
     require_contains(&tar_script, "br LICENSE")?;
     require_contains(&zip_script, "zip -j")?;
-    require_contains(&zip_script, "br.exe LICENSE")
+    require_contains(&zip_script, "agl.exe LICENSE")
 }
 
 #[test]
@@ -559,7 +559,7 @@ fn required_artifact_fragment_reports_missing_platforms() -> Result<(), String> 
 
     let result = run_bash_step(&script, missing.root(), &[])?;
     require_failure(&result, "missing platform should fail")?;
-    require_contains(&result.stdout, "br-9.9.9-windows_amd64.zip")?;
+    require_contains(&result.stdout, "agl-9.9.9-windows_amd64.zip")?;
 
     let missing_signature = WorkflowFixture::new()?;
     missing_signature.create_artifacts_dir()?;
@@ -573,7 +573,7 @@ fn required_artifact_fragment_reports_missing_platforms() -> Result<(), String> 
 
     let result = run_bash_step(&script, missing_signature.root(), &[])?;
     require_failure(&result, "missing signature sidecar should fail")?;
-    require_contains(&result.stdout, "br-9.9.9-windows_amd64.zip.minisig")
+    require_contains(&result.stdout, "agl-9.9.9-windows_amd64.zip.minisig")
 }
 
 #[test]
@@ -581,8 +581,8 @@ fn combined_checksums_fragment_is_null_safe_and_replaces_existing_file() -> Resu
     let script = release_step_script("Generate combined checksums")?;
     let fixture = WorkflowFixture::new()?;
     fixture.create_artifacts_dir()?;
-    fixture.write_artifact("br-9.9.9-linux_amd64.tar.gz.sha256", b"linux\n")?;
-    fixture.write_artifact("br-9.9.9-darwin amd64.tar.gz.sha256", b"darwin\n")?;
+    fixture.write_artifact("agl-9.9.9-linux_amd64.tar.gz.sha256", b"linux\n")?;
+    fixture.write_artifact("agl-9.9.9-darwin amd64.tar.gz.sha256", b"darwin\n")?;
     fixture.write_artifact("--leading-name.sha256", b"leading\n")?;
     fixture.write_artifact("checksums.sha256", b"stale\n")?;
 
@@ -635,10 +635,10 @@ fn verify_checksums_fragment_fails_on_corrupt_checksum() -> Result<(), String> {
     let script = release_step_script("Verify all checksums")?;
     let fixture = WorkflowFixture::new()?;
     fixture.create_artifacts_dir()?;
-    fixture.write_artifact("br-9.9.9-linux_amd64.tar.gz", b"actual bytes")?;
+    fixture.write_artifact("agl-9.9.9-linux_amd64.tar.gz", b"actual bytes")?;
     fixture.write_artifact(
-        "br-9.9.9-linux_amd64.tar.gz.sha256",
-        b"0000000000000000000000000000000000000000000000000000000000000000  br-9.9.9-linux_amd64.tar.gz\n",
+        "agl-9.9.9-linux_amd64.tar.gz.sha256",
+        b"0000000000000000000000000000000000000000000000000000000000000000  agl-9.9.9-linux_amd64.tar.gz\n",
     )?;
 
     let result = run_bash_step(&script, fixture.root(), &[])?;
@@ -935,7 +935,7 @@ fn size_fixture(
     fs::write(fixture.root().join("Cargo.lock"), b"fixture lockfile\n")
         .map_err(|error| error.to_string())?;
     let binary = release.join(if platform == "windows_amd64" {
-        "br.exe"
+        "agl.exe"
     } else {
         "br"
     });
@@ -1199,7 +1199,7 @@ fn release_archive_name(platform: &str) -> String {
     } else {
         "tar.gz"
     };
-    format!("br-9.9.9-{platform}.{extension}")
+    format!("agl-9.9.9-{platform}.{extension}")
 }
 
 fn sha256_hex(bytes: &[u8]) -> String {

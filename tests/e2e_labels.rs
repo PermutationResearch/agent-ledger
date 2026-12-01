@@ -4,7 +4,7 @@
 
 mod common;
 
-use beads_rust::storage::SqliteStorage;
+use agent_ledger::storage::SqliteStorage;
 use common::cli::{BrWorkspace, extract_json_payload, run_br};
 use common::dataset_registry::isolated_beads_rust_replay;
 use common::harness::{
@@ -778,7 +778,7 @@ fn e2e_harness_label_list_all_fresh() {
     ws.finish(true);
 }
 
-/// Test label list-all with real dataset (beads_rust)
+/// Test label list-all with real dataset (agent_ledger)
 #[test]
 fn e2e_harness_label_list_all_real_dataset() {
     use std::process::Command;
@@ -792,12 +792,12 @@ fn e2e_harness_label_list_all_real_dataset() {
     };
 
     // Run list-all on the isolated dataset
-    let output = Command::new(assert_cmd::cargo::cargo_bin!("br"))
+    let output = Command::new(assert_cmd::cargo::cargo_bin!("agl"))
         .args(["label", "list-all", "--json"])
         .current_dir(isolated.workspace_root())
         .env("NO_COLOR", "1")
         .output()
-        .expect("run br label list-all");
+        .expect("run agl label list-all");
 
     let stdout = String::from_utf8_lossy(&output.stdout).to_string();
     let stderr = String::from_utf8_lossy(&output.stderr).to_string();
@@ -833,7 +833,7 @@ fn e2e_harness_label_list_all_real_dataset() {
     }
 
     // Log result for debugging
-    eprintln!("Found {} labels in beads_rust dataset", labels.len());
+    eprintln!("Found {} labels in agent_ledger dataset", labels.len());
 }
 
 /// Test label rename with TestWorkspace harness (fresh workspace with artifacts)
@@ -924,7 +924,7 @@ fn e2e_harness_label_rename_fresh() {
     ws.finish(true);
 }
 
-/// Test label rename on real dataset (beads_rust)
+/// Test label rename on real dataset (agent_ledger)
 /// This test runs rename on an isolated copy of the real dataset
 #[test]
 fn e2e_harness_label_rename_real_dataset() {
@@ -938,12 +938,12 @@ fn e2e_harness_label_rename_real_dataset() {
     };
 
     // First, list all labels to find one we can rename
-    let list_output = Command::new(assert_cmd::cargo::cargo_bin!("br"))
+    let list_output = Command::new(assert_cmd::cargo::cargo_bin!("agl"))
         .args(["label", "list-all", "--json"])
         .current_dir(isolated.workspace_root())
         .env("NO_COLOR", "1")
         .output()
-        .expect("run br label list-all");
+        .expect("run agl label list-all");
 
     let list_stdout = String::from_utf8_lossy(&list_output.stdout).to_string();
     assert!(list_output.status.success(), "list-all failed");
@@ -963,12 +963,12 @@ fn e2e_harness_label_rename_real_dataset() {
     let new_name = format!("{old_name}-renamed");
 
     // Perform rename
-    let rename_output = Command::new(assert_cmd::cargo::cargo_bin!("br"))
+    let rename_output = Command::new(assert_cmd::cargo::cargo_bin!("agl"))
         .args(["label", "rename", old_name, &new_name, "--json"])
         .current_dir(isolated.workspace_root())
         .env("NO_COLOR", "1")
         .output()
-        .expect("run br label rename");
+        .expect("run agl label rename");
 
     let rename_stdout = String::from_utf8_lossy(&rename_output.stdout).to_string();
     let rename_stderr = String::from_utf8_lossy(&rename_output.stderr).to_string();
@@ -990,12 +990,12 @@ fn e2e_harness_label_rename_real_dataset() {
     );
 
     // Verify list-all shows new label, not old
-    let verify_output = Command::new(assert_cmd::cargo::cargo_bin!("br"))
+    let verify_output = Command::new(assert_cmd::cargo::cargo_bin!("agl"))
         .args(["label", "list-all", "--json"])
         .current_dir(isolated.workspace_root())
         .env("NO_COLOR", "1")
         .output()
-        .expect("run br label list-all verify");
+        .expect("run agl label list-all verify");
 
     let verify_stdout = String::from_utf8_lossy(&verify_output.stdout).to_string();
 
@@ -1219,7 +1219,7 @@ fn e2e_label_add_multiple_issues_with_flag_labels() {
     }
 }
 
-/// GitHub #527: `br update` reports label changes the way it reports scalar
+/// GitHub #527: `agl update` reports label changes the way it reports scalar
 /// field transitions, on both the bulk label-only route and the general
 /// route, and prints nothing for a label write that changed nothing.
 #[test]
@@ -1376,8 +1376,8 @@ fn prospective_label_issue(workspace: &BrWorkspace, title: &str, labels: &str) -
 fn prospective_label_snapshot(
     workspace: &BrWorkspace,
 ) -> (std::collections::BTreeMap<String, String>, Vec<u8>) {
-    use beads_rust::franken_sync::SqliteValue;
-    use beads_rust::franken_sync::compat::{OpenFlags, open_with_flags};
+    use agent_ledger::franken_sync::SqliteValue;
+    use agent_ledger::franken_sync::compat::{OpenFlags, open_with_flags};
 
     let connection = open_with_flags(
         &workspace.root.join(".beads/beads.db").to_string_lossy(),
@@ -1563,7 +1563,7 @@ fn e2e_update_prospective_labels_batch_rolls_back_until_all_gates_pass() {
                 .get_events(id, 0)
                 .unwrap()
                 .iter()
-                .filter(|event| event.event_type == beads_rust::model::EventType::StatusChanged)
+                .filter(|event| event.event_type == agent_ledger::model::EventType::StatusChanged)
                 .count(),
             1
         );
@@ -1672,8 +1672,8 @@ fn e2e_update_prospective_labels_true_noop_and_net_receipts_keep_order() {
             .filter(|event| {
                 matches!(
                     event.event_type,
-                    beads_rust::model::EventType::LabelAdded
-                        | beads_rust::model::EventType::LabelRemoved
+                    agent_ledger::model::EventType::LabelAdded
+                        | agent_ledger::model::EventType::LabelRemoved
                 )
             })
             .count()

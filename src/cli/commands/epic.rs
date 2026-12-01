@@ -212,7 +212,7 @@ fn execute_close_eligible(
     Ok(())
 }
 
-/// Report what `br epic close-eligible` would do, including the close-policy
+/// Report what `agl epic close-eligible` would do, including the close-policy
 /// verdict the real run would reach: the real run refuses the whole batch on
 /// any violation, so a dry run that only listed epics promised closes that
 /// would never happen (GH #517 follow-up).
@@ -270,17 +270,17 @@ fn emit_close_eligible_dry_run(
     }
 }
 
-/// Close reason recorded on every epic `br epic close-eligible` closes.
+/// Close reason recorded on every epic `agl epic close-eligible` closes.
 const ELIGIBLE_EPIC_CLOSE_REASON: &str = "All children completed";
 
 /// Evaluate `.beads/policy.yaml` close-policy gates for every epic the batch
-/// would close, exactly as `br close` does (GH #517). The storage chokepoint
+/// would close, exactly as `agl close` does (GH #517). The storage chokepoint
 /// in [`close_eligible_epics_atomically`] enforces transition gates, required
 /// fields and capacity, but the close-policy gates (close reason, acceptance
 /// criteria, self-close, typed references, deferred dependents) live only in
 /// `evaluate_close_policy`, so skipping it let this command close epics that
-/// `br close` refuses. There is no bypass flag here, so any violation refuses
-/// the whole batch before anything is mutated, like a `br close` batch.
+/// `agl close` refuses. There is no bypass flag here, so any violation refuses
+/// the whole batch before anything is mutated, like a `agl close` batch.
 fn enforce_close_policy_for_epics(
     beads_dir: &std::path::Path,
     storage: &SqliteStorage,

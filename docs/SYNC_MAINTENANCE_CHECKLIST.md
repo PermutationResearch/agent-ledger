@@ -1,4 +1,4 @@
-# br sync Safety Maintenance Checklist
+# agl sync Safety Maintenance Checklist
 
 > Use this checklist when making changes to sync-related code.
 
@@ -23,7 +23,7 @@ Before merging any PR that touches sync code, verify all checks pass:
 
 ### 1. Verify No Git Operations
 
-**Why**: `br sync` must never execute git commands. This is a non-negotiable safety invariant.
+**Why**: `agl sync` must never execute git commands. This is a non-negotiable safety invariant.
 
 **Checks**:
 
@@ -132,7 +132,7 @@ cargo test --test e2e_sync_git_safety -- --nocapture
 
 1. Enable verbose logging:
    ```bash
-   RUST_LOG=beads_rust=debug cargo test --release \
+   RUST_LOG=agent_ledger=debug cargo test --release \
      --test e2e_sync_git_safety \
      --test e2e_sync_status_health \
      --test e2e_vcs_status \
@@ -241,5 +241,5 @@ Contact the maintainer team before proceeding with any of these cases.
 
 ---
 
-*This checklist is part of the br safety hardening initiative.*
+*This checklist is part of the agl safety hardening initiative.*
 *Last updated: 2026-01-16 by SilverValley*

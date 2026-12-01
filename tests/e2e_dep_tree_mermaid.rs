@@ -1,4 +1,4 @@
-//! E2E tests for `br dep tree --format=mermaid` command.
+//! E2E tests for `agl dep tree --format=mermaid` command.
 //!
 //! Coverage:
 //! - Basic mermaid output format validation

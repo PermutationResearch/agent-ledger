@@ -30,7 +30,7 @@ env:
 
 jobs:
   validate-and-repair:
-    if: github.repository == 'Dicklesworthstone/beads_rust' && github.ref == 'refs/heads/main'
+    if: github.repository == 'PermutationResearch/agent-ledger' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     # The token is exposed only in the final publication step. Compilation and

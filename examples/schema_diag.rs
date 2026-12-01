@@ -1,7 +1,7 @@
 //! Diagnostic: dump exactly what fsqlite's introspection reports for the
 //! issues/dependencies indexes and run the runtime index contract checker.
 //! Read-only against a COPY of the live database.
-use beads_rust::franken_sync::Connection;
+use agent_ledger::franken_sync::Connection;
 
 fn rows(conn: &Connection, sql: &str) -> Vec<Vec<String>> {
     match conn.query(sql) {
@@ -46,6 +46,6 @@ fn main() {
     println!("==== runtime index contract diagnostics ====");
     print!(
         "{}",
-        beads_rust::storage::schema::runtime_index_diagnostics(&conn)
+        agent_ledger::storage::schema::runtime_index_diagnostics(&conn)
     );
 }

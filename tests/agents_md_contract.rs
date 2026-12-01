@@ -26,7 +26,7 @@ fn project_structure_block(text: &str) -> &str {
     let marker = "```\nbeads_rust/\n";
     let start = text
         .find(marker)
-        .expect("AGENTS.md Project Structure block starting with `beads_rust/`");
+        .expect("AGENTS.md Project Structure block starting with `agent_ledger/`");
     let body = &text[start + 4..];
     let end = body.find("\n```").expect("closing fence");
     &body[..end]
@@ -190,13 +190,13 @@ fn unsafe_code_lint_level_matches_the_doc() {
     );
 }
 
-/// The MCP surface AGENTS.md advertises must be the surface `br serve` serves.
+/// The MCP surface AGENTS.md advertises must be the surface `agl serve` serves.
 ///
 /// AGENTS.md is what an agent reads before deciding whether to use MCP at all,
 /// so a resource missing from its list is a capability the agent never learns
 /// exists. That had already happened: AGENTS.md enumerated eleven resources
 /// while `src/mcp/resources.rs` registered twelve, omitting
-/// `beads://coordination/status` — the one an agent needs when `br ready` is
+/// `beads://coordination/status` — the one an agent needs when `agl ready` is
 /// empty and work is hidden behind stale claims. README.md and
 /// docs/AGENT_INTEGRATION.md both listed it, so the three documents disagreed.
 ///

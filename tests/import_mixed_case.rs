@@ -4,10 +4,10 @@
 //! strings ("In_Progress", "BUG", "INPROGRESS") to canonical enum
 //! values, and that content hashes remain stable after round-trip.
 
-use beads_rust::model::{IssueType, Status};
-use beads_rust::storage::SqliteStorage;
-use beads_rust::sync::{ExportConfig, ImportConfig, export_to_jsonl, import_from_jsonl};
-use beads_rust::util::ContentHashable;
+use agent_ledger::model::{IssueType, Status};
+use agent_ledger::storage::SqliteStorage;
+use agent_ledger::sync::{ExportConfig, ImportConfig, export_to_jsonl, import_from_jsonl};
+use agent_ledger::util::ContentHashable;
 use std::fs;
 use tempfile::TempDir;
 

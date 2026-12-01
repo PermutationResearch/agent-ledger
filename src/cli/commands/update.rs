@@ -27,10 +27,10 @@ use std::path::Path;
 /// JSON output structure for updated issues.
 ///
 /// `assignee` is always emitted (null when unassigned) rather than being
-/// skipped when absent. `br update --claim` sets the assignee, and an agent
+/// skipped when absent. `agl update --claim` sets the assignee, and an agent
 /// must be able to confirm the claim landed from the response alone; a field
 /// that disappears when unset would leave "not claimed" and "not reported"
-/// indistinguishable and force a verification `br show` round trip (GitHub
+/// indistinguishable and force a verification `agl show` round trip (GitHub
 /// issue #393).
 #[derive(Debug, Serialize)]
 struct UpdatedIssueOutput {
@@ -39,19 +39,19 @@ struct UpdatedIssueOutput {
     status: String,
     priority: i32,
     // Coordination fields echoed so a caller can confirm a claim landed from
-    // the update response alone, without a follow-up `br show` (#393).
+    // the update response alone, without a follow-up `agl show` (#393).
     assignee: Option<String>,
     owner: Option<String>,
     updated_at: DateTime<Utc>,
     /// Resulting acceptance checklist, present only when the call used
     /// `--check-acceptance` / `--uncheck-acceptance` / `--add-acceptance`
     /// (GitHub #477). Lets the caller confirm the tick landed and read the
-    /// remaining count without a follow-up `br show`.
+    /// remaining count without a follow-up `agl show`.
     #[serde(skip_serializing_if = "Option::is_none")]
     acceptance_criteria: Option<AcceptanceCriteriaOutput>,
     /// Resulting notes field, present only when the call used
     /// `--append-notes` (GitHub #480), so the caller can confirm what was
-    /// appended without a follow-up `br show`.
+    /// appended without a follow-up `agl show`.
     #[serde(skip_serializing_if = "Option::is_none")]
     notes: Option<NotesAppendOutput>,
 }
@@ -416,7 +416,7 @@ pub fn execute_with_storage(
     ctx: &OutputContext,
     pre_opened: &mut Option<config::OpenStorageResult>,
 ) -> Result<()> {
-    // Refuse terminal-state transitions before doing any I/O. `br update`
+    // Refuse terminal-state transitions before doing any I/O. `agl update`
     // is a data-only field mutator; terminal-state transitions
     // (closed, tombstone) must go through their dedicated commands so the
     // close-policy / delete pipelines are applied (see beads_rust#301).
@@ -449,7 +449,7 @@ pub fn execute_with_storage(
                 "--if-unchanged applies to one issue, but {} were given",
                 target_inputs.len()
             ),
-            "Run one `br update --if-unchanged` per issue, each with that issue's own updated_at.",
+            "Run one `agl update --if-unchanged` per issue, each with that issue's own updated_at.",
         ));
     }
 
@@ -715,7 +715,7 @@ fn prepare_single_route_with_storage(
                 resolved_ids.len(),
                 resolved_ids.join(", ")
             ),
-            "Run one `br update --if-unchanged` per issue, each with that issue's own updated_at.",
+            "Run one `agl update --if-unchanged` per issue, each with that issue's own updated_at.",
         ));
     }
 
@@ -1320,9 +1320,9 @@ fn validate_transition_to_in_progress(
 
     // `--claim` is a start-work shorthand, not a reopen. Left unchecked it
     // moved a closed issue to `in_progress` and erased `closed_at` /
-    // `close_reason` — the terminal-state contract `br close` enforces on the
+    // `close_reason` — the terminal-state contract `agl close` enforces on the
     // way in was silently undone on the way out (GitHub #497). Refuse before
-    // any mutation and point at `br reopen`, which clears the close fields
+    // any mutation and point at `agl reopen`, which clears the close fields
     // deliberately and records the transition. `--force` only waives the
     // advisory guards below; it is not a reopen either.
     if args.claim {
@@ -1423,7 +1423,7 @@ fn issue_input_text(input: &str) -> String {
 /// Render the acceptance checklist after an in-place edit (GitHub #477):
 /// every item with its 1-based index and box state, then a summary line
 /// naming what this call changed and how many items remain. Printing the
-/// resulting state means the caller never needs a follow-up `br show` and
+/// resulting state means the caller never needs a follow-up `agl show` and
 /// never infers success from the exit code alone.
 fn print_acceptance_state(id: &str, state: &AcceptanceCriteriaOutput) {
     let plural = if state.total == 1 { "" } else { "s" };
@@ -1772,7 +1772,7 @@ pub(crate) fn validate_text_field_overwrite_guard(
                 } => advisories.push(format!(
                     "{id}: replacing '{field}' ({current_chars} chars) with different content \
                      ({incoming_chars} chars) that keeps {retained_words} of {total_words} words; \
-                     run `br show {id}` if that was not intended"
+                     run `agl show {id}` if that was not intended"
                 )),
                 OverwriteTier::Destructive {
                     current_chars,
@@ -1797,18 +1797,18 @@ pub(crate) fn validate_text_field_overwrite_guard(
     Err(BeadsError::validation_with_hint(
         "update",
         violations.join("\n"),
-        "These fields accumulate context: a write that clears the field or keeps less than half its length needs --force; run `br show <id>` first to read what is there, or use --append-notes / --add-acceptance to extend instead of replace.",
+        "These fields accumulate context: a write that clears the field or keeps less than half its length needs --force; run `agl show <id>` first to read what is there, or use --append-notes / --add-acceptance to extend instead of replace.",
     ))
 }
 
-/// Reject `br update --status <terminal>` and direct the user at the
+/// Reject `agl update --status <terminal>` and direct the user at the
 /// dedicated command for that transition.
 ///
-/// `br update` is a data-only field mutator. Terminal-state transitions
+/// `agl update` is a data-only field mutator. Terminal-state transitions
 /// (`closed`, `tombstone`) own their own audit / policy pipelines:
 ///
-/// * `closed`    → `br close`  (close-policy gates: close-reason, AC, attribution, ...)
-/// * `tombstone` → `br delete` (tombstone metadata, dependency rewiring)
+/// * `closed`    → `agl close`  (close-policy gates: close-reason, AC, attribution, ...)
+/// * `tombstone` → `agl delete` (tombstone metadata, dependency rewiring)
 ///
 /// Allowing both paths to reach the same terminal state would give the
 /// project two different audit contracts depending on which command the
@@ -1826,24 +1826,24 @@ fn reject_terminal_status_transition(raw_status: Option<&str>) -> Result<()> {
     match parsed {
         Status::Closed => Err(BeadsError::validation(
             "status",
-            "refusing to close via `br update --status closed`: \
-             terminal-state transitions must go through `br close` so close-policy \
+            "refusing to close via `agl update --status closed`: \
+             terminal-state transitions must go through `agl close` so close-policy \
              (close-reason / AC / attribution) is enforced. \
-             Use `br close <id> --reason \"...\"` instead, or `br close <id> \
+             Use `agl close <id> --reason \"...\"` instead, or `agl close <id> \
              --bypass-policy --bypass-reason \"...\"` to opt out explicitly. \
              See https://github.com/Dicklesworthstone/beads_rust/issues/301.",
         )),
         Status::Tombstone => Err(BeadsError::validation(
             "status",
-            "refusing to tombstone via `br update --status tombstone`: \
-             use `br delete <id>` instead so dependency rewiring and tombstone \
+            "refusing to tombstone via `agl update --status tombstone`: \
+             use `agl delete <id>` instead so dependency rewiring and tombstone \
              metadata are applied correctly.",
         )),
         _ => Ok(()),
     }
 }
 
-/// Resolve `br update`'s effective description before preparing any routes.
+/// Resolve `agl update`'s effective description before preparing any routes.
 ///
 /// Clap enforces the inline/file conflict for CLI callers. This guard repeats
 /// the contract for programmatic callers, then reads the file (or stdin)
@@ -1944,18 +1944,18 @@ fn build_update(args: &UpdateArgs, actor: &str, claim_exclusive: bool) -> Result
 /// Parse `--if-unchanged` into the instant the caller read (GitHub #500).
 ///
 /// Compared as an instant rather than a string, so any equivalent RFC 3339
-/// spelling of the same moment is accepted — `br show --json` emits
+/// spelling of the same moment is accepted — `agl show --json` emits
 /// nanosecond precision, and a caller that round-trips the value through a
 /// tool which normalises the offset or trims trailing zeros should not be
 /// told the record moved when it did not.
 fn parse_if_unchanged(value: Option<&str>) -> Result<Option<DateTime<Utc>>> {
-    parse_if_unchanged_surface(value, "--if-unchanged", "`br show <id> --json`")
+    parse_if_unchanged_surface(value, "--if-unchanged", "`agl show <id> --json`")
 }
 
 /// The same parse for a caller whose surface is not the CLI flag (GitHub #505).
 ///
 /// The MCP `update_issue` tool takes `if_unchanged` as a field and its readers
-/// call `show_issue`, so a message naming `--if-unchanged` and `br show` sends
+/// call `show_issue`, so a message naming `--if-unchanged` and `agl show` sends
 /// an agent looking for a flag it cannot pass. `surface` is the spelling the
 /// caller used and `read_with` names where the value comes from; the structured
 /// error's field is `surface` without its leading dashes.
@@ -2194,7 +2194,7 @@ mod tests {
 
     #[test]
     fn if_unchanged_accepts_what_show_json_emits() {
-        // `br show --json` emits nanosecond precision; the flag has to take
+        // `agl show --json` emits nanosecond precision; the flag has to take
         // that value back verbatim or the feature is unusable.
         let parsed = parse_if_unchanged(Some("2026-09-17T02:22:26.950413390Z"))
             .expect("parses")
@@ -2250,7 +2250,7 @@ mod tests {
                 "{bad:?} -> {structured:?}"
             );
             assert!(
-                structured.hint.is_some_and(|h| h.contains("br show")),
+                structured.hint.is_some_and(|h| h.contains("agl show")),
                 "{bad:?} should point at where the token comes from"
             );
         }
@@ -2632,7 +2632,7 @@ mod tests {
         assert_eq!(output.updated_issues[0].priority, 1);
     }
 
-    /// GitHub #467: `br update` must refuse to silently replace a non-empty
+    /// GitHub #467: `agl update` must refuse to silently replace a non-empty
     /// accumulating text field with different content unless `--force`.
     #[test]
     fn test_text_field_overwrite_guard() {
@@ -3223,16 +3223,16 @@ because downstream tooling links to them.\n\n- [ ] schema migration applied\n\
         info!("test_build_update_with_status: assertions passed");
     }
 
-    /// beads_rust#301: `br update --status closed` must refuse and direct
-    /// the operator at `br close` so close-policy fires.
+    /// beads_rust#301: `agl update --status closed` must refuse and direct
+    /// the operator at `agl close` so close-policy fires.
     #[test]
     fn reject_terminal_status_transition_refuses_closed() {
         init_test_logging();
         let err = reject_terminal_status_transition(Some("closed")).unwrap_err();
         let msg = err.to_string();
         assert!(
-            msg.contains("br close"),
-            "error must point at br close; got: {msg}"
+            msg.contains("agl close"),
+            "error must point at agl close; got: {msg}"
         );
         assert!(
             msg.contains("close-policy"),
@@ -3245,7 +3245,7 @@ because downstream tooling links to them.\n\n- [ ] schema migration applied\n\
     }
 
     /// beads_rust#301: tombstone is also a terminal state with a dedicated
-    /// command (`br delete`); refuse the update path so dependency rewiring
+    /// command (`agl delete`); refuse the update path so dependency rewiring
     /// is not skipped.
     #[test]
     fn reject_terminal_status_transition_refuses_tombstone() {
@@ -3253,8 +3253,8 @@ because downstream tooling links to them.\n\n- [ ] schema migration applied\n\
         let err = reject_terminal_status_transition(Some("tombstone")).unwrap_err();
         let msg = err.to_string();
         assert!(
-            msg.contains("br delete"),
-            "error must point at br delete; got: {msg}"
+            msg.contains("agl delete"),
+            "error must point at agl delete; got: {msg}"
         );
     }
 
@@ -3592,7 +3592,7 @@ because downstream tooling links to them.\n\n- [ ] schema migration applied\n\
             text.contains("cannot claim closed issue bd-closed"),
             "{text}"
         );
-        assert!(text.contains("br reopen bd-closed"), "{text}");
+        assert!(text.contains("agl reopen bd-closed"), "{text}");
 
         let forced = UpdateArgs {
             claim: true,

@@ -1,4 +1,4 @@
-//! Core data types for `beads_rust`.
+//! Core data types for `agent_ledger`.
 //!
 //! This module defines the fundamental types used throughout the application:
 //! - `Issue` - The core work item
@@ -33,7 +33,7 @@ where
 /// Deserialize an optional metadata string, coercing a degenerate empty (or
 /// whitespace-only) string to `None`.
 ///
-/// Legacy JSONL written by older `br`/`bd` versions serialized absent
+/// Legacy JSONL written by older `agl`/`bd` versions serialized absent
 /// dependency metadata as `"metadata":""` rather than omitting the field or
 /// writing `"{}"`. The empty string is not valid JSON, so downstream consumers
 /// that parse `metadata` as JSON (e.g. the JSONL → SQLite rebuild/import path)
@@ -599,7 +599,7 @@ pub struct Issue {
     /// Canonical-JSON governing instructions inherited by descendant
     /// beads (beads_rust#297). When set on an ancestor and the project
     /// has `inherited_context.enabled = true` in `.beads/config.yaml`,
-    /// `br update --status in_progress` / `--claim` and `br show` emit
+    /// `agl update --status in_progress` / `--claim` and `agl show` emit
     /// the ancestor's `agent_context` alongside the child's normal
     /// output so the working agent sees the constraints regardless of
     /// context compaction or cold-start lookups.
@@ -610,7 +610,7 @@ pub struct Issue {
     /// `None` means "no inherited context"; emission for descendants
     /// silently skips ancestors with `None` (no error, no noise).
     ///
-    /// Not displayed in `br list` / `br search` — this is per-bead
+    /// Not displayed in `agl list` / `agl search` — this is per-bead
     /// governance metadata, not browsable content.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub agent_context: Option<String>,
@@ -713,7 +713,7 @@ impl Default for Issue {
 impl Issue {
     /// Compute the deterministic content hash for this issue.
     ///
-    /// Uses br's canonical field order with length-prefixed field encoding for
+    /// Uses agl's canonical field order with length-prefixed field encoding for
     /// unambiguous deduplication.
     /// Excludes IDs, timestamps, relations, and tombstone metadata.
     ///

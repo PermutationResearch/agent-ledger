@@ -19,8 +19,8 @@
     clippy::cast_possible_wrap
 )]
 
-use beads_rust::model::{Dependency, DependencyType, Issue, IssueType, Priority, Status};
-use beads_rust::storage::{IssueUpdate, ListFilters, ReadyFilters, ReadySortPolicy, SqliteStorage};
+use agent_ledger::model::{Dependency, DependencyType, Issue, IssueType, Priority, Status};
+use agent_ledger::storage::{IssueUpdate, ListFilters, ReadyFilters, ReadySortPolicy, SqliteStorage};
 use chrono::Utc;
 use criterion::{BenchmarkId, Criterion, Throughput, criterion_group, criterion_main};
 use std::hint::black_box;
@@ -93,7 +93,7 @@ fn create_test_issue(i: usize) -> Issue {
 fn init_bench_logging() {
     static INIT: Once = Once::new();
     INIT.call_once(|| {
-        let _ = beads_rust::logging::init_logging(0, false, false, None);
+        let _ = agent_ledger::logging::init_logging(0, false, false, None);
     });
 }
 
@@ -629,7 +629,7 @@ fn bench_export(c: &mut Criterion) {
             let bench_start = log_bench_start(&bench_name);
             b.iter(|| {
                 let mut buffer = Cursor::new(Vec::new());
-                beads_rust::sync::export_to_writer(storage, &mut buffer).unwrap();
+                agent_ledger::sync::export_to_writer(storage, &mut buffer).unwrap();
                 black_box(buffer.into_inner())
             });
             log_bench_end(&bench_name, bench_start);
@@ -655,7 +655,7 @@ fn bench_import(c: &mut Criterion) {
         // Create source data
         let (_src_dir, src_storage) = setup_db_with_issues(size);
         let mut buffer = Cursor::new(Vec::new());
-        beads_rust::sync::export_to_writer(&src_storage, &mut buffer).unwrap();
+        agent_ledger::sync::export_to_writer(&src_storage, &mut buffer).unwrap();
         let jsonl_data = buffer.into_inner();
 
         group.throughput(Throughput::Elements(size as u64));
@@ -665,11 +665,11 @@ fn bench_import(c: &mut Criterion) {
             b.iter_with_setup(
                 || {
                     // Create temp file with JSONL data. Canonicalize the temp
-                    // root the way br's config routing does before handing a
+                    // root the way agl's config routing does before handing a
                     // path to sync: on macOS the raw temp root is `/var/...`
                     // (a symlink to `/private/var/...`), which the pinned
                     // no-follow JSONL traversal rejects as a symlinked
-                    // ancestor. br never hits that because it routes canonical
+                    // ancestor. agl never hits that because it routes canonical
                     // paths; the bench must not be stricter than br.
                     let dir = TempDir::new().unwrap();
                     let base = dunce::canonicalize(dir.path()).unwrap();
@@ -681,8 +681,8 @@ fn bench_import(c: &mut Criterion) {
                     (dir, storage, jsonl_path)
                 },
                 |(dir, mut storage, jsonl_path)| {
-                    let config = beads_rust::sync::ImportConfig::default();
-                    beads_rust::sync::import_from_jsonl(&mut storage, &jsonl_path, &config, None)
+                    let config = agent_ledger::sync::ImportConfig::default();
+                    agent_ledger::sync::import_from_jsonl(&mut storage, &jsonl_path, &config, None)
                         .unwrap();
                     drop(dir);
                 },
@@ -903,7 +903,7 @@ fn bench_cycle_detection(c: &mut Criterion) {
 
 /// Benchmark ID generation.
 fn bench_generate_id(c: &mut Criterion) {
-    use beads_rust::util::id::{IdConfig, IdGenerator};
+    use agent_ledger::util::id::{IdConfig, IdGenerator};
     use std::collections::HashSet;
 
     init_bench_logging();
@@ -964,7 +964,7 @@ fn bench_generate_id(c: &mut Criterion) {
 
 /// Benchmark ID prefix resolution against 100 known IDs.
 fn bench_resolve_id_prefix(c: &mut Criterion) {
-    use beads_rust::util::id::{IdResolver, ResolverConfig, find_matching_ids};
+    use agent_ledger::util::id::{IdResolver, ResolverConfig, find_matching_ids};
     use std::collections::HashSet;
 
     init_bench_logging();
@@ -1006,7 +1006,7 @@ fn bench_resolve_id_prefix(c: &mut Criterion) {
 
 /// Benchmark ID hash computation.
 fn bench_id_hash(c: &mut Criterion) {
-    use beads_rust::util::id::compute_id_hash;
+    use agent_ledger::util::id::compute_id_hash;
 
     init_bench_logging();
     let group_name = "id/hash";
@@ -1036,7 +1036,7 @@ fn bench_id_hash(c: &mut Criterion) {
 
 /// Benchmark content hashing.
 fn bench_content_hash(c: &mut Criterion) {
-    use beads_rust::util::content_hash;
+    use agent_ledger::util::content_hash;
 
     init_bench_logging();
     let group_name = "id/content_hash";

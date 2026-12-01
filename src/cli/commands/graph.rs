@@ -2,8 +2,8 @@
 //!
 //! Visualizes dependency graphs with focus on reverse dependencies (dependents).
 //!
-//! - `br graph <issue-id>`: Show all dependents of an issue (what depends on it)
-//! - `br graph --all`: Show connected components for all nonterminal issues
+//! - `agl graph <issue-id>`: Show all dependents of an issue (what depends on it)
+//! - `agl graph --all`: Show connected components for all nonterminal issues
 
 use super::{
     acquire_routed_workspace_write_lock, auto_import_storage_ctx_if_stale,
@@ -692,12 +692,12 @@ fn collect_single_graph(
     })
 }
 
-/// Which way `br graph <id>` walks the dependency edges (`beads_rust-mf72`).
+/// Which way `agl graph <id>` walks the dependency edges (`beads_rust-mf72`).
 ///
 /// The default is [`Self::Dependents`] — "what does closing this unblock?" —
 /// which is the triage question and a deliberate divergence from classic `bd`.
 /// `--dependencies` selects the other direction, "what is blocking this?", so
-/// one command covers both walks instead of sending the user to `br dep tree`.
+/// one command covers both walks instead of sending the user to `agl dep tree`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum GraphDirection {
     /// Issues blocked by the root.
@@ -1213,7 +1213,7 @@ fn push_dot_node(out: &mut String, indent: &str, node: &GraphNode, is_root: bool
 /// Append one DOT edge statement for a dependency relationship.
 ///
 /// Edges are stored as `(dependent, dependency)`; the arrow points from the
-/// dependent to what it depends on (matching the `br dep --format mermaid`
+/// dependent to what it depends on (matching the `agl dep --format mermaid`
 /// convention), so `A -> B` reads "A depends on B".
 fn push_dot_edge(out: &mut String, dependent: &str, dependency: &str) {
     out.push_str(&format!(
@@ -1680,7 +1680,7 @@ mod tests {
     #[test]
     fn test_graph_node_all_fields_present() {
         let node = GraphNode {
-            id: "beads_rust-abc123".to_string(),
+            id: "agent_ledger-abc123".to_string(),
             title: "Complex title with special chars: <>&".to_string(),
             status: "in_progress".to_string(),
             priority: 0,
@@ -1691,7 +1691,7 @@ mod tests {
 
         // Parse back to verify all fields
         let parsed: serde_json::Value = serde_json::from_str(&json).unwrap();
-        assert_eq!(parsed["id"], "beads_rust-abc123");
+        assert_eq!(parsed["id"], "agent_ledger-abc123");
         assert_eq!(parsed["title"], "Complex title with special chars: <>&");
         assert_eq!(parsed["status"], "in_progress");
         assert_eq!(parsed["priority"], 0);
@@ -2548,7 +2548,7 @@ mod tests {
     }
 
     /// `beads_rust-mf72`: `--dependencies` walks the inverse of the default
-    /// direction, so `br graph <blocked-issue> --dependencies` finally shows
+    /// direction, so `agl graph <blocked-issue> --dependencies` finally shows
     /// what is blocking it. Edges keep their canonical `(dependent,
     /// dependency)` orientation in both directions.
     #[test]

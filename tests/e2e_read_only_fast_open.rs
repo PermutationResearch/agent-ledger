@@ -6,7 +6,7 @@
 
 mod common;
 
-use beads_rust::franken_sync::Connection;
+use agent_ledger::franken_sync::Connection;
 use common::cli::{BrRun, BrWorkspace, parse_created_id, run_br, run_br_with_env};
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
@@ -19,7 +19,7 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 use walkdir::WalkDir;
 
-const DISABLE_FAST_OPEN_ENV: (&str, &str) = ("BR_DISABLE_READ_ONLY_FAST_OPEN", "1");
+const DISABLE_FAST_OPEN_ENV: (&str, &str) = ("AGL_DISABLE_READ_ONLY_FAST_OPEN", "1");
 
 struct SeededWorkspace {
     workspace: BrWorkspace,

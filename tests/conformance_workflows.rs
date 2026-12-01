@@ -2,7 +2,7 @@
 //! Conformance Tests: Multi-Step Mutating Workflows
 //!
 //! This module tests complex multi-step workflows that involve create, update,
-//! close, delete, and dependency operations. It compares br vs bd outcomes
+//! close, delete, and dependency operations. It compares agl vs bd outcomes
 //! with normalization for volatile fields (timestamps, IDs).
 //!
 //! Key features:
@@ -75,25 +75,25 @@ const STRUCTURAL_FIELDS: &[&str] = &[
     "description",
 ];
 
-/// Fields that br includes but bd may omit (implementation-specific extras).
+/// Fields that agl includes but bd may omit (implementation-specific extras).
 /// These are ignored when comparing JSONL outputs to allow for minor serialization differences.
 const IGNORABLE_BR_ONLY_FIELDS: &[&str] = &[
     "compaction_level",
     "original_size",
     "source_repo",
     "source_repo_path",
-    // Per-edge provenance on br's dependency records (#484–#486); bd 0.46
+    // Per-edge provenance on agl's dependency records (#484–#486); bd 0.46
     // exports neither. See docs/TEST_HARNESS.md, "Known divergences".
     "thread_id",
     "metadata",
 ];
 
-/// Fields where br and bd have different implementation-specific defaults.
+/// Fields where agl and bd have different implementation-specific defaults.
 /// These are audit/actor fields that vary between implementations but don't affect semantics.
 const IMPLEMENTATION_SPECIFIC_FIELDS: &[&str] = &["deleted_by", "delete_reason"];
 
 /// Default close_reason values that are semantically equivalent.
-/// br uses "done", bd uses "Closed" - both mean the same thing.
+/// agl uses "done", bd uses "Closed" - both mean the same thing.
 const EQUIVALENT_CLOSE_REASONS: &[(&str, &str)] = &[("done", "Closed")];
 
 /// Detailed diff result with field-level explanations.
@@ -163,7 +163,7 @@ impl DiffResult {
     }
 }
 
-/// Number of issues in a `list`/`ready`/`blocked --json` payload: br paginates
+/// Number of issues in a `list`/`ready`/`blocked --json` payload: agl paginates
 /// (`{"issues": [...], ...}`) while bd prints a bare array.
 fn issue_count(value: &Value) -> usize {
     value.as_array().map_or_else(
@@ -274,7 +274,7 @@ fn compare_json_with_diff(br: &Value, bd: &Value, path: &str, result: &mut DiffR
             if br != bd {
                 // Check if this is a close_reason with equivalent values
                 let is_equivalent_close_reason = path.ends_with("close_reason")
-                    && br
+                    && agl
                         .as_str()
                         .zip(bd.as_str())
                         .is_some_and(|(br_str, bd_str)| {
@@ -284,7 +284,7 @@ fn compare_json_with_diff(br: &Value, bd: &Value, path: &str, result: &mut DiffR
                             })
                         });
 
-                // Skip implementation-specific fields that differ between br and bd
+                // Skip implementation-specific fields that differ between agl and bd
                 let is_implementation_specific = IMPLEMENTATION_SPECIFIC_FIELDS
                     .iter()
                     .any(|f| path.ends_with(f));
@@ -296,7 +296,7 @@ fn compare_json_with_diff(br: &Value, bd: &Value, path: &str, result: &mut DiffR
                     if is_structural || !path.contains("NORMALIZED") {
                         result.structural_diffs.push(FieldDiff {
                             path: path.to_string(),
-                            br_value: format!("{:?}", br),
+                            br_value: format!("{:?}", agl),
                             bd_value: format!("{:?}", bd),
                             explanation: if is_structural {
                                 "Structural field mismatch".to_string()
@@ -318,7 +318,7 @@ fn compare_jsonl_files(br_path: &Path, bd_path: &Path) -> DiffResult {
         read_comparison_jsonl(br_path),
         read_comparison_jsonl(bd_path),
     ) {
-        (Ok(br), Ok(bd)) => (br, bd),
+        (Ok(agl), Ok(bd)) => (br, bd),
         (br, bd) => {
             result
                 .input_errors
@@ -468,7 +468,7 @@ impl WorkflowWorkspace {
         let bd_root = root.join("bd_workspace");
         let log_dir = root.join("logs");
 
-        fs::create_dir_all(&br_root).expect("create br workspace");
+        fs::create_dir_all(&br_root).expect("create agl workspace");
         fs::create_dir_all(&bd_root).expect("create bd workspace");
         fs::create_dir_all(&log_dir).expect("create log dir");
 
@@ -494,10 +494,10 @@ impl WorkflowWorkspace {
         }
     }
 
-    /// Initialize both br and bd workspaces with consistent prefix.
+    /// Initialize both agl and bd workspaces with consistent prefix.
     pub fn init_both(&mut self) {
         // Use explicit --prefix bd to ensure both tools use the same prefix.
-        // bd defaults to directory name, br defaults to "bd", so we need parity.
+        // bd defaults to directory name, agl defaults to "bd", so we need parity.
         let (br, bd) = self.run_step(0, &["init", "--prefix", "bd"]);
         assert!(
             br.status.success() && bd.status.success(),
@@ -512,7 +512,7 @@ impl WorkflowWorkspace {
         );
     }
 
-    /// Run a command on both br and bd, logging the results.
+    /// Run a command on both agl and bd, logging the results.
     pub fn run_step(&mut self, step_num: usize, args: &[&str]) -> (CmdOutput, CmdOutput) {
         let br_out = self.run_br(args);
         let bd_out = self.run_bd(args);
@@ -529,9 +529,9 @@ impl WorkflowWorkspace {
         (br_out, bd_out)
     }
 
-    /// Run br command.
+    /// Run agl command.
     pub fn run_br(&self, args: &[&str]) -> CmdOutput {
-        let binary = assert_cmd::cargo::cargo_bin!("br");
+        let binary = assert_cmd::cargo::cargo_bin!("agl");
         let mut cmd = std::process::Command::new(binary);
         cmd.current_dir(&self.br_root);
         cmd.args(args);
@@ -634,7 +634,7 @@ impl WorkflowWorkspace {
         fs::write(&log_path, json).expect("retain workflow log");
     }
 
-    /// Extract issue ID from create output (handles both br and bd formats).
+    /// Extract issue ID from create output (handles both agl and bd formats).
     pub fn extract_id(output: &str) -> Option<String> {
         let json_str = extract_json_payload(output);
         if let Ok(val) = serde_json::from_str::<Value>(&json_str) {
@@ -660,7 +660,7 @@ fn workflow_failure_control_retains_failed_init_and_complete_command_evidence() 
     skip_if_no_bd!();
     let mut workspace = WorkflowWorkspace::new("failed_init_control");
     let root = workspace.temp_dir.as_ref().unwrap().path().to_path_buf();
-    // A regular file where the metadata directory belongs makes real br init fail.
+    // A regular file where the metadata directory belongs makes real agl init fail.
     fs::write(
         workspace.br_root.join(".beads"),
         "invalid directory control",
@@ -760,7 +760,7 @@ fn conformance_workflow_create_update_lifecycle() {
             "--json",
         ],
     );
-    assert!(br_c1.status.success(), "br create failed: {}", br_c1.stderr);
+    assert!(br_c1.status.success(), "agl create failed: {}", br_c1.stderr);
     assert!(bd_c1.status.success(), "bd create failed: {}", bd_c1.stderr);
 
     let (br_c2, bd_c2) = ws.run_step(
@@ -794,9 +794,9 @@ fn conformance_workflow_create_update_lifecycle() {
     assert!(bd_c3.status.success());
 
     // Extract IDs
-    let br_id1 = WorkflowWorkspace::extract_id(&br_c1.stdout).expect("br id1");
+    let br_id1 = WorkflowWorkspace::extract_id(&br_c1.stdout).expect("agl id1");
     let bd_id1 = WorkflowWorkspace::extract_id(&bd_c1.stdout).expect("bd id1");
-    let br_id2 = WorkflowWorkspace::extract_id(&br_c2.stdout).expect("br id2");
+    let br_id2 = WorkflowWorkspace::extract_id(&br_c2.stdout).expect("agl id2");
     let bd_id2 = WorkflowWorkspace::extract_id(&bd_c2.stdout).expect("bd id2");
 
     // Step 4: Update status on first issue
@@ -804,7 +804,7 @@ fn conformance_workflow_create_update_lifecycle() {
         ws.run_br(&["update", &br_id1, "--status", "in_progress", "--json"]),
         ws.run_bd(&["update", &bd_id1, "--status", "in_progress", "--json"]),
     );
-    assert!(br_u1.status.success(), "br update failed: {}", br_u1.stderr);
+    assert!(br_u1.status.success(), "agl update failed: {}", br_u1.stderr);
     assert!(bd_u1.status.success(), "bd update failed: {}", bd_u1.stderr);
 
     // Step 5: Update priority on second issue
@@ -886,7 +886,7 @@ fn conformance_workflow_dependency_chain() {
     let bd_dep1 = ws.run_bd(&["dep", "add", &bd_id_b, &bd_id_a]);
     assert!(
         br_dep1.status.success(),
-        "br dep add failed: {}",
+        "agl dep add failed: {}",
         br_dep1.stderr
     );
     assert!(
@@ -1066,7 +1066,7 @@ fn conformance_workflow_delete_lifecycle() {
     let bd_del = ws.run_bd(&["delete", &bd_id1, "--reason", "test", "--force"]);
     assert!(
         br_del.status.success(),
-        "br delete failed: {}",
+        "agl delete failed: {}",
         br_del.stderr
     );
     assert!(
@@ -1295,7 +1295,7 @@ fn conformance_workflow_dep_removal() {
     // Remove dependency
     let br_rm = ws.run_br(&["dep", "rm", &br_id2, &br_id1]);
     let bd_rm = ws.run_bd(&["dep", "rm", &bd_id2, &bd_id1]);
-    assert!(br_rm.status.success(), "br dep rm failed: {}", br_rm.stderr);
+    assert!(br_rm.status.success(), "agl dep rm failed: {}", br_rm.stderr);
     assert!(bd_rm.status.success(), "bd dep rm failed: {}", bd_rm.stderr);
 
     // Verify no longer blocked

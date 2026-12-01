@@ -19,9 +19,9 @@
 
 mod common;
 
-use beads_rust::model::Issue;
-use beads_rust::storage::SqliteStorage;
-use beads_rust::sync::{ExportConfig, export_to_jsonl};
+use agent_ledger::model::Issue;
+use agent_ledger::storage::SqliteStorage;
+use agent_ledger::sync::{ExportConfig, export_to_jsonl};
 use sha2::{Digest, Sha256};
 use std::fs;
 #[cfg(unix)]
@@ -66,7 +66,7 @@ fn setup_storage_with_issues(count: usize) -> SqliteStorage {
     storage
 }
 
-/// A temp directory under the canonical system temp root: br routes sync
+/// A temp directory under the canonical system temp root: agl routes sync
 /// through canonical workspace paths, so the pinned no-follow JSONL traversal
 /// never meets a symlinked ancestor (macOS `/var` -> `/private/var`).
 fn canonical_temp_dir() -> TempDir {
@@ -82,7 +82,7 @@ fn setup_beads_dir(temp: &TempDir) -> std::path::PathBuf {
 
 fn compute_file_hash(path: &Path) -> String {
     let content = fs::read(path).unwrap();
-    beads_rust::util::hex_encode(&Sha256::digest(&content))
+    agent_ledger::util::hex_encode(&Sha256::digest(&content))
 }
 
 fn default_config(beads_dir: &Path) -> ExportConfig {

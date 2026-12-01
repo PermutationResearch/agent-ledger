@@ -11,7 +11,7 @@ unset INSTA_UPDATE
 unset UPDATE_AGENT_BASELINE
 
 cargo_runner=()
-if [[ "${BR_AGENT_CONTRACT_USE_RCH:-0}" == "1" ]]; then
+if [[ "${AGL_AGENT_CONTRACT_USE_RCH:-0}" == "1" ]]; then
     cargo_runner=(rch exec --)
 fi
 

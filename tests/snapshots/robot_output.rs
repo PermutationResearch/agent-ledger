@@ -14,11 +14,11 @@ use std::sync::LazyLock;
 // INSTA_UPDATE=always rch exec -- cargo test --test snapshots robot_golden
 //
 // Review the resulting tests/snapshots/snapshots/*.snap diffs before
-// committing. The br ready fixture is fully deterministic and unmasked. The bv
+// committing. The agl ready fixture is fully deterministic and unmasked. The aglv
 // outputs are normalized only for wall-clock metadata, elapsed timings,
-// external bv version/reporting hints, stale-day wording, and score fields that
+// external aglv version/reporting hints, stale-day wording, and score fields that
 // include current-date urgency.
-const BV_GOLDEN_VERSION: &str = "bv v0.22.0";
+const AGLV_GOLDEN_VERSION: &str = "aglv v0.22.0";
 const ROBOT_JSONL_FIXTURE: &str = r#"{"id":"bd-blocker","title":"00 Blocking Root","description":"Unblocks dependent work","status":"open","priority":0,"issue_type":"task","created_at":"2026-02-01T00:00:00Z","created_by":"fixture","updated_at":"2026-02-01T00:00:00Z","source_repo":".","labels":["core"],"compaction_level":0,"original_size":0}
 {"id":"bd-ready-p0","title":"01 Ready Critical Unassigned","status":"open","priority":0,"issue_type":"bug","created_at":"2026-02-02T00:00:00Z","created_by":"fixture","updated_at":"2026-02-02T00:00:00Z","source_repo":".","labels":["ops","agent"],"compaction_level":0,"original_size":0}
 {"id":"bd-ready-p1-assigned","title":"02 Ready Assigned Feature","status":"open","priority":1,"issue_type":"feature","assignee":"alice","owner":"owner@example.com","created_at":"2026-02-03T00:00:00Z","created_by":"fixture","updated_at":"2026-02-03T00:00:00Z","source_repo":".","labels":["frontend"],"compaction_level":0,"original_size":0}
@@ -40,8 +40,8 @@ static SCORE_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r#""(score|urgency|urgency_norm)"\s*:\s*-?[0-9]+(?:\.[0-9]+)?"#)
         .expect("score regex")
 });
-static BV_VERSION_RE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r#""version"\s*:\s*"v\d+\.\d+\.\d+(?:[-+][^"]*)?""#).expect("bv version regex")
+static AGLV_VERSION_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r#""version"\s*:\s*"v\d+\.\d+\.\d+(?:[-+][^"]*)?""#).expect("aglv version regex")
 });
 static GRAPH_ROOT_FIRST_USAGE_HINT_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
@@ -59,9 +59,9 @@ static GRAPH_ROOT_LATER_USAGE_HINT_RE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(r#",\s*"--graph-root (?:\\u003c|<)id(?:\\u003e|>) - [^"]+""#)
         .expect("later graph-root usage hint regex")
 });
-/// `data_hash` is bv's content fingerprint of the beads data it read. It is a
+/// `data_hash` is aglv's content fingerprint of the beads data it read. It is a
 /// derived value, not part of the robot envelope's shape, and it changes on any
-/// fixture edit or bv hashing tweak — the same volatility class as
+/// fixture edit or aglv hashing tweak — the same volatility class as
 /// `generated_at`, elapsed times, and scores, all of which are already masked.
 /// Freezing it adds no shape coverage and guarantees churn in every golden.
 static DATA_HASH_RE: LazyLock<Regex> =
@@ -105,7 +105,7 @@ fn clear_inherited_br_env(command: &mut std::process::Command) {
             || key_str.starts_with("BEADS_")
             || matches!(
                 key_str.as_ref(),
-                "BR_OUTPUT_FORMAT" | "TOON_DEFAULT_FORMAT" | "TOON_STATS"
+                "AGL_OUTPUT_FORMAT" | "TOON_DEFAULT_FORMAT" | "TOON_STATS"
             )
         {
             command.env_remove(key);
@@ -113,11 +113,11 @@ fn clear_inherited_br_env(command: &mut std::process::Command) {
     }
 }
 
-/// Compare snapshots only against the pinned `bv` release. Exact
+/// Compare snapshots only against the pinned `aglv` release. Exact
 /// external-output goldens are meaningful only when the producer is pinned.
 ///
-/// Returns `false` (caller skips, loudly) when `bv` is not installed or is a
-/// different release: the build fleet runs several bv versions at once
+/// Returns `false` (caller skips, loudly) when `aglv` is not installed or is a
+/// different release: the build fleet runs several aglv versions at once
 /// (0.16 and 0.22 were seen side by side), so failing on a mismatch made the
 /// suite red everywhere without saying anything about br. The `[skip]` line
 /// names the installed and the pinned version so drift on a developer
@@ -126,21 +126,21 @@ fn assert_bv_golden_version() -> bool {
     let output = match std::process::Command::new("bv").arg("--version").output() {
         Ok(output) => output,
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            eprintln!("[skip] bv not on PATH; install bv {BV_GOLDEN_VERSION} to run robot goldens");
+            eprintln!("[skip] aglv not on PATH; install bv {AGLV_GOLDEN_VERSION} to run robot goldens");
             return false;
         }
-        Err(error) => panic!("run bv --version before robot goldens: {error}"),
+        Err(error) => panic!("run aglv --version before robot goldens: {error}"),
     };
     assert!(
         output.status.success(),
-        "bv --version failed:\nstdout:\n{}\nstderr:\n{}",
+        "aglv --version failed:\nstdout:\n{}\nstderr:\n{}",
         String::from_utf8_lossy(&output.stdout),
         String::from_utf8_lossy(&output.stderr)
     );
     let installed = String::from_utf8_lossy(&output.stdout).trim().to_string();
-    if installed != BV_GOLDEN_VERSION {
+    if installed != AGLV_GOLDEN_VERSION {
         eprintln!(
-            "[skip] bv robot goldens are pinned to {BV_GOLDEN_VERSION}; found {installed} — install \
+            "[skip] aglv robot goldens are pinned to {AGLV_GOLDEN_VERSION}; found {installed} — install \
              the pinned release to compare them"
         );
         return false;
@@ -148,7 +148,7 @@ fn assert_bv_golden_version() -> bool {
     true
 }
 
-/// Returns `None` when `bv` is not installed (caller skips the golden).
+/// Returns `None` when `aglv` is not installed (caller skips the golden).
 fn run_bv<I, S>(workspace: &BrWorkspace, args: I) -> Option<BvRun>
 where
     I: IntoIterator<Item = S>,
@@ -166,7 +166,7 @@ where
 
     let output = command
         .output()
-        .expect("run bv; install bv to update robot goldens");
+        .expect("run aglv; install aglv to update robot goldens");
     Some(BvRun {
         stdout: String::from_utf8_lossy(&output.stdout).to_string(),
         stderr: String::from_utf8_lossy(&output.stderr).to_string(),
@@ -211,8 +211,8 @@ fn normalize_bv_robot_output(raw: &str) -> String {
             format!(r#""{}": 0.0"#, &captures[1])
         })
         .to_string();
-    normalized = BV_VERSION_RE
-        .replace_all(&normalized, r#""version":"BV_VERSION""#)
+    normalized = AGLV_VERSION_RE
+        .replace_all(&normalized, r#""version":"AGLV_VERSION""#)
         .to_string();
     normalized = DATA_HASH_RE
         .replace_all(&normalized, r#""data_hash":"DATA_HASH""#)
@@ -259,7 +259,7 @@ fn normalize_bv_robot_output_masks_semver_pseudo_versions() {
 
     assert_eq!(
         normalize_bv_robot_output(raw),
-        r#"{"version":"BV_VERSION","id":"bd-one"}"#
+        r#"{"version":"AGLV_VERSION","id":"bd-one"}"#
     );
 }
 
@@ -291,7 +291,7 @@ fn robot_golden_ready_output() {
             "--limit",
             "0",
         ],
-        [("BR_OUTPUT_FORMAT", "toon"), ("TERM", "dumb")],
+        [("AGL_OUTPUT_FORMAT", "toon"), ("TERM", "dumb")],
         "robot_golden_ready",
     );
     assert!(
@@ -312,12 +312,12 @@ fn robot_golden_bv_next_output() {
     };
     assert!(
         output.status.success(),
-        "bv --robot-next failed: {}",
+        "aglv --robot-next failed: {}",
         output.stderr
     );
-    assert_valid_json(&output.stdout, "bv --robot-next");
+    assert_valid_json(&output.stdout, "aglv --robot-next");
     let normalized = normalize_bv_robot_output(&output.stdout);
-    assert_valid_json(&normalized, "normalized bv --robot-next");
+    assert_valid_json(&normalized, "normalized aglv --robot-next");
     assert_snapshot!("bv_robot_next_output", normalized);
 }
 
@@ -330,12 +330,12 @@ fn robot_golden_bv_triage_output() {
     };
     assert!(
         output.status.success(),
-        "bv --robot-triage failed: {}",
+        "aglv --robot-triage failed: {}",
         output.stderr
     );
-    assert_valid_json(&output.stdout, "bv --robot-triage");
+    assert_valid_json(&output.stdout, "aglv --robot-triage");
     let normalized = normalize_bv_robot_output(&output.stdout);
-    assert_valid_json(&normalized, "normalized bv --robot-triage");
+    assert_valid_json(&normalized, "normalized aglv --robot-triage");
     assert_snapshot!("bv_robot_triage_output", normalized);
 }
 
@@ -348,11 +348,11 @@ fn robot_golden_bv_plan_output() {
     };
     assert!(
         output.status.success(),
-        "bv --robot-plan failed: {}",
+        "aglv --robot-plan failed: {}",
         output.stderr
     );
-    assert_valid_json(&output.stdout, "bv --robot-plan");
+    assert_valid_json(&output.stdout, "aglv --robot-plan");
     let normalized = normalize_bv_robot_output(&output.stdout);
-    assert_valid_json(&normalized, "normalized bv --robot-plan");
+    assert_valid_json(&normalized, "normalized aglv --robot-plan");
     assert_snapshot!("bv_robot_plan_output", normalized);
 }

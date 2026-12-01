@@ -8,13 +8,13 @@ fn test_create_deps_colon_title() {
     let beads_dir = temp.path().join(".beads");
 
     // Initialize the beads directory
-    let mut cmd = Command::cargo_bin("br").unwrap();
+    let mut cmd = Command::cargo_bin("agl").unwrap();
     cmd.arg("init")
         .env("BEADS_DIR", &beads_dir)
         .assert()
         .success();
 
-    let mut cmd = Command::cargo_bin("br").unwrap();
+    let mut cmd = Command::cargo_bin("agl").unwrap();
     let create = cmd
         .arg("create")
         .arg("Task: With colon")
@@ -42,7 +42,7 @@ fn test_create_deps_colon_title() {
     )
     .unwrap();
 
-    let mut cmd = Command::cargo_bin("br").unwrap();
+    let mut cmd = Command::cargo_bin("agl").unwrap();
     let imported = cmd
         .arg("create")
         .arg("-f")

@@ -15,7 +15,7 @@ const MAX_FALLBACK_NONCE: u32 = 2000;
 /// Default ID generation configuration.
 #[derive(Debug, Clone)]
 pub struct IdConfig {
-    /// Issue ID prefix (e.g., "bd", "`beads_rust`").
+    /// Issue ID prefix (e.g., "bd", "`agent_ledger`").
     pub prefix: String,
     /// Minimum hash length.
     pub min_hash_length: usize,
@@ -590,7 +590,7 @@ fn normalized_prefix_chars(prefix: &str) -> String {
 ///
 /// This trims whitespace, lowercases ASCII letters, removes unsupported
 /// characters, and clamps the prefix to the maximum supported length. Inferred
-/// prefixes that contain no usable characters fall back to `br`; explicitly
+/// prefixes that contain no usable characters fall back to `agl`; explicitly
 /// configured prefixes should use [`normalize_configured_prefix`] instead.
 #[must_use]
 pub fn normalize_prefix(prefix: &str) -> String {
@@ -606,7 +606,7 @@ pub fn normalize_prefix(prefix: &str) -> String {
 /// Normalize an explicitly configured issue prefix.
 ///
 /// Unlike [`normalize_prefix`], this rejects values that contain no usable
-/// prefix characters so a typo cannot silently mint IDs in the `br` namespace.
+/// prefix characters so a typo cannot silently mint IDs in the `agl` namespace.
 ///
 /// # Errors
 ///

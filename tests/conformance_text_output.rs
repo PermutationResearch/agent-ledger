@@ -59,7 +59,7 @@ static SEMVER_RE: LazyLock<Regex> =
 /// Normalize text output for conformance comparison.
 ///
 /// This strips ANSI codes, normalizes IDs/timestamps/paths, and cleans up
-/// whitespace differences to allow comparing br and bd output.
+/// whitespace differences to allow comparing agl and bd output.
 fn normalize_text_for_conformance(text: &str) -> String {
     let mut normalized = text.to_string();
 
@@ -113,7 +113,7 @@ fn normalize_text_for_conformance(text: &str) -> String {
     normalized
 }
 
-/// Result of comparing text outputs between br and bd
+/// Result of comparing text outputs between agl and bd
 #[derive(Debug)]
 struct TextComparisonResult {
     matches: bool,
@@ -172,11 +172,11 @@ impl TextComparisonResult {
 
 /// Extract issue ID from create output
 fn extract_id_from_create(stdout: &str) -> String {
-    // br output: "✓ Created bd-abc123: Title" (with checkmark)
+    // agl output: "✓ Created bd-abc123: Title" (with checkmark)
     // bd output: "Created bd-abc123: Title" (no checkmark)
     for line in stdout.lines() {
         let line = line.trim();
-        // Handle br format with checkmark: "✓ Created ID: Title"
+        // Handle agl format with checkmark: "✓ Created ID: Title"
         if let Some(rest) = line.strip_prefix("✓ Created ") {
             if let Some(id) = rest.split(':').next() {
                 let id = id.trim();
@@ -185,7 +185,7 @@ fn extract_id_from_create(stdout: &str) -> String {
                 }
             }
         }
-        // Handle bd format (and br without checkmark): "Created ID: Title"
+        // Handle bd format (and agl without checkmark): "Created ID: Title"
         if let Some(rest) = line.strip_prefix("Created ") {
             if let Some(id) = rest.split(':').next() {
                 let id = id.trim();
@@ -211,14 +211,14 @@ fn conformance_text_list_empty() {
     let mut workspace = ConformanceWorkspace::new("conformance_text", "list_empty");
     let (br_init, bd_init) = workspace.init_both();
 
-    assert!(br_init.success, "br init failed: {}", br_init.stderr);
+    assert!(br_init.success, "agl init failed: {}", br_init.stderr);
     assert!(bd_init.success, "bd init failed: {}", bd_init.stderr);
 
     // Run list command (text output, no --json)
     let br_list = workspace.run_br(["list"], "list");
     let bd_list = workspace.run_bd(["list"], "list");
 
-    assert!(br_list.success, "br list failed: {}", br_list.stderr);
+    assert!(br_list.success, "agl list failed: {}", br_list.stderr);
     assert!(bd_list.success, "bd list failed: {}", bd_list.stderr);
 
     let result = TextComparisonResult::compare(&br_list.stdout, &bd_list.stdout);
@@ -234,7 +234,7 @@ fn conformance_text_list_empty() {
 
 /// Test: `list` command with issues
 #[test]
-#[ignore = "documented divergence: br's plain text is its own format (docs/TEST_HARNESS.md, Known divergences); parity is checked on --json"]
+#[ignore = "documented divergence: agl's plain text is its own format (docs/TEST_HARNESS.md, Known divergences); parity is checked on --json"]
 fn conformance_text_list_with_issues() {
     skip_if_no_bd!();
     common::init_test_logging();
@@ -254,7 +254,7 @@ fn conformance_text_list_with_issues() {
     let br_list = workspace.run_br(["list"], "list");
     let bd_list = workspace.run_bd(["list"], "list");
 
-    assert!(br_list.success, "br list failed: {}", br_list.stderr);
+    assert!(br_list.success, "agl list failed: {}", br_list.stderr);
     assert!(bd_list.success, "bd list failed: {}", bd_list.stderr);
 
     let result = TextComparisonResult::compare(&br_list.stdout, &bd_list.stdout);
@@ -270,7 +270,7 @@ fn conformance_text_list_with_issues() {
 
 /// Test: `show` command
 #[test]
-#[ignore = "documented divergence: br's plain text is its own format (docs/TEST_HARNESS.md, Known divergences); parity is checked on --json"]
+#[ignore = "documented divergence: agl's plain text is its own format (docs/TEST_HARNESS.md, Known divergences); parity is checked on --json"]
 fn conformance_text_show() {
     skip_if_no_bd!();
     common::init_test_logging();
@@ -289,7 +289,7 @@ fn conformance_text_show() {
     let br_show = workspace.run_br(["show", &br_id], "show");
     let bd_show = workspace.run_bd(["show", &bd_id], "show");
 
-    assert!(br_show.success, "br show failed: {}", br_show.stderr);
+    assert!(br_show.success, "agl show failed: {}", br_show.stderr);
     assert!(bd_show.success, "bd show failed: {}", bd_show.stderr);
 
     let result = TextComparisonResult::compare(&br_show.stdout, &bd_show.stdout);
@@ -305,7 +305,7 @@ fn conformance_text_show() {
 
 /// Test: `ready` command with empty database
 #[test]
-#[ignore = "documented divergence: br's plain text is its own format (docs/TEST_HARNESS.md, Known divergences); parity is checked on --json"]
+#[ignore = "documented divergence: agl's plain text is its own format (docs/TEST_HARNESS.md, Known divergences); parity is checked on --json"]
 fn conformance_text_ready_empty() {
     skip_if_no_bd!();
     common::init_test_logging();
@@ -316,7 +316,7 @@ fn conformance_text_ready_empty() {
     let br_ready = workspace.run_br(["ready"], "ready");
     let bd_ready = workspace.run_bd(["ready"], "ready");
 
-    assert!(br_ready.success, "br ready failed: {}", br_ready.stderr);
+    assert!(br_ready.success, "agl ready failed: {}", br_ready.stderr);
     assert!(bd_ready.success, "bd ready failed: {}", bd_ready.stderr);
 
     let result = TextComparisonResult::compare(&br_ready.stdout, &bd_ready.stdout);
@@ -332,7 +332,7 @@ fn conformance_text_ready_empty() {
 
 /// Test: `ready` command with issues
 #[test]
-#[ignore = "documented divergence: br's plain text is its own format (docs/TEST_HARNESS.md, Known divergences); parity is checked on --json"]
+#[ignore = "documented divergence: agl's plain text is its own format (docs/TEST_HARNESS.md, Known divergences); parity is checked on --json"]
 fn conformance_text_ready_with_issues() {
     skip_if_no_bd!();
     common::init_test_logging();
@@ -369,7 +369,7 @@ fn conformance_text_ready_with_issues() {
     let br_ready = workspace.run_br(["ready"], "ready");
     let bd_ready = workspace.run_bd(["ready"], "ready");
 
-    assert!(br_ready.success, "br ready failed: {}", br_ready.stderr);
+    assert!(br_ready.success, "agl ready failed: {}", br_ready.stderr);
     assert!(bd_ready.success, "bd ready failed: {}", bd_ready.stderr);
 
     let result = TextComparisonResult::compare(&br_ready.stdout, &bd_ready.stdout);
@@ -397,7 +397,7 @@ fn conformance_text_blocked_empty() {
 
     assert!(
         br_blocked.success,
-        "br blocked failed: {}",
+        "agl blocked failed: {}",
         br_blocked.stderr
     );
     assert!(
@@ -419,7 +419,7 @@ fn conformance_text_blocked_empty() {
 
 /// Test: `blocked` command with blocked issues
 #[test]
-#[ignore = "text formatting differences between br and bd for blocked output"]
+#[ignore = "text formatting differences between agl and bd for blocked output"]
 fn conformance_text_blocked_with_issues() {
     skip_if_no_bd!();
     common::init_test_logging();
@@ -445,7 +445,7 @@ fn conformance_text_blocked_with_issues() {
     let br_result = workspace.run_br(["blocked"], "blocked");
     let bd_result = workspace.run_bd(["blocked"], "blocked");
 
-    assert!(br_result.success, "br blocked failed: {}", br_result.stderr);
+    assert!(br_result.success, "agl blocked failed: {}", br_result.stderr);
     assert!(bd_result.success, "bd blocked failed: {}", bd_result.stderr);
 
     let result = TextComparisonResult::compare(&br_result.stdout, &bd_result.stdout);
@@ -461,7 +461,7 @@ fn conformance_text_blocked_with_issues() {
 
 /// Test: `stats` command (alias for status)
 #[test]
-#[ignore = "documented divergence: br's plain text is its own format (docs/TEST_HARNESS.md, Known divergences); parity is checked on --json"]
+#[ignore = "documented divergence: agl's plain text is its own format (docs/TEST_HARNESS.md, Known divergences); parity is checked on --json"]
 fn conformance_text_stats_empty() {
     skip_if_no_bd!();
     common::init_test_logging();
@@ -473,7 +473,7 @@ fn conformance_text_stats_empty() {
     let br_stats = workspace.run_br(["stats", "--no-activity"], "stats");
     let bd_stats = workspace.run_bd(["stats", "--no-activity"], "stats");
 
-    assert!(br_stats.success, "br stats failed: {}", br_stats.stderr);
+    assert!(br_stats.success, "agl stats failed: {}", br_stats.stderr);
     assert!(bd_stats.success, "bd stats failed: {}", bd_stats.stderr);
 
     let result = TextComparisonResult::compare(&br_stats.stdout, &bd_stats.stdout);
@@ -489,7 +489,7 @@ fn conformance_text_stats_empty() {
 
 /// Test: `stats` command with issues
 #[test]
-#[ignore = "text formatting differences between br and bd for stats output"]
+#[ignore = "text formatting differences between agl and bd for stats output"]
 fn conformance_text_stats_with_issues() {
     skip_if_no_bd!();
     common::init_test_logging();
@@ -514,7 +514,7 @@ fn conformance_text_stats_with_issues() {
     let br_stats = workspace.run_br(["stats", "--no-activity"], "stats");
     let bd_stats = workspace.run_bd(["stats", "--no-activity"], "stats");
 
-    assert!(br_stats.success, "br stats failed: {}", br_stats.stderr);
+    assert!(br_stats.success, "agl stats failed: {}", br_stats.stderr);
     assert!(bd_stats.success, "bd stats failed: {}", bd_stats.stderr);
 
     let result = TextComparisonResult::compare(&br_stats.stdout, &bd_stats.stdout);
@@ -560,7 +560,7 @@ fn conformance_text_orphans_empty() {
 
 /// Test: `list` with status filter
 #[test]
-#[ignore = "text formatting differences between br and bd for list output"]
+#[ignore = "text formatting differences between agl and bd for list output"]
 fn conformance_text_list_status_filter() {
     skip_if_no_bd!();
     common::init_test_logging();
@@ -585,7 +585,7 @@ fn conformance_text_list_status_filter() {
 
     assert!(
         br_list.success,
-        "br list --status failed: {}",
+        "agl list --status failed: {}",
         br_list.stderr
     );
     assert!(
@@ -607,7 +607,7 @@ fn conformance_text_list_status_filter() {
 
 /// Test: `list` with type filter
 #[test]
-#[ignore = "documented divergence: br's plain text is its own format (docs/TEST_HARNESS.md, Known divergences); parity is checked on --json"]
+#[ignore = "documented divergence: agl's plain text is its own format (docs/TEST_HARNESS.md, Known divergences); parity is checked on --json"]
 fn conformance_text_list_type_filter() {
     skip_if_no_bd!();
     common::init_test_logging();
@@ -633,7 +633,7 @@ fn conformance_text_list_type_filter() {
     let br_list = workspace.run_br(["list", "--type", "bug"], "list_bug");
     let bd_list = workspace.run_bd(["list", "--type", "bug"], "list_bug");
 
-    assert!(br_list.success, "br list --type failed: {}", br_list.stderr);
+    assert!(br_list.success, "agl list --type failed: {}", br_list.stderr);
     assert!(bd_list.success, "bd list --type failed: {}", bd_list.stderr);
 
     let result = TextComparisonResult::compare(&br_list.stdout, &bd_list.stdout);
@@ -649,7 +649,7 @@ fn conformance_text_list_type_filter() {
 
 /// Test: `list` with priority filter
 #[test]
-#[ignore = "documented divergence: br's plain text is its own format (docs/TEST_HARNESS.md, Known divergences); parity is checked on --json"]
+#[ignore = "documented divergence: agl's plain text is its own format (docs/TEST_HARNESS.md, Known divergences); parity is checked on --json"]
 fn conformance_text_list_priority_filter() {
     skip_if_no_bd!();
     common::init_test_logging();
@@ -677,7 +677,7 @@ fn conformance_text_list_priority_filter() {
 
     assert!(
         br_list.success,
-        "br list --priority failed: {}",
+        "agl list --priority failed: {}",
         br_list.stderr
     );
     assert!(
@@ -703,7 +703,7 @@ fn conformance_text_list_priority_filter() {
 /// - br: Returns exit code 3 (error) for not-found issues
 /// - bd: Returns exit code 0 (success) with error message to stderr
 ///
-/// br's behavior is more correct (non-zero exit for errors), so we don't
+/// agl's behavior is more correct (non-zero exit for errors), so we don't
 /// match bd's permissive behavior here. This test verifies both produce
 /// appropriate error messages.
 #[test]
@@ -717,12 +717,12 @@ fn conformance_text_show_not_found() {
     let br_show = workspace.run_br(["show", "nonexistent-id"], "show");
     let bd_show = workspace.run_bd(["show", "nonexistent-id"], "show");
 
-    // INTENTIONAL DIFFERENCE: br returns error (exit 3), bd returns success (exit 0)
-    // br's behavior is more correct - errors should have non-zero exit codes
-    // We verify br fails as expected, not that it matches bd's permissive behavior
+    // INTENTIONAL DIFFERENCE: agl returns error (exit 3), bd returns success (exit 0)
+    // agl's behavior is more correct - errors should have non-zero exit codes
+    // We verify agl fails as expected, not that it matches bd's permissive behavior
     assert!(
         !br_show.success,
-        "br should return error for not-found issue, got exit code {}",
+        "agl should return error for not-found issue, got exit code {}",
         br_show.exit_code
     );
 
@@ -730,12 +730,12 @@ fn conformance_text_show_not_found() {
     // on exit status and output stream.
     assert!(
         br_show.stderr.contains("not found") || br_show.stderr.contains("IssueNotFound"),
-        "br should print not-found error, got: {}",
+        "agl should print not-found error, got: {}",
         br_show.stderr
     );
     // bd 0.46.0 is silent here: `bd show <unknown id>` exits 0 with empty
     // stdout and only the "No git repository initialized" note on stderr
-    // (observed 2026-09-03; older bd printed a not-found line). br's exit 3
+    // (observed 2026-09-03; older bd printed a not-found line). agl's exit 3
     // plus diagnostic is the documented divergence (docs/TEST_HARNESS.md,
     // "Known divergences"), so bd's behavior is recorded, not asserted.
     let bd_diagnostic = format!("{}\n{}", bd_show.stdout, bd_show.stderr).to_lowercase();
@@ -755,7 +755,7 @@ fn conformance_text_show_not_found() {
 
 /// Test: `ready` with limit
 #[test]
-#[ignore = "documented divergence: br's plain text is its own format (docs/TEST_HARNESS.md, Known divergences); parity is checked on --json"]
+#[ignore = "documented divergence: agl's plain text is its own format (docs/TEST_HARNESS.md, Known divergences); parity is checked on --json"]
 fn conformance_text_ready_with_limit() {
     skip_if_no_bd!();
     common::init_test_logging();
@@ -776,7 +776,7 @@ fn conformance_text_ready_with_limit() {
 
     assert!(
         br_ready.success,
-        "br ready --limit failed: {}",
+        "agl ready --limit failed: {}",
         br_ready.stderr
     );
     assert!(
@@ -815,11 +815,11 @@ mod normalization_tests {
 
     #[test]
     fn test_normalize_issue_ids() {
-        let input = "Issue bd-abc123 depends on beads_rust-xyz789";
+        let input = "Issue bd-abc123 depends on agent_ledger-xyz789";
         let result = normalize_text_for_conformance(input);
         assert!(result.contains("ISSUE_ID"));
         assert!(!result.contains("bd-abc123"));
-        assert!(!result.contains("beads_rust-xyz789"));
+        assert!(!result.contains("agent_ledger-xyz789"));
     }
 
     #[test]

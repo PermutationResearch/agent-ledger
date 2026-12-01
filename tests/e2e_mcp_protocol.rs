@@ -1,4 +1,4 @@
-//! MCP stdio protocol e2e: `br serve` speaks JSON-RPC over newline-delimited
+//! MCP stdio protocol e2e: `agl serve` speaks JSON-RPC over newline-delimited
 //! JSON exactly as an MCP client would drive it.
 //!
 //! The shutdown test proves `serve` starts and stops cleanly; this one proves
@@ -26,7 +26,7 @@ use tempfile::TempDir;
 
 const ACTOR: &str = "mcp-protocol-test";
 const REPLY_TIMEOUT: Duration = Duration::from_secs(90);
-/// The MCP protocol era `br serve` negotiates on stdio; fastmcp requires every
+/// The MCP protocol era `agl serve` negotiates on stdio; fastmcp requires every
 /// frame to carry it under `params._meta`.
 const PROTOCOL_VERSION: &str = "2026-07-28";
 const PROTOCOL_VERSION_META_KEY: &str = "io.modelcontextprotocol/protocolVersion";
@@ -83,19 +83,19 @@ fn should_clear_inherited_br_env(key: &OsStr) -> bool {
         || key.starts_with("BEADS_")
         || matches!(
             key.as_ref(),
-            "BR_DISABLE_READ_ONLY_FAST_OPEN"
-                | "BR_SESSION"
-                | "BR_AGENT_NAME"
-                | "BR_HARNESS"
-                | "BR_MODEL"
-                | "BR_OUTPUT_FORMAT"
+            "AGL_DISABLE_READ_ONLY_FAST_OPEN"
+                | "AGL_SESSION"
+                | "AGL_AGENT_NAME"
+                | "AGL_HARNESS"
+                | "AGL_MODEL"
+                | "AGL_OUTPUT_FORMAT"
                 | "TOON_DEFAULT_FORMAT"
                 | "TOON_STATS"
         )
 }
 
 fn br_command(root: &Path) -> Command {
-    let mut command = Command::new(env!("CARGO_BIN_EXE_br"));
+    let mut command = Command::new(env!("CARGO_BIN_EXE_agl"));
     command.current_dir(root);
     for (key, _) in std::env::vars_os() {
         if should_clear_inherited_br_env(&key) {
@@ -106,7 +106,7 @@ fn br_command(root: &Path) -> Command {
     command.env("NO_COLOR", "1");
     command.env("RUST_LOG", "error");
     // Pin discovery to this workspace: on hosts whose TMPDIR sits inside a
-    // checkout (RCH workers), `br init` would otherwise walk up to that
+    // checkout (RCH workers), `agl init` would otherwise walk up to that
     // repository's own tracker and refuse.
     command.env("BEADS_DIR", root.join(".beads"));
     command
@@ -122,7 +122,7 @@ fn cli_json(root: &Path, args: &[&str]) -> Value {
     let stdout = String::from_utf8_lossy(&output.stdout);
     eprintln!(
         "{}",
-        json!({"kind": "cli", "workspace": root, "binary": env!("CARGO_BIN_EXE_br"),
+        json!({"kind": "cli", "workspace": root, "binary": env!("CARGO_BIN_EXE_agl"),
             "args": args, "json_flag": true, "exit": output.status.code(),
             "stdout": stdout, "stderr": String::from_utf8_lossy(&output.stderr)})
     );
@@ -190,14 +190,14 @@ impl McpClient {
             .args(["serve", "--actor", ACTOR])
             // Debug logging goes to stderr (never stdout), so it does not
             // disturb the JSON-RPC stream and is shown when a step fails.
-            .env("RUST_LOG", "beads_rust=debug")
-            .env("BR_MCP_READ_SNAPSHOT", "1")
-            .env("BR_SESSION", session.unwrap_or_default())
+            .env("RUST_LOG", "agent_ledger=debug")
+            .env("AGL_MCP_READ_SNAPSHOT", "1")
+            .env("AGL_SESSION", session.unwrap_or_default())
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .spawn()
-            .expect("spawn br serve");
+            .expect("spawn agl serve");
         let stdin = child.stdin.take().expect("serve stdin");
         let stdout = child.stdout.take().expect("serve stdout");
         let (line_tx, lines) = mpsc::channel();
@@ -376,8 +376,8 @@ impl McpClient {
         eprintln!(
             "{}",
             json!({"kind": "mcp_exit", "workspace": self.root, "pid": self.child.id(),
-                "binary": env!("CARGO_BIN_EXE_br"), "source": option_env!("VERGEN_GIT_SHA"),
-                "engine": env!("BR_FSQLITE_VERSION"), "mcp": cfg!(feature = "mcp"),
+                "binary": env!("CARGO_BIN_EXE_agl"), "source": option_env!("VERGEN_GIT_SHA"),
+                "engine": env!("AGL_FSQLITE_VERSION"), "mcp": cfg!(feature = "mcp"),
                 "exit": status.code(), "stderr": stderr})
         );
         (status, stderr)
@@ -391,7 +391,7 @@ impl Drop for McpClient {
             let _ = self.child.wait();
             if let Ok(stderr) = self.stderr.recv_timeout(Duration::from_secs(2)) {
                 eprintln!("serve stderr after failed assertion:\n{stderr}");
-                let artifact = json!({"engine": env!("BR_FSQLITE_VERSION"), "source": option_env!("VERGEN_GIT_SHA"), "mcp": cfg!(feature = "mcp"), "trace": self.trace, "stderr": stderr});
+                let artifact = json!({"engine": env!("AGL_FSQLITE_VERSION"), "source": option_env!("VERGEN_GIT_SHA"), "mcp": cfg!(feature = "mcp"), "trace": self.trace, "stderr": stderr});
                 if let Err(error) =
                     std::fs::write(self.root.join("mcp-failure.json"), artifact.to_string())
                 {
@@ -555,7 +555,7 @@ fn serve_speaks_mcp_over_stdio_and_mutations_reach_the_workspace() {
     let init = br_command(root)
         .args(["init", "--prefix", "mcp"])
         .output()
-        .expect("run br init");
+        .expect("run agl init");
     assert!(
         init.status.success(),
         "init failed: {}",
@@ -573,7 +573,7 @@ fn serve_speaks_mcp_over_stdio_and_mutations_reach_the_workspace() {
     let cli_probe = cli_probe_started.elapsed();
     assert!(
         cli_probe < Duration::from_secs(10),
-        "br list --json took {cli_probe:?} while serve was running: {cli_list}"
+        "agl list --json took {cli_probe:?} while serve was running: {cli_list}"
     );
 
     // A read tool sees the issue created by the CLI before serve started.
@@ -873,10 +873,10 @@ fn assert_cli_policy_refusal_unchanged(root: &Path, args: &[&str], expected: &st
     assert_eq!(jsonl_after, jsonl);
 }
 
-fn read_only_db(root: &Path) -> beads_rust::franken_sync::Connection {
-    beads_rust::franken_sync::compat::open_with_flags(
+fn read_only_db(root: &Path) -> agent_ledger::franken_sync::Connection {
+    agent_ledger::franken_sync::compat::open_with_flags(
         &root.join(".beads/beads.db").to_string_lossy(),
-        beads_rust::franken_sync::compat::OpenFlags::SQLITE_OPEN_READ_ONLY,
+        agent_ledger::franken_sync::compat::OpenFlags::SQLITE_OPEN_READ_ONLY,
     )
     .expect("read-only database observer")
 }
@@ -890,7 +890,7 @@ fn dependency_workspace_state(root: &Path) -> Value {
     for row in names {
         let name = row
             .get(0)
-            .and_then(beads_rust::franken_sync::SqliteValue::as_text)
+            .and_then(agent_ledger::franken_sync::SqliteValue::as_text)
             .expect("table name");
         let sql = format!(
             "SELECT * FROM \"{}\" ORDER BY rowid",
@@ -3124,7 +3124,7 @@ fn run_capacity_contenders(
         mcp_args["transition_comment"] = json!("MCP prepared");
     }
     let authority =
-        beads_rust::sync::blocking_write_lock(&root.join(".beads")).expect("hold admission lock");
+        agent_ledger::sync::blocking_write_lock(&root.join(".beads")).expect("hold admission lock");
     let barrier = Barrier::new(3);
     thread::scope(|scope| {
         let cli_thread = scope.spawn(|| {
@@ -3345,7 +3345,7 @@ fn mcp_capacity_scopes_use_actor_harness_and_session_attribution() {
         );
         assert!(contains_text(&error, scope), "{error}");
         let cli = br_command(root)
-            .env("BR_SESSION", "session-one")
+            .env("AGL_SESSION", "session-one")
             .args([
                 "update",
                 &second,
@@ -3373,7 +3373,7 @@ fn mcp_capacity_scopes_use_actor_harness_and_session_attribution() {
             assert_eq!(
                 occupancy
                     .get(index)
-                    .and_then(beads_rust::franken_sync::SqliteValue::as_text),
+                    .and_then(agent_ledger::franken_sync::SqliteValue::as_text),
                 Some(*expected)
             );
         }
@@ -3385,13 +3385,13 @@ fn mcp_capacity_scopes_use_actor_harness_and_session_attribution() {
             assert_eq!(
                 event
                     .get(index)
-                    .and_then(beads_rust::franken_sync::SqliteValue::as_text),
+                    .and_then(agent_ledger::franken_sync::SqliteValue::as_text),
                 Some(*expected)
             );
         }
         connection.close().expect("close observer");
         let other = br_command(root)
-            .env("BR_SESSION", "session-two")
+            .env("AGL_SESSION", "session-two")
             .args([
                 "update",
                 &second,
@@ -3429,9 +3429,9 @@ fn running_mcp_server_observes_pending_merge_and_preserves_read_access() {
     let id = first_id(&cli_json(root, &["create", "Pending merge guard"]));
     let mut client = McpClient::spawn(root);
     assert_discovery_surface(&mut client);
-    let authority = beads_rust::sync::blocking_write_lock(&root.join(".beads"))
+    let authority = agent_ledger::sync::blocking_write_lock(&root.join(".beads"))
         .expect("fixture writer authority");
-    let mut storage = beads_rust::storage::SqliteStorage::open(&root.join(".beads/beads.db"))
+    let mut storage = agent_ledger::storage::SqliteStorage::open(&root.join(".beads/beads.db"))
         .expect("fixture writer");
     storage
         .set_metadata("sync_merge_pending_v1", "retained-legacy-receipt")

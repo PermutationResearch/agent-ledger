@@ -14,8 +14,8 @@
 
 mod common;
 
-use beads_rust::model::{IssueType, Priority, Status};
-use beads_rust::storage::ListFilters;
+use agent_ledger::model::{IssueType, Priority, Status};
+use agent_ledger::storage::ListFilters;
 use common::{fixtures::IssueBuilder, test_db};
 
 // ============================================================================
@@ -1004,7 +1004,7 @@ fn filter_with_special_characters_in_title() {
 /// Four open issues: `keep-a` (component-a), `hide-b` (component-a +
 /// subsystem-b), `hide-legacy` (legacy), `keep-plain` (no labels), plus a
 /// closed `closed-b` (subsystem-b) that matches the search term "widget".
-fn exclusion_fixture() -> (beads_rust::storage::SqliteStorage, [String; 5]) {
+fn exclusion_fixture() -> (agent_ledger::storage::SqliteStorage, [String; 5]) {
     let mut storage = test_db();
     let keep_a = IssueBuilder::new("widget keep a")
         .with_priority(Priority::CRITICAL)
@@ -1052,7 +1052,7 @@ fn exclusion_fixture() -> (beads_rust::storage::SqliteStorage, [String; 5]) {
     )
 }
 
-fn sorted_ids(issues: &[beads_rust::model::Issue]) -> Vec<String> {
+fn sorted_ids(issues: &[agent_ledger::model::Issue]) -> Vec<String> {
     let mut ids: Vec<String> = issues.iter().map(|issue| issue.id.clone()).collect();
     ids.sort();
     ids

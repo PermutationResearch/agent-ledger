@@ -1,6 +1,6 @@
-# br Troubleshooting Guide
+# agl Troubleshooting Guide
 
-Common issues and solutions when using `br` (beads_rust).
+Common issues and solutions when using `agl` (agent_ledger).
 
 ---
 
@@ -30,22 +30,22 @@ Run these commands to diagnose common problems:
 # Run the selftest first: it drives this binary through a full issue lifecycle
 # in a throwaway directory on your filesystem (never your workspace) and prints
 # a br.doctor.selftest.v1 receipt; a platform or filesystem problem shows up here
-RUST_LOG=error br doctor --selftest --json
+RUST_LOG=error agl doctor --selftest --json
 
 # Check workspace health
-br doctor
+agl doctor
 
 # Show project statistics
-br stats
+agl stats
 
 # Check sync status
-br sync --status
+agl sync --status
 
 # Show configuration
-br config list
+agl config list
 
 # Show version
-br version
+agl version
 ```
 
 ---
@@ -53,7 +53,7 @@ br version
 ## Workspace Failure Mode Catalog
 
 This section is the canonical inventory of workspace-level failure states that
-`br` is expected to survive, reject, quarantine, or repair. Use it before
+`agl` is expected to survive, reject, quarantine, or repair. Use it before
 improvising a recovery plan.
 
 Not every failure mode below is a defect. Some entries describe deliberate
@@ -72,9 +72,9 @@ preserve evidence rather than guessing.
 
 | Failure class | Symptom signature | Likely root cause | Observability surface | Data-loss risk | Desired system response |
 |---------------|-------------------|-------------------|-----------------------|----------------|-------------------------|
-| Missing SQLite family with valid JSONL | `beads.db` is absent but `issues.jsonl` still exists; startup can proceed only after rebuild | Workspace copied without DB, manual deletion, interrupted cleanup, sidecar-only residue | Startup warnings, `br doctor`, `.beads/` directory listing | Low if JSONL is authoritative and recent | Rebuild SQLite from JSONL automatically or via explicit repair path; do not treat as fatal corruption by itself |
-| Not-a-database / short-read DB file | Open fails with corruption-style errors such as `NotADatabase` or `ShortRead` | Truncated file, wrong file copied into `beads.db`, interrupted filesystem write | Startup error, `br doctor`, verbose logs, `src/config/mod.rs` recovery path | Medium to high depending on JSONL freshness | Preserve the original DB family in `.beads/.br_recovery/`, rebuild from JSONL, and surface the original open error if recovery also fails |
-| Malformed schema / duplicate schema entries / index mismatch | DB opens or probes with messages like `malformed database schema`, `table ... already exists`, `index ... already exists`, or `missing from index` | Corrupt schema pages, failed migration-like writes, damaged catalog/index state | Startup probe, `br doctor`, recovery warnings, integrity checks | Medium | Quarantine the DB family, rebuild from JSONL, and preserve the malformed original for forensic follow-up |
+| Missing SQLite family with valid JSONL | `beads.db` is absent but `issues.jsonl` still exists; startup can proceed only after rebuild | Workspace copied without DB, manual deletion, interrupted cleanup, sidecar-only residue | Startup warnings, `agl doctor`, `.beads/` directory listing | Low if JSONL is authoritative and recent | Rebuild SQLite from JSONL automatically or via explicit repair path; do not treat as fatal corruption by itself |
+| Not-a-database / short-read DB file | Open fails with corruption-style errors such as `NotADatabase` or `ShortRead` | Truncated file, wrong file copied into `beads.db`, interrupted filesystem write | Startup error, `agl doctor`, verbose logs, `src/config/mod.rs` recovery path | Medium to high depending on JSONL freshness | Preserve the original DB family in `.beads/.br_recovery/`, rebuild from JSONL, and surface the original open error if recovery also fails |
+| Malformed schema / duplicate schema entries / index mismatch | DB opens or probes with messages like `malformed database schema`, `table ... already exists`, `index ... already exists`, or `missing from index` | Corrupt schema pages, failed migration-like writes, damaged catalog/index state | Startup probe, `agl doctor`, recovery warnings, integrity checks | Medium | Quarantine the DB family, rebuild from JSONL, and preserve the malformed original for forensic follow-up |
 | WAL / sidecar mismatch | Main DB exists but `-wal`, `-shm`, or `-journal` sidecars are stale or corrupted | Interrupted transaction, crash, partial copy of database family | Open failure, recovery warnings, presence of stale sidecars in `.beads/` | Medium | Move the whole database family into recovery together and rebuild atomically, rather than cherry-picking only `beads.db` |
 | Partially recoverable row-level corruption | Reads and `doctor` may succeed, but writes against certain rows fail with corruption-like or downstream constraint errors | Localized page/index corruption, inconsistent row/index state | Targeted mutation failures, repro tests such as row-specific update failures, verbose logs | Medium to high if writes are retried blindly | Detect as recoverable corruption, rebuild from JSONL, then retry the mutation once against the repaired DB instead of persisting partial state |
 
@@ -82,21 +82,21 @@ preserve evidence rather than guessing.
 
 | Failure class | Symptom signature | Likely root cause | Observability surface | Data-loss risk | Desired system response |
 |---------------|-------------------|-------------------|-----------------------|----------------|-------------------------|
-| Merge conflict markers in JSONL | Import fails with conflict marker diagnostics; file contains `<<<<<<<`, `=======`, `>>>>>>>` | Unresolved git merge on `.beads/issues.jsonl` | `br sync --import-only`, `br doctor`, direct file inspection | High if imported blindly | Reject import unconditionally; require manual conflict resolution before any DB mutation |
-| Malformed JSONL lines | Import or doctor reports parse errors on one or more lines | Manual edit mistake, truncated write, external tool damage | `br doctor`, `br sync --import-only`, JSON parser errors, line-numbered diagnostics | Medium | Refuse import, preserve the original file, and require line-level repair rather than best-effort partial mutation |
-| Stale DB relative to JSONL | Export refuses with stale-database language because JSONL contains issues missing from SQLite | Git pull/import not run yet, external JSONL edit, DB drift | `br sync --status`, export guard errors, doctor metadata checks | High if export proceeds | Refuse destructive export unless the operator explicitly chooses `--force`; preferred path is import-first |
-| Empty DB vs non-empty JSONL | Export sees zero DB issues while JSONL already has data | Wrong DB target, accidental DB reset, missing import after workspace copy | Export guard, `br sync --status`, `br stats`, `.beads/` inspection | High if empty export overwrites JSONL | Stop export by default; require import or an explicit `--force` acknowledgement |
-| Prefix mismatch / mixed prefixes | Import rejects with prefix mismatch or mixed project IDs | Wrong workspace, copied JSONL from another project, prefix drift after rename | Import preflight, `br doctor`, `br config get id.prefix`, JSONL inspection | Medium | Refuse import by default, surface the expected vs observed prefix, and only allow override when the operator intentionally wants remapping/repair |
+| Merge conflict markers in JSONL | Import fails with conflict marker diagnostics; file contains `<<<<<<<`, `=======`, `>>>>>>>` | Unresolved git merge on `.beads/issues.jsonl` | `agl sync --import-only`, `agl doctor`, direct file inspection | High if imported blindly | Reject import unconditionally; require manual conflict resolution before any DB mutation |
+| Malformed JSONL lines | Import or doctor reports parse errors on one or more lines | Manual edit mistake, truncated write, external tool damage | `agl doctor`, `agl sync --import-only`, JSON parser errors, line-numbered diagnostics | Medium | Refuse import, preserve the original file, and require line-level repair rather than best-effort partial mutation |
+| Stale DB relative to JSONL | Export refuses with stale-database language because JSONL contains issues missing from SQLite | Git pull/import not run yet, external JSONL edit, DB drift | `agl sync --status`, export guard errors, doctor metadata checks | High if export proceeds | Refuse destructive export unless the operator explicitly chooses `--force`; preferred path is import-first |
+| Empty DB vs non-empty JSONL | Export sees zero DB issues while JSONL already has data | Wrong DB target, accidental DB reset, missing import after workspace copy | Export guard, `agl sync --status`, `agl stats`, `.beads/` inspection | High if empty export overwrites JSONL | Stop export by default; require import or an explicit `--force` acknowledgement |
+| Prefix mismatch / mixed prefixes | Import rejects with prefix mismatch or mixed project IDs | Wrong workspace, copied JSONL from another project, prefix drift after rename | Import preflight, `agl doctor`, `agl config get id.prefix`, JSONL inspection | Medium | Refuse import by default, surface the expected vs observed prefix, and only allow override when the operator intentionally wants remapping/repair |
 | JSONL-only write false negative | A `--no-db` write persists to JSONL and then still returns an error such as a bogus primary-key failure | Write-path bug in JSONL-only/in-memory flow, duplicate post-write validation, race in finalization | Command exit code vs actual JSONL contents, repro tests, follow-up reads | Medium because automation may retry a write that already succeeded | Report success when the write succeeded, keep genuine duplicate/conflict protection, and add regression coverage for create/comment/dependency paths |
 
 ### Metadata, routing, and configuration drift
 
 | Failure class | Symptom signature | Likely root cause | Observability surface | Data-loss risk | Desired system response |
 |---------------|-------------------|-------------------|-----------------------|----------------|-------------------------|
-| Wrong workspace discovered | Commands report `NOT_INITIALIZED` or operate on an unexpected `.beads/` tree | Running from the wrong cwd, stale `BEADS_DIR`, incorrect `--db`, ancestor discovery surprise | `br where`, `br config list -v`, resolved path output, env inspection | Medium | Surface the effective paths before mutation and prefer explicit path/DB selection over silent fallback |
-| DB/JSONL target drift | DB and JSONL refer to different workspaces or one target moved independently | External path overrides, copied `.beads/` trees, stale config or metadata | `br sync --status`, doctor metadata checks, config output | Medium to high | Detect and report path disagreement before mutation; require the operator to reconcile the intended authoritative target |
+| Wrong workspace discovered | Commands report `NOT_INITIALIZED` or operate on an unexpected `.beads/` tree | Running from the wrong cwd, stale `BEADS_DIR`, incorrect `--db`, ancestor discovery surprise | `agl where`, `agl config list -v`, resolved path output, env inspection | Medium | Surface the effective paths before mutation and prefer explicit path/DB selection over silent fallback |
+| DB/JSONL target drift | DB and JSONL refer to different workspaces or one target moved independently | External path overrides, copied `.beads/` trees, stale config or metadata | `agl sync --status`, doctor metadata checks, config output | Medium to high | Detect and report path disagreement before mutation; require the operator to reconcile the intended authoritative target |
 | Missing or stale metadata after recovery | Commands work, but prefix or export metadata is absent/stale after rebuild/import | Rebuild path recreated core tables but not all metadata yet, interrupted export/import | Doctor metadata checks, startup config resolution, sync status | Low to medium | Rehydrate metadata from config/JSONL/project naming rules and report that an external import or recovery is pending |
-| Ambient env or legacy config leakage | Behavior changes unexpectedly between shells or hosts | Inherited `BD_DB`, `BD_DATABASE`, `BEADS_JSONL`, legacy config files, user-level config precedence | `br config list -v`, `env`, non-hermetic smoke tests | Medium | Show source-aware config diagnostics and make it obvious which layer won, rather than silently forcing defaults |
+| Ambient env or legacy config leakage | Behavior changes unexpectedly between shells or hosts | Inherited `BD_DB`, `BD_DATABASE`, `BEADS_JSONL`, legacy config files, user-level config precedence | `agl config list -v`, `env`, non-hermetic smoke tests | Medium | Show source-aware config diagnostics and make it obvious which layer won, rather than silently forcing defaults |
 
 ### Lifecycle interruption and recovery artifacts
 
@@ -112,18 +112,18 @@ preserve evidence rather than guessing.
 | Failure class | Symptom signature | Likely root cause | Observability surface | Data-loss risk | Desired system response |
 |---------------|-------------------|-------------------|-----------------------|----------------|-------------------------|
 | Database locked / concurrent writer | Mutating command fails or waits on lock acquisition | Multiple agents or shells writing the same workspace simultaneously | Lock timeout errors, verbose logs, active process list | Low to medium | Fail or retry cleanly; never reinterpret a lock as corruption, and keep the operator-visible error distinct from recovery flows |
-| Interleaved read/write staleness | One actor reads stale DB state while another updated JSONL or performed import/export | Missing import before read, overlapping sessions, long-lived processes | `br sync --status`, auto-import warnings, surprising ready/list results | Medium | Prefer import-before-read on commands that need freshness and keep stale-export guards enabled |
+| Interleaved read/write staleness | One actor reads stale DB state while another updated JSONL or performed import/export | Missing import before read, overlapping sessions, long-lived processes | `agl sync --status`, auto-import warnings, surprising ready/list results | Medium | Prefer import-before-read on commands that need freshness and keep stale-export guards enabled |
 | Existing-workspace assumptions hidden by hermetic tests | Commands work in fresh tempdirs but fail in long-lived or ambient-env workspaces | Test harness isolates env too aggressively, latent dependency on preexisting files/config | Non-hermetic smoke runs, field repros, ambient-env regressions | Medium | Keep a lightweight smoke profile against existing workspaces and preserve selected ambient env variables in regression coverage |
-| Multiple agents sharing one workspace with different local state | Different shells see different config/env resolution and reach different conclusions about safety | Divergent `HOME`, config files, env overrides, manually edited `.beads/` artifacts | `br config list -v`, shell env, agent repro transcripts | Medium | Make path/config provenance explicit in diagnostics so multi-actor sessions converge on the same effective workspace before mutating it |
+| Multiple agents sharing one workspace with different local state | Different shells see different config/env resolution and reach different conclusions about safety | Divergent `HOME`, config files, env overrides, manually edited `.beads/` artifacts | `agl config list -v`, shell env, agent repro transcripts | Medium | Make path/config provenance explicit in diagnostics so multi-actor sessions converge on the same effective workspace before mutating it |
 
 ### Observability cheat sheet
 
 Use these surfaces first, before manual repair:
 
-- `br doctor`: workspace health, schema checks, metadata drift, JSONL parse/conflict checks
-- `br sync --status`: stale/empty export guard conditions and import/export pending state
-- `br config list -v`: effective configuration plus the source layer that won
-- `br where`: resolved workspace/database paths
+- `agl doctor`: workspace health, schema checks, metadata drift, JSONL parse/conflict checks
+- `agl sync --status`: stale/empty export guard conditions and import/export pending state
+- `agl config list -v`: effective configuration plus the source layer that won
+- `agl where`: resolved workspace/database paths
 - Verbose logs (`-v`, `-vv`, `RUST_LOG=debug`): startup recovery, path validation, and sync preflight decisions
 - `.beads/.br_recovery/`: quarantined database families preserved during automatic rebuild
 - `.beads/.br_history/`: JSONL backup history preserved during export/restore flows
@@ -132,7 +132,7 @@ Use these surfaces first, before manual repair:
 
 ## Initialization Issues
 
-### "Beads not initialized: run 'br init' first"
+### "Beads not initialized: run 'agl init' first"
 
 **Error Code:** `NOT_INITIALIZED` (exit code 2)
 
@@ -141,7 +141,7 @@ Use these surfaces first, before manual repair:
 **Solution:**
 ```bash
 # Initialize new workspace
-br init
+agl init
 
 # Initialize with custom prefix
 br init --prefix myproj
@@ -164,26 +164,26 @@ ls -la .beads/
 **Solution:**
 ```bash
 # Reinitialize (caution: resets database!)
-br init --force
+agl init --force
 
 # Or work with existing workspace
-br list
+agl list
 ```
 
 ---
 
 ### Database created in wrong location
 
-**Cause:** `br init` was run in wrong directory, or `.beads/` was moved.
+**Cause:** `agl init` was run in wrong directory, or `.beads/` was moved.
 
 **Solution:**
 ```bash
 # Check current location
-br config path
+agl config path
 
 # Move to correct directory
 cd /correct/path
-br init
+agl init
 ```
 
 ---
@@ -200,16 +200,16 @@ br init
 
 ```bash
 # List all issues to find correct ID
-br list
+agl list
 
 # Use partial ID matching
-br show abc  # Matches bd-abc123
+agl show abc  # Matches bd-abc123
 
 # Search by title
-br search "keyword"
+agl search "keyword"
 
 # Check if deleted (tombstoned)
-br list -a --json | jq '.issues[] | select(.status == "tombstone")'
+agl list -a --json | jq '.issues[] | select(.status == "tombstone")'
 ```
 
 **JSON error provides hints:**
@@ -237,10 +237,10 @@ br list -a --json | jq '.issues[] | select(.status == "tombstone")'
 **Solution:**
 ```bash
 # Provide more characters
-br show bd-abc1  # More specific
+agl show bd-abc1  # More specific
 
 # List matches to see full IDs
-br list --id bd-ab
+agl list --id bd-ab
 ```
 
 ---
@@ -254,10 +254,10 @@ br list --id bd-ab
 **Solution:**
 ```bash
 # Use numeric priority
-br create "Task" -p 1   # High priority
+agl create "Task" -p 1   # High priority
 
 # Or P-notation
-br create "Task" -p P2  # Medium priority
+agl create "Task" -p P2  # Medium priority
 
 # Priority meanings:
 # 0 (P0) = critical
@@ -302,10 +302,10 @@ br create "Task" -p P2  # Medium priority
 **Solution:**
 ```bash
 # Use valid status
-br update bd-123 -s in_progress
+agl update bd-123 -s in_progress
 
 # Or use close command
-br close bd-123  # Instead of --status closed
+agl close bd-123  # Instead of --status closed
 ```
 
 ---
@@ -345,10 +345,10 @@ br close bd-123  # Instead of --status closed
 **Solution:**
 ```bash
 # Provide required title
-br create "My task title"
+agl create "My task title"
 
 # Check what fields are required
-br create --help
+agl create --help
 ```
 
 ---
@@ -364,17 +364,17 @@ br create --help
 **Solutions:**
 ```bash
 # Find existing cycles
-br dep cycles
+agl dep cycles
 
 # View dependency tree
-br dep tree bd-123
+agl dep tree bd-123
 
 # Remove problematic dependency
-br dep remove bd-456 bd-123
+agl dep remove bd-456 bd-123
 ```
 
 **Prevention:**
-- Use `br dep tree <id>` before adding dependencies
+- Use `agl dep tree <id>` before adding dependencies
 - Consider if relationship should be `related` instead of `blocks`
 
 ---
@@ -388,7 +388,7 @@ br dep remove bd-456 bd-123
 **Solution:**
 ```bash
 # This is always an error - fix the command
-br dep add bd-123 bd-456  # Different IDs
+agl dep add bd-123 bd-456  # Different IDs
 ```
 
 ---
@@ -402,13 +402,13 @@ br dep add bd-123 bd-456  # Different IDs
 **Solutions:**
 ```bash
 # View what depends on it
-br dep list bd-123
+agl dep list bd-123
 
 # Remove dependencies first
-br dep remove bd-dependent bd-123
+agl dep remove bd-dependent bd-123
 
 # Or force delete (cascades to dependents)
-br delete bd-123 --force
+agl delete bd-123 --force
 ```
 
 ---
@@ -422,10 +422,10 @@ br delete bd-123 --force
 **Solution:**
 ```bash
 # Verify issue exists
-br show bd-xyz
+agl show bd-xyz
 
 # List to find correct ID
-br list | grep xyz
+agl list | grep xyz
 ```
 
 ---
@@ -439,11 +439,11 @@ br list | grep xyz
 **Solution:**
 ```bash
 # Check existing dependencies
-br dep list bd-123
+agl dep list bd-123
 
 # If different type needed, remove and re-add
-br dep remove bd-123 bd-456
-br dep add bd-123 bd-456 --type related
+agl dep remove bd-123 bd-456
+agl dep add bd-123 bd-456 --type related
 ```
 
 ---
@@ -473,19 +473,19 @@ done
 **Solutions:**
 ```bash
 # Capture current classification before changing the file
-br doctor --json
-br sync --status --json
+agl doctor --json
+agl sync --status --json
 
 # Manual fix: edit the malformed line(s)
 $EDITOR .beads/issues.jsonl
 
 # Or restore a known-good JSONL history entry after reviewing it
-br history list
-br history restore <backup>
+agl history list
+agl history restore <backup>
 
 # Validate and import only after the JSONL is parseable
 jq -c '.' .beads/issues.jsonl >/dev/null
-br sync --import-only --json
+agl sync --import-only --json
 ```
 
 ---
@@ -502,10 +502,10 @@ br sync --import-only --json
 br config get id.prefix
 
 # Import with force (if intentional)
-br sync --import-only --force
+agl sync --import-only --force
 
 # Or update config to match
-br config set id.prefix=bd
+agl config set id.prefix=bd
 ```
 
 ---
@@ -519,16 +519,16 @@ br config set id.prefix=bd
 **Solutions:**
 ```bash
 # Check sync status
-br sync --status --json
+agl sync --status --json
 
 # Inspect both sides before choosing an authority
-br --no-auto-import --allow-stale list --json
+agl --no-auto-import --allow-stale list --json
 
 # If JSONL is authoritative, import it explicitly
-br sync --import-only --force
+agl sync --import-only --force
 
 # If SQLite is authoritative, export it explicitly
-br sync --flush-only --force
+agl sync --flush-only --force
 ```
 
 ---
@@ -548,7 +548,7 @@ grep -n "^<<<<<<\|^======\|^>>>>>>" .beads/issues.jsonl
 $EDITOR .beads/issues.jsonl
 
 # Then import
-br sync --import-only
+agl sync --import-only
 ```
 
 ---
@@ -562,10 +562,10 @@ br sync --import-only
 **Solution:**
 ```bash
 # Use default path
-br sync --flush-only
+agl sync --flush-only
 
 # Or explicitly allow external path
-br sync --flush-only --allow-external-jsonl
+agl sync --flush-only --allow-external-jsonl
 ```
 
 ---
@@ -575,7 +575,7 @@ br sync --flush-only --allow-external-jsonl
 **Diagnosis:**
 ```bash
 # Check for dirty issues
-br list --json | jq '[.issues[] | select(.dirty)] | length'
+agl list --json | jq '[.issues[] | select(.dirty)] | length'
 
 # Check file permissions
 ls -la .beads/issues.jsonl
@@ -590,7 +590,7 @@ df -h .beads/
 chmod 644 .beads/issues.jsonl
 
 # Try with verbose logging
-br sync --flush-only -vv
+agl sync --flush-only -vv
 ```
 
 ---
@@ -605,10 +605,10 @@ can commit stale issue state.
 **Diagnosis:**
 ```bash
 # Confirm the DB/JSONL relationship
-br sync --status --json
+agl sync --status --json
 
 # Inspect the export target and its parent directory
-br where --json
+agl where --json
 ls -la .beads .beads/issues.jsonl
 df -h .beads/
 ```
@@ -616,10 +616,10 @@ df -h .beads/
 **Recovery:**
 ```bash
 # Fix the reported filesystem/path/config problem first, then export explicitly
-br sync --flush-only
+agl sync --flush-only
 
 # Confirm no export debt remains before committing
-br sync --status --json
+agl sync --status --json
 git add .beads/
 ```
 
@@ -639,17 +639,17 @@ to stderr as structured JSON so stdout remains parseable.
 **Solutions:**
 ```bash
 # Wait and retry with timeout
-br list --lock-timeout 10000
+agl list --lock-timeout 10000
 
 # Identify the locking process, then coordinate with its owner
 fuser .beads/beads.db
 
 # Re-check workspace health after the writer finishes
-br doctor --json
+agl doctor --json
 ```
 
 **Prevention:**
-- Avoid running multiple br commands simultaneously
+- Avoid running multiple agl commands simultaneously
 - Don't leave interactive sessions open
 - Use `--lock-timeout` for agent workflows
 
@@ -659,23 +659,23 @@ br doctor --json
 
 **Error Code:** `SCHEMA_MISMATCH` (exit code 2)
 
-**Cause:** Database was created with older/newer br version.
+**Cause:** Database was created with older/newer agl version.
 
 **Solutions:**
 ```bash
-# Check br version
-br version
+# Check agl version
+agl version
 
 # Classify the workspace and projected repair
-br doctor --json
-br doctor --repair --dry-run --json
+agl doctor --json
+agl doctor --repair --dry-run --json
 
 # Use the supported migration path if available
-br upgrade --migrate-db
+agl upgrade --migrate-db
 
 # Otherwise preserve evidence and escalate with the doctor output
-br where --json
-br config list -v
+agl where --json
+agl config list -v
 ```
 
 ---
@@ -689,13 +689,13 @@ br config list -v
 **Solutions:**
 ```bash
 # Initialize if new project
-br init
+agl init
 
 # Check if moved
 find . -name "beads.db" 2>/dev/null
 
 # Import from JSONL
-br sync --import-only
+agl sync --import-only
 ```
 
 ---
@@ -705,20 +705,20 @@ br sync --import-only
 **Diagnosis:**
 ```bash
 # Classify corruption and related sidecar/metadata state
-br doctor --json
+agl doctor --json
 
 # Preview the repair plan without changing files
-br doctor --repair --dry-run --json
+agl doctor --repair --dry-run --json
 ```
 
 **Recovery:**
 ```bash
-# Let br preserve the DB family and rebuild only from valid JSONL
-br doctor --repair --json
+# Let agl preserve the DB family and rebuild only from valid JSONL
+agl doctor --repair --json
 
 # Verify the repaired workspace before writing
-br doctor --json
-br sync --status --json
+agl doctor --json
+agl sync --status --json
 ```
 
 ---
@@ -737,11 +737,11 @@ br sync --status --json
 cat .beads/beads.yaml | python3 -c "import yaml,sys; yaml.safe_load(sys.stdin)"
 
 # Find config paths
-br config path
+agl config path
 
 # Repair the YAML in place, then verify the effective config
 $EDITOR .beads/beads.yaml
-br config list -v
+agl config list -v
 ```
 
 ---
@@ -753,13 +753,13 @@ br config list -v
 **Diagnosis:**
 ```bash
 # Show effective config with sources
-br config list -v
+agl config list -v
 
 # Check specific value
-br config get <key>
+agl config get <key>
 
 # Override via CLI
-br --db /path/to/db list
+agl --db /path/to/db list
 ```
 
 **Config precedence (highest to lowest):**
@@ -814,22 +814,22 @@ Enable debug output for detailed diagnostics:
 
 ```bash
 # Basic verbose
-br list -v
+agl list -v
 
 # Very verbose
-br sync --flush-only -vv
+agl sync --flush-only -vv
 
 # Full debug logging
-RUST_LOG=debug br list 2>debug.log
+RUST_LOG=debug agl list 2>debug.log
 
 # Trace level (very detailed)
-RUST_LOG=trace br sync --flush-only 2>trace.log
+RUST_LOG=trace agl sync --flush-only 2>trace.log
 
 # Module-specific logging
-RUST_LOG=beads_rust::storage=debug br list
+RUST_LOG=agent_ledger::storage=debug agl list
 
 # Combine with JSON for parsing
-RUST_LOG=debug br list --json 2>debug.log 1>issues.json
+RUST_LOG=debug agl list --json 2>debug.log 1>issues.json
 ```
 
 ### Test Harness Logging (Conformance/Benchmark)
@@ -870,7 +870,7 @@ conformance_junit.xml
 **Diagnosis:**
 ```bash
 # Check issue count
-br count
+agl count
 
 # Check database size
 du -h .beads/beads.db
@@ -879,14 +879,14 @@ du -h .beads/beads.db
 **Solutions:**
 ```bash
 # Use limit
-br list --limit 50
+agl list --limit 50
 
 # Use specific filters
-br list -s open -t bug
+agl list -s open -t bug
 
 # Check whether derived-state repair is needed
-br doctor --json
-br doctor --repair --dry-run --json
+agl doctor --json
+agl doctor --repair --dry-run --json
 ```
 
 ---
@@ -896,7 +896,7 @@ br doctor --repair --dry-run --json
 **Diagnosis:**
 ```bash
 # Check dirty count
-br sync --status --json | jq '.dirty_count'
+agl sync --status --json | jq '.dirty_count'
 
 # Check JSONL size
 du -h .beads/issues.jsonl
@@ -906,10 +906,10 @@ wc -l .beads/issues.jsonl
 **Solutions:**
 ```bash
 # Flush only dirty issues (default)
-br sync --flush-only
+agl sync --flush-only
 
 # For large imports, use progress
-br sync --import-only -v
+agl sync --import-only -v
 ```
 
 ---
@@ -918,12 +918,12 @@ br sync --import-only -v
 
 ```bash
 # Monitor during operation
-/usr/bin/time -v br list --limit 0
+/usr/bin/time -v agl list --limit 0
 
 # For very large databases
 # Use incremental operations
-br list --limit 100
-br list --limit 100 --offset 100
+agl list --limit 100
+agl list --limit 100 --offset 100
 ```
 
 ---
@@ -937,13 +937,13 @@ br list --limit 100 --offset 100
 **Solution:**
 ```bash
 # Always use --json for programmatic access
-br list --json
+agl list --json
 
 # Suppress stderr if needed
-br list --json 2>/dev/null
+agl list --json 2>/dev/null
 
 # Check exit code
-br list --json || echo "Failed with code $?"
+agl list --json || echo "Failed with code $?"
 ```
 
 ---
@@ -955,11 +955,11 @@ br list --json || echo "Failed with code $?"
 **Solutions:**
 ```bash
 # Use lock timeout
-br update bd-123 --claim --lock-timeout 5000
+agl update bd-123 --claim --lock-timeout 5000
 
 # Retry on failure
 for i in 1 2 3; do
-  br list --json && break
+  agl list --json && break
   sleep 1
 done
 ```
@@ -976,7 +976,7 @@ done
 export BD_ACTOR="claude-agent"
 
 # Or per-command
-br --actor "my-agent" update bd-123 --claim
+agl --actor "my-agent" update bd-123 --claim
 ```
 
 ---
@@ -996,18 +996,18 @@ One command collects everything below into a redacted archive (add
 list):
 
 ```bash
-br doctor --bundle /tmp/incident-$(date +%Y%m%d-%H%M%S).tar.gz --json
+agl doctor --bundle /tmp/incident-$(date +%Y%m%d-%H%M%S).tar.gz --json
 ```
 
-If `br` itself cannot run, capture by hand instead. Run these commands
+If `agl` itself cannot run, capture by hand instead. Run these commands
 before attempting repair:
 
 ```bash
-br doctor --json
-br doctor --repair --dry-run --json
-br sync --status --json
-br where --json
-br config list -v
+agl doctor --json
+agl doctor --repair --dry-run --json
+agl sync --status --json
+agl where --json
+agl config list -v
 ```
 
 Also preserve the failing command, exact stdout/stderr, `.beads/issues.jsonl`,
@@ -1017,23 +1017,23 @@ and `.beads/.br_history/`, plus the presence and hashes of `beads.db`,
 
 ### Recoverable database family with valid JSONL
 
-Use this when `br doctor` classifies the DB family as recoverable and JSONL is
+Use this when `agl doctor` classifies the DB family as recoverable and JSONL is
 parseable, conflict-free, and pointed at the intended workspace.
 
 ```bash
 # Preview what repair will do
-br doctor --repair --dry-run --json
+agl doctor --repair --dry-run --json
 
 # Execute the supported repair path
-br doctor --repair --json
+agl doctor --repair --json
 
 # Verify health and freshness before mutating issues
-br doctor --json
-br sync --status --json
-br list --json
+agl doctor --json
+agl sync --status --json
+agl list --json
 ```
 
-Expected behavior: `br` preserves the original DB family under
+Expected behavior: `agl` preserves the original DB family under
 `.beads/.br_recovery/`, rebuilds from valid JSONL, and verifies the repaired
 workspace instead of asking the operator to remove individual database files.
 
@@ -1053,8 +1053,8 @@ $EDITOR .beads/issues.jsonl
 
 # Re-validate and import after the file is unambiguous
 jq -c '.' .beads/issues.jsonl >/dev/null
-br sync --import-only --json
-br doctor --json
+agl sync --import-only --json
+agl doctor --json
 ```
 
 Do not use raw `git checkout --ours` or `git checkout --theirs` as a recovery
@@ -1068,19 +1068,19 @@ Use this when both sides are readable but disagree.
 
 ```bash
 # Classify freshness and path metadata first
-br sync --status --json
-br where --json
-br config list -v
+agl sync --status --json
+agl where --json
+agl config list -v
 
 # If JSONL is authoritative
-br sync --import-only --force
+agl sync --import-only --force
 
 # If SQLite is authoritative
-br sync --flush-only --force
+agl sync --flush-only --force
 
 # Verify after the chosen direction succeeds
-br sync --status --json
-br doctor --json
+agl sync --status --json
+agl doctor --json
 ```
 
 The important part is the explicit direction choice. Do not run a force flag as
@@ -1092,9 +1092,9 @@ a generic fix; it is an assertion about which side should win.
 to inspect valid JSONL, but it is not the normal recovery path for writes.
 
 ```bash
-br --no-db list --json
-br --no-db show <issue-id> --json
-br --no-db ready --json
+agl --no-db list --json
+agl --no-db show <issue-id> --json
+agl --no-db ready --json
 ```
 
 After inspection, return to the supported repair/import/export flows above.
@@ -1114,19 +1114,19 @@ If you're still stuck:
 
 2. **Run diagnostics:**
    ```bash
-   br doctor
-   br version
-   br config list
+   agl doctor
+   agl version
+   agl config list
    ```
 
 3. **Enable debug logging:**
    ```bash
-   RUST_LOG=debug br <command> 2>debug.log
+   RUST_LOG=debug agl <command> 2>debug.log
    ```
 
 4. **Check for updates:**
    ```bash
-   br upgrade --check
+   agl upgrade --check
    ```
 
 ---

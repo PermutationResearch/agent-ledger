@@ -1483,37 +1483,37 @@ mod tests {
     fn parsed_cli_candidate_shapes_match_allowlist() {
         let cases: &[(&[&str], CompatibleMutation)] = &[
             (
-                &["br", "create", "Queueable issue"],
+                &["agl", "create", "Queueable issue"],
                 CompatibleMutation::CreateIssue,
             ),
             (
-                &["br", "create", "--title", "Queueable issue"],
+                &["agl", "create", "--title", "Queueable issue"],
                 CompatibleMutation::CreateIssue,
             ),
             (
-                &["br", "comments", "add", "br-1", "done"],
+                &["agl", "comments", "add", "br-1", "done"],
                 CompatibleMutation::AddComment,
             ),
             (
-                &["br", "comments", "add", "br-1", "--message", "done"],
+                &["agl", "comments", "add", "br-1", "--message", "done"],
                 CompatibleMutation::AddComment,
             ),
             (
-                &["br", "update", "br-1", "--status", "in_progress"],
+                &["agl", "update", "br-1", "--status", "in_progress"],
                 CompatibleMutation::UpdateIssue,
             ),
             (
-                &["br", "update", "br-1", "--add-label", "ops"],
+                &["agl", "update", "br-1", "--add-label", "ops"],
                 CompatibleMutation::UpdateIssue,
             ),
-            (&["br", "close", "br-1"], CompatibleMutation::CloseIssue),
-            (&["br", "reopen", "br-1"], CompatibleMutation::ReopenIssue),
+            (&["agl", "close", "br-1"], CompatibleMutation::CloseIssue),
+            (&["agl", "reopen", "br-1"], CompatibleMutation::ReopenIssue),
             (
-                &["br", "dep", "add", "br-1", "br-2"],
+                &["agl", "dep", "add", "br-1", "br-2"],
                 CompatibleMutation::AddDependency,
             ),
             (
-                &["br", "dep", "remove", "br-1", "br-2"],
+                &["agl", "dep", "remove", "br-1", "br-2"],
                 CompatibleMutation::RemoveDependency,
             ),
         ];
@@ -1531,68 +1531,68 @@ mod tests {
     fn parsed_cli_direct_only_shapes_match_reasons() {
         let cases: &[(&[&str], DirectOnlyReason)] = &[
             (
-                &["br", "create", "--dry-run", "Preview issue"],
+                &["agl", "create", "--dry-run", "Preview issue"],
                 DirectOnlyReason::DryRun,
             ),
             (
-                &["br", "create", "--file", "issues.md"],
+                &["agl", "create", "--file", "issues.md"],
                 DirectOnlyReason::FileInput,
             ),
-            (&["br", "create"], DirectOnlyReason::MissingPayload),
+            (&["agl", "create"], DirectOnlyReason::MissingPayload),
             (
-                &["br", "create", "Child issue", "--parent", "br-parent"],
+                &["agl", "create", "Child issue", "--parent", "br-parent"],
                 DirectOnlyReason::UnsupportedOption,
             ),
             (
-                &["br", "comments", "add", "br-1", "--file", "comment.md"],
+                &["agl", "comments", "add", "br-1", "--file", "comment.md"],
                 DirectOnlyReason::FileInput,
             ),
             (
-                &["br", "comments", "add", "br-1"],
+                &["agl", "comments", "add", "br-1"],
                 DirectOnlyReason::MissingPayload,
             ),
             (
-                &["br", "update", "--status", "open"],
+                &["agl", "update", "--status", "open"],
                 DirectOnlyReason::MissingExplicitTarget,
             ),
-            (&["br", "update", "br-1"], DirectOnlyReason::MissingPayload),
+            (&["agl", "update", "br-1"], DirectOnlyReason::MissingPayload),
             (
-                &["br", "update", "br-1", "--parent", "br-parent"],
+                &["agl", "update", "br-1", "--parent", "br-parent"],
                 DirectOnlyReason::UnsupportedOption,
             ),
             (
-                &["br", "close", "br-1", "--suggest-next"],
+                &["agl", "close", "br-1", "--suggest-next"],
                 DirectOnlyReason::UnsupportedOption,
             ),
             (
-                &["br", "dep", "add", "br-1", "br-2", "--metadata", "{}"],
+                &["agl", "dep", "add", "br-1", "br-2", "--metadata", "{}"],
                 DirectOnlyReason::UnsupportedOption,
             ),
             (
-                &["br", "audit", "record", "--stdin"],
+                &["agl", "audit", "record", "--stdin"],
                 DirectOnlyReason::UnsafeCommand,
             ),
-            (&["br", "sync", "--status"], DirectOnlyReason::UnsafeCommand),
+            (&["agl", "sync", "--status"], DirectOnlyReason::UnsafeCommand),
             (
-                &["br", "sync", "--flush-only"],
+                &["agl", "sync", "--flush-only"],
                 DirectOnlyReason::UnsafeCommand,
             ),
             (
-                &["br", "config", "get", "ui.color"],
+                &["agl", "config", "get", "ui.color"],
                 DirectOnlyReason::ReadOnly,
             ),
             (
-                &["br", "config", "set", "ui.color", "never"],
+                &["agl", "config", "set", "ui.color", "never"],
                 DirectOnlyReason::UnsafeCommand,
             ),
-            (&["br", "history", "list"], DirectOnlyReason::ReadOnly),
+            (&["agl", "history", "list"], DirectOnlyReason::ReadOnly),
             (
-                &["br", "history", "restore", "issues.backup.jsonl"],
+                &["agl", "history", "restore", "issues.backup.jsonl"],
                 DirectOnlyReason::UnsafeCommand,
             ),
-            (&["br", "doctor"], DirectOnlyReason::UnsafeCommand),
+            (&["agl", "doctor"], DirectOnlyReason::UnsafeCommand),
             (
-                &["br", "doctor", "--repair"],
+                &["agl", "doctor", "--repair"],
                 DirectOnlyReason::UnsafeCommand,
             ),
         ];

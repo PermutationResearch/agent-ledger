@@ -22,7 +22,7 @@ fn test_ready_limit_with_external_blockers() {
 
     // We need actual IDs.
     // Assuming deterministic IDs or extracting them.
-    // For simplicity, let's just grep list output or use `br list --json` to get IDs.
+    // For simplicity, let's just grep list output or use `agl list --json` to get IDs.
     let list = run_br(&workspace, ["list", "--json"], "list");
     let issues = parse_list_issues(&list.stdout);
 

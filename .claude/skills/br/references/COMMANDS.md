@@ -1,4 +1,4 @@
-# br Command Reference
+# agl Command Reference
 
 ## Global Flags
 
@@ -22,7 +22,7 @@
 Resolve actor at runtime for all mutating commands:
 
 ```bash
-ACTOR="${BR_ACTOR:-assistant}"
+ACTOR="${AGL_ACTOR:-assistant}"
 ```
 
 Use `"$ACTOR"` via `--actor "$ACTOR"` in all create/update/close/reopen/comment operations.
@@ -32,24 +32,24 @@ Use `"$ACTOR"` via `--actor "$ACTOR"` in all create/update/close/reopen/comment 
 ## Issue Lifecycle
 
 ```bash
-ACTOR="${BR_ACTOR:-assistant}"
+ACTOR="${AGL_ACTOR:-assistant}"
 
-br init                                              # Initialize workspace
-br create --actor "$ACTOR" "Title" -p 1 --type bug   # Create issue
-br q --actor "$ACTOR" "Quick note"                   # Quick capture (ID only)
-br show <id> --json                                  # Show issue details
-br update --actor "$ACTOR" <id> --priority 0         # Update fields
-br close --actor "$ACTOR" <id> --reason "Done"       # Close with reason
-br close --actor "$ACTOR" <id> --reason "..." --suggest-next --json  # Close and suggest next
-br close --actor "$ACTOR" <id> --reason "..." --force --json         # Force close
-br reopen --actor "$ACTOR" <id> --reason "..."       # Reopen closed issue
-br delete <id>                                       # Delete issue (tombstone)
+agl init                                              # Initialize workspace
+agl create --actor "$ACTOR" "Title" -p 1 --type bug   # Create issue
+agl q --actor "$ACTOR" "Quick note"                   # Quick capture (ID only)
+agl show <id> --json                                  # Show issue details
+agl update --actor "$ACTOR" <id> --priority 0         # Update fields
+agl close --actor "$ACTOR" <id> --reason "Done"       # Close with reason
+agl close --actor "$ACTOR" <id> --reason "..." --suggest-next --json  # Close and suggest next
+agl close --actor "$ACTOR" <id> --reason "..." --force --json         # Force close
+agl reopen --actor "$ACTOR" <id> --reason "..."       # Reopen closed issue
+agl delete <id>                                       # Delete issue (tombstone)
 ```
 
 ### Create Options
 
 ```bash
-br create --actor "$ACTOR" "Title" \
+agl create --actor "$ACTOR" "Title" \
   --priority 1 \             # 0=critical, 1=high, 2=medium, 3=low, 4=backlog
   --type task \              # task, bug, feature, epic, question, docs
   --assignee "user@..." \    # Optional assignee
@@ -60,7 +60,7 @@ br create --actor "$ACTOR" "Title" \
 ### Update Options
 
 ```bash
-br update --actor "$ACTOR" <id> \
+agl update --actor "$ACTOR" <id> \
   --title "New title" \
   --priority 0 \
   --status in_progress \     # open, in_progress, closed
@@ -73,7 +73,7 @@ br update --actor "$ACTOR" <id> \
 ### Bulk Update
 
 ```bash
-br update --actor "$ACTOR" <id1> <id2> <id3> --priority 2 --add-label triage-reviewed --json
+agl update --actor "$ACTOR" <id1> <id2> <id3> --priority 2 --add-label triage-reviewed --json
 ```
 
 ---
@@ -81,22 +81,22 @@ br update --actor "$ACTOR" <id1> <id2> <id3> --priority 2 --add-label triage-rev
 ## Querying
 
 ```bash
-br list --json                               # All issues
-br list --status open --json                 # Filter by status
-br list --status open --sort priority --json # Filter and sort
-br list --priority 0-1 --json               # Filter by priority range
-br list --assignee alice --json              # Filter by assignee
+agl list --json                               # All issues
+agl list --status open --json                 # Filter by status
+agl list --status open --sort priority --json # Filter and sort
+agl list --priority 0-1 --json               # Filter by priority range
+agl list --assignee alice --json              # Filter by assignee
 
-br ready --json                              # Actionable work (not blocked)
-br blocked --json                            # Blocked issues
+agl ready --json                              # Actionable work (not blocked)
+agl blocked --json                            # Blocked issues
 
-br search "authentication" --json            # Full-text search
-br show <id> --json                          # Single issue detail
+agl search "authentication" --json            # Full-text search
+agl show <id> --json                          # Single issue detail
 
-br stale --days 30 --json                    # Stale issues
-br count --by status --json                  # Count with grouping
-br stats --json                              # Project statistics
-br lint --json                               # Lint issues for problems
+agl stale --days 30 --json                    # Stale issues
+agl count --by status --json                  # Count with grouping
+agl stats --json                              # Project statistics
+agl lint --json                               # Lint issues for problems
 ```
 
 ---
@@ -104,12 +104,12 @@ br lint --json                               # Lint issues for problems
 ## Dependencies
 
 ```bash
-br dep add <child> <parent>                  # child depends on parent
-br dep add <id> <depends-on> --type blocks   # Explicit block type
-br dep remove <child> <parent>               # Remove dependency
-br dep list <id> --json                      # Dependencies for issue
-br dep tree <id> --json                      # Dependency tree
-br dep cycles --json                         # Circular deps (MUST be empty!)
+agl dep add <child> <parent>                  # child depends on parent
+agl dep add <id> <depends-on> --type blocks   # Explicit block type
+agl dep remove <child> <parent>               # Remove dependency
+agl dep list <id> --json                      # Dependencies for issue
+agl dep tree <id> --json                      # Dependency tree
+agl dep cycles --json                         # Circular deps (MUST be empty!)
 ```
 
 ---
@@ -117,10 +117,10 @@ br dep cycles --json                         # Circular deps (MUST be empty!)
 ## Labels
 
 ```bash
-br label add <id> backend auth               # Add multiple labels
-br label remove <id> urgent                  # Remove label
-br label list <id>                           # Issue's labels
-br label list-all                            # All labels in project
+agl label add <id> backend auth               # Add multiple labels
+agl label remove <id> urgent                  # Remove label
+agl label list <id>                           # Issue's labels
+agl label list-all                            # All labels in project
 ```
 
 ---
@@ -128,9 +128,9 @@ br label list-all                            # All labels in project
 ## Comments
 
 ```bash
-ACTOR="${BR_ACTOR:-assistant}"
-br comments add --actor "$ACTOR" <id> --message "Triage note" --json
-br comments list <id> --json
+ACTOR="${AGL_ACTOR:-assistant}"
+agl comments add --actor "$ACTOR" <id> --message "Triage note" --json
+agl comments list <id> --json
 ```
 
 ---
@@ -138,9 +138,9 @@ br comments list <id> --json
 ## Sync
 
 ```bash
-br sync --flush-only                         # Export DB to JSONL
-br sync --import-only                        # Import JSONL to DB
-br sync --status                             # Check sync status
+agl sync --flush-only                         # Export DB to JSONL
+agl sync --import-only                        # Import JSONL to DB
+agl sync --status                             # Check sync status
 ```
 
 ---
@@ -148,13 +148,13 @@ br sync --status                             # Check sync status
 ## System
 
 ```bash
-br doctor                                    # Run diagnostics
-br where                                     # Show workspace location
-br config list                               # Show all config
-br config get id.prefix                      # Get specific value
-br config set defaults.priority=1            # Set value
-br version                                   # Show version
-br upgrade                                   # Self-update (if enabled)
+agl doctor                                    # Run diagnostics
+agl where                                     # Show workspace location
+agl config list                               # Show all config
+agl config get id.prefix                      # Get specific value
+agl config set defaults.priority=1            # Set value
+agl version                                   # Show version
+agl upgrade                                   # Self-update (if enabled)
 ```
 
 ---
@@ -163,14 +163,14 @@ br upgrade                                   # Self-update (if enabled)
 
 ```bash
 # Get first ready issue
-br ready --json | jq '.[0]'
+agl ready --json | jq '.[0]'
 
 # Filter high priority
-br list --json | jq '.issues[] | select(.priority <= 1)'
+agl list --json | jq '.issues[] | select(.priority <= 1)'
 
 # Get specific issue field
-br show <id> --json | jq '.[0].title'
+agl show <id> --json | jq '.[0].title'
 
 # Count open issues by type
-br list --status open --json | jq '.issues | group_by(.type) | map({type: .[0].type, count: length})'
+agl list --status open --json | jq '.issues | group_by(.type) | map({type: .[0].type, count: length})'
 ```

@@ -909,7 +909,7 @@ fn restore_next_step(beads_dir: &Path, target_path: &Path) -> String {
         command.push(' ');
     }
 
-    command.push_str("br sync --import-only --force");
+    command.push_str("agl sync --import-only --force");
 
     if is_external_jsonl_target(beads_dir, target_path) {
         command.push_str(" --allow-external-jsonl");
@@ -1295,7 +1295,7 @@ mod tests {
 
         assert_eq!(
             restore_next_step(&beads_dir, &internal_target),
-            "br sync --import-only --force"
+            "agl sync --import-only --force"
         );
     }
 
@@ -1308,7 +1308,7 @@ mod tests {
         assert_eq!(
             restore_next_step(&beads_dir, &custom_target),
             format!(
-                "BEADS_JSONL={} br sync --import-only --force",
+                "BEADS_JSONL={} agl sync --import-only --force",
                 shell_quote(&custom_target.display().to_string())
             )
         );
@@ -1323,7 +1323,7 @@ mod tests {
         assert_eq!(
             restore_next_step(&beads_dir, &external_target),
             format!(
-                "BEADS_JSONL={} br sync --import-only --force --allow-external-jsonl",
+                "BEADS_JSONL={} agl sync --import-only --force --allow-external-jsonl",
                 shell_quote(&external_target.display().to_string())
             )
         );

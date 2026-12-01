@@ -1,4 +1,4 @@
-//! GH #532: real stock-SQLite readers must not permanently latch br startup.
+//! GH #532: real stock-SQLite readers must not permanently latch agl startup.
 //! The Python harness owns the reader and sequences the child processes, so
 //! these tests do not depend on a sleep or on the reader exiting at a lucky time.
 
@@ -11,7 +11,7 @@ fn run_case(case: &str, addressing: &str) {
     let output = Command::new("python3")
         .arg("-c")
         .arg(include_str!("e2e_scripts/recovery_contention_532.py"))
-        .arg(env!("CARGO_BIN_EXE_br"))
+        .arg(env!("CARGO_BIN_EXE_agl"))
         .arg(workspace.path())
         .arg(case)
         .arg(addressing)

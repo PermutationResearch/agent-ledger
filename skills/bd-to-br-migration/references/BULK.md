@@ -74,7 +74,7 @@ Files with bd-### IDs: 45
 ### THE EXACT PROMPT — Batch Migration
 
 ```
-Migrate these files from bd (beads) to br (beads_rust):
+Migrate these files from bd (beads) to agl (agent_ledger):
 
 FILES:
 - /data/projects/project1/AGENTS.md
@@ -83,16 +83,16 @@ FILES:
 [... list all files in batch ...]
 
 Apply transforms IN THIS ORDER for each file:
-1. Section headers: "bd (beads)" → "br (beads_rust)"
+1. Section headers: "bd (beads)" → "agl (agent_ledger)"
 2. Add non-invasive note after beads section header:
-   **Note:** `br` is non-invasive and never executes git commands. After `br sync --flush-only`, you must manually run `git add .beads/ && git commit`.
-3. Commands: `bd X` → `br X` for ready/list/show/create/update/close/dep/stats
-4. Sync command: `bd sync` → `br sync --flush-only`
+   **Note:** `agl` is non-invasive and never executes git commands. After `agl sync --flush-only`, you must manually run `git add .beads/ && git commit`.
+3. Commands: `bd X` → `agl X` for ready/list/show/create/update/close/dep/stats
+4. Sync command: `bd sync` → `agl sync --flush-only`
 5. Add git steps after EVERY sync command:
    git add .beads/
    git commit -m "sync beads"
 6. Issue IDs: bd-### → br-### in thread_ids, subjects, reasons
-7. Links: beads_viewer → beads_rust (if present)
+7. Links: agent-ledger-viewer → agent_ledger (if present)
 
 Remove completely:
 - Daemon references
@@ -118,10 +118,10 @@ Do NOT proceed to next file if current file fails verification.
 
 ```bash
 # Verify no bd refs remain (should return empty)
-grep -l '`bd ' /data/projects/*/AGENTS.md 2>/dev/null | grep -v beads_rust
+grep -l '`bd ' /data/projects/*/AGENTS.md 2>/dev/null | grep -v agent_ledger
 
 # Verify new patterns exist
-grep -l 'br sync --flush-only' /data/projects/*/AGENTS.md | wc -l
+grep -l 'agl sync --flush-only' /data/projects/*/AGENTS.md | wc -l
 grep -l 'git add .beads/' /data/projects/*/AGENTS.md | wc -l
 ```
 
@@ -138,8 +138,8 @@ done
 
 | Check | Expected |
 |-------|----------|
-| Files with `bd ` | 0 (except beads_rust repo) |
-| Files with `br sync --flush-only` | = Files with beads sections |
+| Files with `bd ` | 0 (except agent_ledger repo) |
+| Files with `agl sync --flush-only` | = Files with beads sections |
 | Files with `git add .beads/` | = Files with sync commands |
 
 ---
@@ -154,13 +154,13 @@ git add /data/projects/*/AGENTS.md
 
 # Single descriptive commit
 git commit -m "$(cat <<'EOF'
-docs: migrate AGENTS.md from bd to br (beads_rust)
+docs: migrate AGENTS.md from bd to agl (agent_ledger)
 
-- bd → br command references
-- bd sync → br sync --flush-only + manual git steps
+- bd → agl command references
+- bd sync → agl sync --flush-only + manual git steps
 - bd-### → br-### issue ID convention
 - Added non-invasive note explaining git requirements
-- Removed daemon/RPC references (not applicable to br)
+- Removed daemon/RPC references (not applicable to agl)
 
 Affected: ~74 AGENTS.md files
 
@@ -176,7 +176,7 @@ EOF
 for project in /data/projects/*/; do
   if [[ -f "$project/AGENTS.md" ]]; then
     git add "$project/AGENTS.md"
-    git commit -m "docs($project): migrate AGENTS.md bd → br"
+    git commit -m "docs($project): migrate AGENTS.md bd → agl"
   fi
 done
 ```
@@ -217,7 +217,7 @@ done
 For large migrations, track progress:
 
 ```markdown
-# bd → br Migration Progress
+# bd → agl Migration Progress
 
 ## Completed Batches
 - [x] Batch 1: projects a-g (10 files) - verified

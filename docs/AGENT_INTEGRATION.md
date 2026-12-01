@@ -1,6 +1,6 @@
 # AI Agent Integration Guide
 
-This guide covers how AI coding agents can effectively use `br` (beads_rust) for issue tracking and workflow management.
+This guide covers how AI coding agents can effectively use `agl` (agent_ledger) for issue tracking and workflow management.
 
 ---
 
@@ -24,7 +24,7 @@ This guide covers how AI coding agents can effectively use `br` (beads_rust) for
 
 ## Overview
 
-`br` is designed with AI coding agents in mind:
+`agl` is designed with AI coding agents in mind:
 
 - **JSON output** for all commands (`--json` flag)
 - **Machine-readable errors** with structured error codes
@@ -37,8 +37,8 @@ This guide covers how AI coding agents can effectively use `br` (beads_rust) for
 1. **Always use `--json`** for programmatic access
 2. **Check exit codes** for success/failure
 3. **Parse structured errors** for recovery hints
-4. **Use `br ready`** to find actionable work
-5. **Run a final export check** with `br sync --flush-only` before committing `.beads/`
+4. **Use `agl ready`** to find actionable work
+5. **Run a final export check** with `agl sync --flush-only` before committing `.beads/`
 
 ---
 
@@ -46,21 +46,21 @@ This guide covers how AI coding agents can effectively use `br` (beads_rust) for
 
 ```bash
 # Initialize (if needed)
-br init --json
+agl init --json
 
 # Find work
-br ready --json --limit 5
+agl ready --json --limit 5
 
 # Claim and work
-br update br-123 --claim --json
+agl update br-123 --claim --json
 # ... do the work ...
-br close br-123 --reason "Implemented feature X" --json
+agl close br-123 --reason "Implemented feature X" --json
 
 # Create discovered work
-br create "Found bug during implementation" -t bug -p 1 --deps discovered-from:br-123 --json
+agl create "Found bug during implementation" -t bug -p 1 --deps discovered-from:br-123 --json
 
 # Session end: mutations auto-flush by default, but this is an idempotent final check
-br sync --flush-only
+agl sync --flush-only
 ```
 
 ---
@@ -71,17 +71,17 @@ br sync --flush-only
 
 ```bash
 # Flag on any command
-br list --json
-br show br-123 --json
-br create "Title" --json
+agl list --json
+agl show br-123 --json
+agl create "Title" --json
 
 # Equivalent (when the command supports --format)
-br list --format json
-br ready --format json
+agl list --format json
+agl ready --format json
 
 # Robot mode alias (same as --json)
-br ready --robot
-br close br-123 --robot
+agl ready --robot
+agl close br-123 --robot
 ```
 
 ### TOON Output (Token-Efficient)
@@ -89,21 +89,21 @@ br close br-123 --robot
 Many read-style commands support TOON output via `--format toon`:
 
 ```bash
-br ready --format toon --limit 10
-br show br-123 --format toon
+agl ready --format toon --limit 10
+agl show br-123 --format toon
 ```
 
 Decode TOON to JSON when you need to pipe into JSON tools:
 
 ```bash
-br ready --format toon --limit 10 | tru --decode --expand-paths safe | jq '.[0]'
+agl ready --format toon --limit 10 | tru --decode --expand-paths safe | jq '.[0]'
 ```
 
 ### Environment Defaults
 
-If you omit `--format` / `--json`, br can default the output format via env vars:
+If you omit `--format` / `--json`, agl can default the output format via env vars:
 
-- `BR_OUTPUT_FORMAT` (highest precedence)
+- `AGL_OUTPUT_FORMAT` (highest precedence)
 - `TOON_DEFAULT_FORMAT` (fallback)
 - `RUST_LOG=error` (recommended for routine agent runs so stderr stays clean unless you're debugging internals)
 
@@ -112,31 +112,31 @@ Example:
 ```bash
 export TOON_DEFAULT_FORMAT=toon
 export RUST_LOG=error
-br list --limit 5          # defaults to TOON
-br list --json --limit 5   # JSON always wins
+agl list --limit 5          # defaults to TOON
+agl list --json --limit 5   # JSON always wins
 ```
 
 ### JSON Output Characteristics
 
 - **Always valid JSON** - parseable even on errors
-- **Paginated objects** - `br list` and `br blocked` put rows under `.issues`
+- **Paginated objects** - `agl list` and `agl blocked` put rows under `.issues`
   alongside `total`, `limit`, `offset`, and `has_more`
-- **Command-specific objects** - `br search` puts rows under `.issues`, reports
+- **Command-specific objects** - `agl search` puts rows under `.issues`, reports
   `limit`, `offset`, and `has_more`, and includes its additional search metadata
-- **Arrays for unpaginated collections** - for example `br ready` and `br stale`
+- **Arrays for unpaginated collections** - for example `agl ready` and `agl stale`
 - **Structured errors** - error object with code and hints
 
 Discover the current envelope before parsing unfamiliar commands:
 
 ```bash
-br schema commands --format json | jq '.commands.blocked'
-br blocked --json | jq '.issues[]'
+agl schema commands --format json | jq '.commands.blocked'
+agl blocked --json | jq '.issues[]'
 ```
 
 ### Example Output
 
 ```bash
-$ br ready --json --limit 2
+$ agl ready --json --limit 2
 ```
 ```json
 [
@@ -176,15 +176,15 @@ and schema/TOON decoding instead.
 
 | Surface | Producer | Agent consumer | Stable contract | Current verifier or evidence | Gap / follow-up bead |
 |---------|----------|----------------|-----------------|------------------------------|----------------------|
-| `br schema all` and `br schema commands` targets | `src/cli/commands/schema.rs` (`build_schemas`, `build_commands`) | Agents discovering output shapes before parsing CLI results | JSON Schema documents plus command envelopes with `jq_filter`, `items_at`, and schema names | `tests/e2e_schema.rs`, `tests/conformance_schema.rs`, `tests/snapshots/schema_output.rs`, `agent_baseline/schemas/schema_all.json`, `agent_baseline/cli_schema.json` | `beads_rust-vqs1` adds emitted-target self-checks; `beads_rust-p1g4` validates command-shape paths against live fixtures |
+| `agl schema all` and `agl schema commands` targets | `src/cli/commands/schema.rs` (`build_schemas`, `build_commands`) | Agents discovering output shapes before parsing CLI results | JSON Schema documents plus command envelopes with `jq_filter`, `items_at`, and schema names | `tests/e2e_schema.rs`, `tests/conformance_schema.rs`, `tests/snapshots/schema_output.rs`, `agent_baseline/schemas/schema_all.json`, `agent_baseline/cli_schema.json` | `beads_rust-vqs1` adds emitted-target self-checks; `beads_rust-p1g4` validates command-shape paths against live fixtures |
 | JSON output for `list`, `show`, `ready`, `blocked`, `stale`, `search`, counts, labels, deps, comments, stats, and status | CLI command implementations plus the output/context layers | Shell-based agents, MCP adapters, docs examples, and baseline fixtures | Valid JSON on stdout, stable object/list envelopes, structured errors on failure | `tests/snapshots/json_output.rs`, `tests/snapshots/robot_output.rs`, `tests/e2e_create_output.rs`, `tests/common/json_baseline.rs`, `tests/fixtures/json_baseline/`, `agent_baseline/examples/*.json` | `beads_rust-p1g4` checks command metadata against actual JSON; `beads_rust-8bq8` collects the verifier commands |
 | TOON output for agent-read commands | CLI format handling and `toon_rust` integration | Token-sensitive agents using `--format toon` or `TOON_DEFAULT_FORMAT=toon` | TOON decodes to the documented JSON structure with safe folded-key expansion | `tests/snapshots/toon_output.rs`, `agent_baseline/examples/*.toon`, this guide's decode example | `beads_rust-q5jt` cross-checks JSON/TOON semantic parity, including nested coordination fields |
-| Coordination status evidence (`br.coordination.v1`) | `br coordination status`, coordination model code, and optional offline reservation/agent snapshots | Agents deciding whether an `in_progress` claim is fresh, stale, reclaimable, or blocked by missing Mail evidence | Read-only evidence envelope; no automatic reclaim, no Agent Mail calls, and no git operations | `docs/COORDINATION_EVIDENCE.md`, schema entries for `CoordinationStatusOutput` and `CoordinationClaimRow`, agent workflow examples in this guide | `beads_rust-p1g4` covers command-shape extraction; `beads_rust-q5jt` covers JSON/TOON parity for coordination output |
-| `agent_baseline/` examples and schemas | Curated baseline artifacts generated from representative `br` commands | Agents bootstrapping behavior from examples before running the binary | Checked-in JSON, TOON, schema, and journey artifacts that mirror current CLI contracts | `agent_baseline/README_first_80_lines.md`, `agent_baseline/AGENT_JOURNEY_NOTES.md`, `agent_baseline/examples/`, `agent_baseline/schemas/`, `agent_baseline/robot_mode_examples.jsonl` | `beads_rust-8bq8` defines the one-command verifier; later fixture work should prevent stale baseline artifacts |
+| Coordination status evidence (`br.coordination.v1`) | `agl coordination status`, coordination model code, and optional offline reservation/agent snapshots | Agents deciding whether an `in_progress` claim is fresh, stale, reclaimable, or blocked by missing Mail evidence | Read-only evidence envelope; no automatic reclaim, no Agent Mail calls, and no git operations | `docs/COORDINATION_EVIDENCE.md`, schema entries for `CoordinationStatusOutput` and `CoordinationClaimRow`, agent workflow examples in this guide | `beads_rust-p1g4` covers command-shape extraction; `beads_rust-q5jt` covers JSON/TOON parity for coordination output |
+| `agent_baseline/` examples and schemas | Curated baseline artifacts generated from representative `agl` commands | Agents bootstrapping behavior from examples before running the binary | Checked-in JSON, TOON, schema, and journey artifacts that mirror current CLI contracts | `agent_baseline/README_first_80_lines.md`, `agent_baseline/AGENT_JOURNEY_NOTES.md`, `agent_baseline/examples/`, `agent_baseline/schemas/`, `agent_baseline/robot_mode_examples.jsonl` | `beads_rust-8bq8` defines the one-command verifier; later fixture work should prevent stale baseline artifacts |
 | Snapshot and golden tests for agent output | `tests/snapshots/*`, storage golden snapshots, and focused e2e fixtures | Release reviewers and agents checking whether a contract changed intentionally | Deterministic expected output for representative commands and storage states | `tests/snapshots/cli_output.rs`, `tests/snapshots/json_output.rs`, `tests/snapshots/robot_output.rs`, `tests/snapshots/schema_output.rs`, `tests/snapshots/toon_output.rs`, `tests/storage_golden_snapshot.rs` | `beads_rust-vqs1`, `beads_rust-p1g4`, and `beads_rust-q5jt` make the snapshots harder to update incompletely |
-| MCP resources, tools, and prompts | `src/mcp/resources.rs`, `src/mcp/tools.rs`, `src/mcp/prompts.rs`, and `src/mcp/mod.rs` behind the `mcp` feature | MCP-capable agents using `br serve` instead of shelling out | Stdio-only local server surface with stable resource URIs, tool names, prompt names, and JSON payloads | README and CLI reference MCP sections, this guide's MCP section, in-process MCP code paths | `beads_rust-hu4b` ties MCP metadata and representative payloads to CLI contract fixtures without live clients or network services |
+| MCP resources, tools, and prompts | `src/mcp/resources.rs`, `src/mcp/tools.rs`, `src/mcp/prompts.rs`, and `src/mcp/mod.rs` behind the `mcp` feature | MCP-capable agents using `agl serve` instead of shelling out | Stdio-only local server surface with stable resource URIs, tool names, prompt names, and JSON payloads | README and CLI reference MCP sections, this guide's MCP section, in-process MCP code paths | `beads_rust-hu4b` ties MCP metadata and representative payloads to CLI contract fixtures without live clients or network services |
 | README and docs command examples | `README.md`, `docs/CLI_REFERENCE.md`, this guide, `docs/SWARM_SCALE_TUNING.md`, `docs/COORDINATION_EVIDENCE.md` | Human operators and agents copying workflow commands | Examples use robot-safe flags, avoid hidden git automation, and state Mail/network boundaries accurately | Review plus `git diff --check`; relevant e2e/snapshot tests cover many listed commands indirectly | `beads_rust-8bq8` documents when to run the full drift verifier before changing docs or examples |
-| `bv` robot handoff expectations | External `bv` binary plus repo guidance in `AGENTS.md`, this guide, and `docs/SWARM_SCALE_TUNING.md` | Agents selecting work by graph priority before claiming with `br` and Agent Mail | Agents use only `--robot-*` or `--recipe ... --robot-*` flags; bare `bv` is interactive and outside `br`'s control | Documented workflow examples only; `bv` is outside the `br` binary and test harness | Keep this as an offline documentation contract; `br` tests should not shell out to live `bv` |
+| `aglv` robot handoff expectations | External `aglv` binary plus repo guidance in `AGENTS.md`, this guide, and `docs/SWARM_SCALE_TUNING.md` | Agents selecting work by graph priority before claiming with `agl` and Agent Mail | Agents use only `--robot-*` or `--recipe ... --robot-*` flags; bare `aglv` is interactive and outside `agl`'s control | Documented workflow examples only; `aglv` is outside the `agl` binary and test harness | Keep this as an offline documentation contract; `agl` tests should not shell out to live `aglv` |
 
 The child beads intentionally split coverage by failure mode. Use
 `beads_rust-vqs1` when schema target discovery drifts, `beads_rust-p1g4` when
@@ -209,11 +209,11 @@ agents parse or copy:
 Agent sessions should run the verifier through RCH:
 
 ```bash
-BR_AGENT_CONTRACT_USE_RCH=1 ./scripts/verify-agent-contracts.sh
+AGL_AGENT_CONTRACT_USE_RCH=1 ./scripts/verify-agent-contracts.sh
 ```
 
 The script itself only runs deterministic Cargo tests. With
-`BR_AGENT_CONTRACT_USE_RCH=1`, each Cargo target is delegated to `rch exec --`
+`AGL_AGENT_CONTRACT_USE_RCH=1`, each Cargo target is delegated to `rch exec --`
 so agent sessions use the normal remote-compilation path when workers are
 available. The contract tests do not run git, project network calls, live Agent
 Mail, MCP stdio clients, background services, or fixture update modes. The
@@ -242,13 +242,13 @@ The verifier currently covers:
 ```
 ┌─────────────────────────────────────────────────────────────┐
 │  1. DISCOVER                                                │
-│     br ready --json                                         │
+│     agl ready --json                                         │
 │     → Find unblocked, undeferred issues                     │
 └─────────────────────────────────────────────────────────────┘
                               ↓
 ┌─────────────────────────────────────────────────────────────┐
 │  2. CLAIM                                                   │
-│     br update <id> --claim --json                           │
+│     agl update <id> --claim --json                           │
 │     → Sets assignee + status=in_progress atomically         │
 └─────────────────────────────────────────────────────────────┘
                               ↓
@@ -256,18 +256,18 @@ The verifier currently covers:
 │  3. WORK                                                    │
 │     Implement the task...                                   │
 │     → If you find new work:                                 │
-│       br create "New issue" --deps discovered-from:<id>     │
+│       agl create "New issue" --deps discovered-from:<id>     │
 └─────────────────────────────────────────────────────────────┘
                               ↓
 ┌─────────────────────────────────────────────────────────────┐
 │  4. COMPLETE                                                │
-│     br close <id> --reason "Done" --json                    │
+│     agl close <id> --reason "Done" --json                    │
 │     → Optionally: --suggest-next for chained work           │
 └─────────────────────────────────────────────────────────────┘
                               ↓
 ┌─────────────────────────────────────────────────────────────┐
 │  5. FINAL EXPORT CHECK (at session end)                     │
-│     br sync --flush-only                                    │
+│     agl sync --flush-only                                    │
 │     → Confirm JSONL is current before committing .beads/    │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -276,21 +276,21 @@ The verifier currently covers:
 
 ```bash
 # Atomic claim (recommended)
-br update br-123 --claim --json
+agl update br-123 --claim --json
 
 # Explicit status and assignment update
-br update br-123 --status in_progress --assignee "$BD_ACTOR" --json
+agl update br-123 --status in_progress --assignee "$BD_ACTOR" --json
 ```
 
 `--claim` rechecks the issue's current state. It refuses closed issues,
 indefinitely deferred issues, and issues whose `defer_until` is still in the
-future, including with `--force`. Use `br reopen` or `br undefer` explicitly
+future, including with `--force`. Use `agl reopen` or `agl undefer` explicitly
 before claiming that work. An expired timestamp on an otherwise open issue
 does not prevent a claim.
 
 ### Stale Claims and Abandoned Work
 
-`br ready` intentionally hides `in_progress` issues. That keeps agents from
+`agl ready` intentionally hides `in_progress` issues. That keeps agents from
 stealing active work, but it also means a crashed session can hide an otherwise
 ready issue. Treat an `in_progress` issue as an abandoned-claim candidate only
 after checking `updated_at`, the assignee, and the coordination trail.
@@ -303,8 +303,8 @@ claims, use one business day as the default threshold.
 Before reclaiming:
 
 ```bash
-br show <id> --json
-br comments list <id> --json
+agl show <id> --json
+agl comments list <id> --json
 git status --short
 ```
 
@@ -317,10 +317,10 @@ editing the same files, or the dirty tree contains unclear overlapping changes.
 When reclaiming abandoned work, leave an audit comment before touching files:
 
 ```bash
-br comments add <id> --author "$BD_ACTOR" \
+agl comments add <id> --author "$BD_ACTOR" \
   --message "reclaim: previous in_progress claim appears abandoned; evidence: updated_at=<timestamp>, assignee=<name>, no active reservation or pane" \
   --json
-br update <id> --claim --json
+agl update <id> --claim --json
 ```
 
 If Agent Mail is down, include the intended file scope in the same comment or a
@@ -328,7 +328,7 @@ follow-up degraded-coordination comment. The newest assignee owns the claim, but
 the old owner can still return; in that case, coordinate in the bead thread and
 split or hand off the work instead of silently overwriting each other.
 
-`br scheduler --json` uses the same coordination age policy for its
+`agl scheduler --json` uses the same coordination age policy for its
 `evidence.stale_claim` object, but it deliberately assumes
 `reservation_status: "no_snapshot"`. Treat `classification: "no_mail_snapshot"`
 and `recommended_action: "inspect_mail"` as a prompt to gather Agent Mail
@@ -338,7 +338,7 @@ For a read-only preflight, use coordination status with an explicit reservation
 snapshot when available:
 
 ```bash
-br coordination status --reservations reservations.json --agents agents.jsonl --json
+agl coordination status --reservations reservations.json --agents agents.jsonl --json
 ```
 
 MCP-capable agents can read `beads://coordination/status` for the same
@@ -351,25 +351,25 @@ Operator runbook for a queue that appears dry:
 
 ```bash
 # 1. Confirm actionable work and graph-priority output agree
-br ready --json
-bv --robot-next
+agl ready --json
+aglv --robot-next
 
 # 2. Inspect hidden in-progress claims without mutating them
-br list --status in_progress --json
-br coordination status --json
+agl list --status in_progress --json
+agl coordination status --json
 
 # 3. If a claim looks stale, inspect the local issue trail
-br show <id> --json
-br comments list <id> --json
+agl show <id> --json
+agl comments list <id> --json
 git status --short
 ```
 
 If Agent Mail is healthy, add reservation and liveness snapshots before making
-any ownership decision. `br` consumes those snapshots offline; it does not call
+any ownership decision. `agl` consumes those snapshots offline; it does not call
 Agent Mail itself:
 
 ```bash
-br coordination status \
+agl coordination status \
   --reservations reservations.jsonl \
   --agents agents.jsonl \
   --json
@@ -380,17 +380,17 @@ Safe reclaim is still a manual, auditable sequence. Review
 `suggested_commands` first:
 
 ```bash
-br coordination status --reservations reservations.jsonl --agents agents.jsonl --json \
+agl coordination status --reservations reservations.jsonl --agents agents.jsonl --json \
   | jq '.claims[] | {id: .issue.id, action: .assessment.recommended_action, reclaim_allowed_by_policy, required_human_confirmation, suggested_commands}'
 
-br comments add <id> --author "$BD_ACTOR" \
+agl comments add <id> --author "$BD_ACTOR" \
   --message "reclaim: previous in_progress claim appears abandoned; evidence: updated_at=<timestamp>, assignee=<name>, no active reservation or pane" \
   --json
-br update <id> --claim --json
+agl update <id> --claim --json
 ```
 
 Only run the final two commands when the advisory output and human policy allow
-it. `br coordination status` never auto-reclaims, never runs git, and never
+it. `agl coordination status` never auto-reclaims, never runs git, and never
 creates or releases Agent Mail reservations.
 
 The output is advisory only. `reclaim_allowed_by_policy=true` means the local
@@ -404,8 +404,8 @@ When a coordination snapshot matters for a handoff or review, record it through
 the audit log before taking follow-up action:
 
 ```bash
-br coordination status --json \
-  | br audit coordination --stdin --command "br coordination status --json" --json
+agl coordination status --json \
+  | agl audit coordination --stdin --command "agl coordination status --json" --json
 ```
 
 This appends one `coordination_incident` interaction per claim to the existing
@@ -413,20 +413,20 @@ This appends one `coordination_incident` interaction per claim to the existing
 normalized: `issue_id`, `classification`, `recommended_action` as
 `suggested_action`, `evidence_summary`, the producing `command`, and a stable
 `snapshot_hash`. After a human or agent reviews the evidence, label the
-interaction with `br audit label <interaction-id> --label reviewed --json`.
+interaction with `agl audit label <interaction-id> --label reviewed --json`.
 
 ### Creating Related Issues
 
 ```bash
 # Bug discovered during feature work
-br create "Edge case causes crash" \
+agl create "Edge case causes crash" \
   -t bug \
   -p 1 \
   --deps discovered-from:br-123 \
   --json
 
 # Subtask for epic
-br create "Implement auth middleware" \
+agl create "Implement auth middleware" \
   -t task \
   --parent br-epic-456 \
   --json
@@ -436,7 +436,7 @@ br create "Implement auth middleware" \
 
 ```bash
 # Close and get next unblocked work
-br close br-123 --suggest-next --json
+agl close br-123 --suggest-next --json
 ```
 
 Returns:
@@ -450,7 +450,7 @@ Returns:
 ### Degraded Coordination Without Agent Mail
 
 The normal swarm workflow uses MCP Agent Mail for file reservations and
-threaded coordination. If Mail is unavailable, `br` still provides enough
+threaded coordination. If Mail is unavailable, `agl` still provides enough
 advisory state to avoid silent overlap. This fallback is intentionally weaker
 than Mail reservations, so keep scopes narrow and prefer another ready issue if
 there is any sign of collision.
@@ -463,13 +463,13 @@ there is any sign of collision.
 
    ```bash
    export AGENT_NAME="${AGENT_NAME:-codex-agent}"
-   br update <id> --status in_progress --assignee "$AGENT_NAME" --json
+   agl update <id> --status in_progress --assignee "$AGENT_NAME" --json
    ```
 
 3. Add an issue comment naming the intended files before editing:
 
    ```bash
-   br comments add <id> --author "$AGENT_NAME" \
+   agl comments add <id> --author "$AGENT_NAME" \
      --message "degraded-coordination: Agent Mail unavailable; files: src/foo.rs, tests/foo.rs" \
      --json
    ```
@@ -478,8 +478,8 @@ there is any sign of collision.
 
    ```bash
    git status --short
-   br list --status in_progress --json
-   br comments list <id> --json
+   agl list --status in_progress --json
+   agl comments list <id> --json
    ```
 
    If another live claim or comment names the same files, do not rely on the
@@ -488,7 +488,7 @@ there is any sign of collision.
 
 5. If the edit surface changes, add another comment before touching the new
    files. At completion, close the bead with a reason that states Mail was
-   unavailable, then run `br sync --flush-only` and commit the code plus
+   unavailable, then run `agl sync --flush-only` and commit the code plus
    `.beads/` changes together.
 
 6. If you find old `in_progress` work while Mail is degraded, use the stale
@@ -497,8 +497,8 @@ there is any sign of collision.
    longer active.
 
 This protocol does not replace Agent Mail. It is a shared audit trail for
-degraded sessions so abandoned work can be found through `br list --status
-in_progress --json`, `br comments list <id> --json`, and git history.
+degraded sessions so abandoned work can be found through `agl list --status
+in_progress --json`, `agl comments list <id> --json`, and git history.
 
 ---
 
@@ -514,7 +514,7 @@ import subprocess
 class BrError(RuntimeError):
     def __init__(self, exit_code, envelope, partial, stdout, stderr):
         error = envelope.get("error", {})
-        message = error.get("message") or f"br exited {exit_code}"
+        message = error.get("message") or f"agl exited {exit_code}"
         super().__init__(message)
         self.exit_code = exit_code
         self.envelope = envelope
@@ -542,9 +542,9 @@ def _parse_json_documents(text):
 
 
 def br_command(*args):
-    """Run br command and return parsed stdout JSON."""
+    """Run agl command and return parsed stdout JSON."""
     result = subprocess.run(
-        ['br', '--json', *args],
+        ['agl', '--json', *args],
         capture_output=True,
         text=True,
         check=False,
@@ -602,8 +602,8 @@ function parseJsonDocuments(text) {
   return docs;
 }
 
-function br(...args) {
-  const result = spawnSync('br', ['--json', ...args], {
+function agl(...args) {
+  const result = spawnSync('agl', ['--json', ...args], {
     encoding: 'utf-8',
     stdio: ['ignore', 'pipe', 'pipe']
   });
@@ -614,7 +614,7 @@ function br(...args) {
     const last = docs[docs.length - 1];
     const envelope = last && typeof last === 'object' && 'error' in last ? last : {};
     const error = envelope.error || {};
-    const err = new Error(error.message || `br exited ${result.status}`);
+    const err = new Error(error.message || `agl exited ${result.status}`);
     err.exitCode = result.status;
     err.code = error.code;
     err.hint = error.hint;
@@ -627,12 +627,12 @@ function br(...args) {
 }
 
 // Find ready work
-const ready = br('ready', '--limit', '5');
+const ready = agl('ready', '--limit', '5');
 console.log(`Found ${ready.length} ready issues`);
 
 // Claim and work
 if (ready.length > 0) {
-  br('update', ready[0].id, '--claim');
+  agl('update', ready[0].id, '--claim');
 }
 ```
 
@@ -640,16 +640,16 @@ if (ready.length > 0) {
 
 ```bash
 # Get IDs of all ready issues
-br ready --json | jq -r '.[].id'
+agl ready --json | jq -r '.[].id'
 
 # Get high-priority bugs
-br list --json -t bug -p 0 -p 1 | jq '.issues[] | "\(.id): \(.title)"'
+agl list --json -t bug -p 0 -p 1 | jq '.issues[] | "\(.id): \(.title)"'
 
 # Count by status
-br list --json -a | jq '.issues | group_by(.status) | map({status: .[0].status, count: length})'
+agl list --json -a | jq '.issues | group_by(.status) | map({status: .[0].status, count: length})'
 
 # Find my assigned work
-br list --json --assignee $(whoami) | jq '.issues[].title'
+agl list --json --assignee $(whoami) | jq '.issues[].title'
 ```
 
 ---
@@ -679,7 +679,7 @@ With `--json`, the machine-readable result is written to stdout: successful comm
   "error": {
     "code": "ISSUE_NOT_FOUND",
     "message": "Issue not found: br-xyz999",
-    "hint": "Run 'br list' to see available issues.",
+    "hint": "Run 'agl list' to see available issues.",
     "retryable": false,
     "context": {
       "searched_id": "br-xyz999"
@@ -707,8 +707,8 @@ def safe_close(issue_id, reason):
 
 ## MCP Server
 
-`br serve` exposes the issue tracker as a Model Context Protocol server. It is
-an alternative to shelling out to `br --json ...` when an MCP-capable agent wants
+`agl serve` exposes the issue tracker as a Model Context Protocol server. It is
+an alternative to shelling out to `agl --json ...` when an MCP-capable agent wants
 tool discovery, resource reads, guided prompts, and structured tool errors.
 
 ### Build and Start
@@ -723,18 +723,18 @@ RUST_LOG=error ./target/release/br serve --actor codex
 Installed binary:
 
 ```bash
-cargo install --git https://github.com/Dicklesworthstone/beads_rust.git beads_rust --locked --features mcp
-RUST_LOG=error br serve --actor codex
+cargo install --git https://github.com/PermutationResearch/agent-ledger.git agent_ledger --locked --features mcp
+RUST_LOG=error agl serve --actor codex
 ```
 
-Transport is stdio. Configure your MCP client to launch `br` as a child process;
+Transport is stdio. Configure your MCP client to launch `agl` as a child process;
 do not point it at a port.
 
 ```json
 {
   "mcpServers": {
-    "br": {
-      "command": "br",
+    "agl": {
+      "command": "agl",
       "args": ["serve", "--actor", "codex"],
       "env": {
         "RUST_LOG": "error"
@@ -838,11 +838,11 @@ These flags enable machine-friendly output:
 
 ```bash
 # Machine-friendly create
-br create "New issue" --silent
+agl create "New issue" --silent
 # Output: br-abc123
 
 # Quiet mode with JSON
-br close br-123 --quiet --json
+agl close br-123 --quiet --json
 # Outputs JSON, no status messages
 ```
 
@@ -868,23 +868,23 @@ export BD_ACTOR="claude-agent"
 export RUST_LOG=error
 
 # Workflow
-br ready --json --limit 10
-br update <id> --claim
+agl ready --json --limit 10
+agl update <id> --claim
 # ... work ...
-br close <id> --reason "Completed by Claude"
-br sync --flush-only  # final JSONL export check before committing .beads/
+agl close <id> --reason "Completed by Claude"
+agl sync --flush-only  # final JSONL export check before committing .beads/
 ```
 
 ### Cursor AI
 
 ```bash
 # Initialize in project
-br init --prefix cursor
+agl init --prefix cursor
 export RUST_LOG=error
 
 # Use with Cursor's tool system
-br ready --json
-br show <id> --json
+agl ready --json
+agl show <id> --json
 ```
 
 ### Aider
@@ -894,15 +894,15 @@ br show <id> --json
 export BD_ACTOR="aider-$(date +%Y%m%d)"
 
 # Check work before session
-br ready --json | head -5
+agl ready --json | head -5
 ```
 
 ### GitHub Copilot Workspace
 
 ```bash
 # Copilot-friendly workflow
-br ready --json --assignee copilot
-br update <id> --status in_progress --assignee copilot
+agl ready --json --assignee copilot
+agl update <id> --status in_progress --assignee copilot
 ```
 
 ---
@@ -916,15 +916,15 @@ br update <id> --status in_progress --assignee copilot
 3. **Set `BD_ACTOR`** for audit trail attribution
 4. **Use `--claim`** for atomic status+assignee updates
 5. **Create discovered issues** with `--deps discovered-from:<id>`
-6. **Run a final JSONL export check** at session end with `br sync --flush-only`
-7. **Use `br ready`** to find actionable work
+6. **Run a final JSONL export check** at session end with `agl sync --flush-only`
+7. **Use `agl ready`** to find actionable work
 8. **Include reasons** when closing issues
 9. **Use degraded comments** only when Agent Mail reservations are unavailable
 
 ### DON'T
 
 1. **Don't parse human output** - use `--json` instead
-2. **Don't edit JSONL directly** - always use br commands
+2. **Don't edit JSONL directly** - always use agl commands
 3. **Don't skip sync** - other agents need your changes
 4. **Don't hold issues indefinitely** - close or unassign if stuck
 5. **Don't create duplicate issues** - search first
@@ -934,10 +934,10 @@ br update <id> --status in_progress --assignee copilot
 
 ```bash
 # Session start
-br ready --json > /tmp/session_start.json
+agl ready --json > /tmp/session_start.json
 
 # Session end checklist
-br sync --flush-only  # idempotent; mutations normally auto-flushed already
+agl sync --flush-only  # idempotent; mutations normally auto-flushed already
 git add .beads/
 git commit -m "Update issues"
 ```
@@ -946,30 +946,30 @@ git commit -m "Update issues"
 
 ```bash
 # Use lock timeout for busy databases
-br list --json --lock-timeout 5000
+agl list --json --lock-timeout 5000
 
 # Check for stale data
-br sync --status --json
+agl sync --status --json
 ```
 
 ---
 
-## Integration with bv (beads_viewer)
+## Integration with aglv (agent-ledger-viewer)
 
-For advanced analysis, use `bv` robot commands:
+For advanced analysis, use `aglv` robot commands:
 
 ```bash
 # Priority analysis
-bv --robot-priority | jq '.recommendations[0]'
+aglv --robot-priority | jq '.recommendations[0]'
 
 # Dependency insights
-bv --robot-insights | jq '.Bottlenecks'
+aglv --robot-insights | jq '.Bottlenecks'
 
 # Execution plan
-bv --robot-plan | jq '.parallel_groups'
+aglv --robot-plan | jq '.parallel_groups'
 ```
 
-See [AGENTS.md](../AGENTS.md) for detailed bv integration.
+See [AGENTS.md](../AGENTS.md) for detailed aglv integration.
 
 ---
 
@@ -979,41 +979,41 @@ See [AGENTS.md](../AGENTS.md) for detailed bv integration.
 
 **"Database not initialized"**
 ```bash
-br init
+agl init
 ```
 
 **"Issue not found"**
 ```bash
 # Use partial ID matching
-br show abc  # Matches br-abc123
+agl show abc  # Matches br-abc123
 
 # List to find correct ID
-br list --json | jq '.issues[].id'
+agl list --json | jq '.issues[].id'
 ```
 
 **"Database locked"**
 ```bash
 # Increase lock timeout
-br list --json --lock-timeout 10000
+agl list --json --lock-timeout 10000
 ```
 
 **"Cycle detected"**
 ```bash
 # Check for cycles
-br dep cycles --json
+agl dep cycles --json
 
 # Remove problematic dependency
-br dep remove br-123 br-456
+agl dep remove br-123 br-456
 ```
 
 ### Debug Logging
 
 ```bash
 # Enable debug output
-RUST_LOG=debug br ready --json 2>debug.log
+RUST_LOG=debug agl ready --json 2>debug.log
 
 # Verbose mode
-br sync --flush-only -vv
+agl sync --flush-only -vv
 ```
 
 ---

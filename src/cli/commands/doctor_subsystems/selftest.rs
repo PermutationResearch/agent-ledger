@@ -1,4 +1,4 @@
-//! `br doctor --selftest`: drive the installed binary through a full issue
+//! `agl doctor --selftest`: drive the installed binary through a full issue
 //! lifecycle in a throwaway workspace and report a platform receipt.
 //!
 //! Platform-specific breakage (Windows panicking on every command, GitHub
@@ -27,7 +27,7 @@ use std::time::Instant;
 /// Receipt schema identifier.
 pub const SCHEMA_VERSION: &str = "br.doctor.selftest.v1";
 
-/// Everything `br doctor --selftest --json` prints.
+/// Everything `agl doctor --selftest --json` prints.
 #[derive(Debug, Serialize)]
 pub struct SelftestReceipt {
     pub schema_version: &'static str,
@@ -98,7 +98,7 @@ impl Runner {
             let name = key.to_string_lossy();
             if name.starts_with("BD_")
                 || name.starts_with("BEADS_")
-                || name.starts_with("BR_OUTPUT")
+                || name.starts_with("AGL_OUTPUT")
                 || name.starts_with("TOON_")
             {
                 cmd.env_remove(&key);
@@ -106,7 +106,7 @@ impl Runner {
         }
         // Pin discovery to the throwaway workspace. The temp root can sit
         // inside a real workspace (a TMPDIR under a checkout), and without
-        // this the child `br init` would walk up to that tracker and refuse
+        // this the child `agl init` would walk up to that tracker and refuse
         // to touch it, failing the selftest for a reason that has nothing to
         // do with this binary or filesystem.
         cmd.env("BEADS_DIR", self.root.join(".beads"));
@@ -507,7 +507,7 @@ fn run_lifecycle(runner: &mut Runner) {
     runner.ok("sync --witness", &["sync", "--witness", "--robot"]);
     runner.step("bare sync refused", &["sync"], |output| {
         if output.status.success() {
-            Err("bare `br sync` must exit non-zero".to_string())
+            Err("bare `agl sync` must exit non-zero".to_string())
         } else {
             Ok(())
         }
@@ -550,7 +550,7 @@ fn run_lifecycle(runner: &mut Runner) {
     );
 }
 
-/// The `.beads` directory `br where` printed (first non-empty stdout line).
+/// The `.beads` directory `agl where` printed (first non-empty stdout line).
 fn runner_root_from_where(output: &Output) -> PathBuf {
     let text = String::from_utf8_lossy(&output.stdout);
     PathBuf::from(
@@ -609,7 +609,7 @@ pub fn execute(args: &DoctorArgs, ctx: &OutputContext) -> Result<()> {
     let exe = std::env::current_exe().map_err(|err| {
         BeadsError::validation(
             "selftest",
-            format!("cannot locate the br executable: {err}"),
+            format!("cannot locate the agl executable: {err}"),
         )
     })?;
     let mut builder = tempfile::Builder::new();

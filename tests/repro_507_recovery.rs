@@ -12,7 +12,7 @@
 
 mod common;
 
-use beads_rust::franken_sync::{Connection, SqliteValue};
+use agent_ledger::franken_sync::{Connection, SqliteValue};
 use common::cli::{BrWorkspace, extract_json_payload, run_br, run_br_with_env};
 use serde_json::Value;
 use std::fs::{self, OpenOptions};
@@ -23,7 +23,7 @@ const WAL_ONLY_TITLE: &str = "GH507 committed title only in WAL";
 const PENDING: &str = "GH507 WAL-only pending receipt";
 
 fn isolated_test(name: &str) -> bool {
-    const CHILD_ENV: &str = "BR_TEST_ISOLATED_507_CLI_RECOVERY";
+    const CHILD_ENV: &str = "AGL_TEST_ISOLATED_507_CLI_RECOVERY";
     if std::env::var(CHILD_ENV).as_deref() == Ok(name) {
         return false;
     }
@@ -184,7 +184,7 @@ fn current_workspace_with_damage(pending: bool, damage: Option<Damage>) -> BrWor
     let wal = fs::read(workspace.root.join(".beads/beads.db-wal")).unwrap();
     assert_eq!(
         u32::from_be_bytes(main[60..64].try_into().unwrap()),
-        u32::try_from(beads_rust::storage::schema::CURRENT_SCHEMA_VERSION).unwrap(),
+        u32::try_from(agent_ledger::storage::schema::CURRENT_SCHEMA_VERSION).unwrap(),
         "#507 is independent of an old schema"
     );
     for sentinel in std::iter::once(WAL_ONLY_TITLE).chain(pending.then_some(PENDING)) {
@@ -236,7 +236,7 @@ fn write_stale_page(db: &Path, offset: usize, page: &[u8]) {
 
 /// Root page number and page size of the B-tree named `name`.
 fn tree_root_page(connection: &Connection, name: &str) -> (usize, usize) {
-    let integer = |row: beads_rust::franken_sync::Row| {
+    let integer = |row: agent_ledger::franken_sync::Row| {
         row.get(0)
             .and_then(SqliteValue::as_integer)
             .and_then(|value| usize::try_from(value).ok())
@@ -472,7 +472,7 @@ fn doctor_names_poisoned_index_and_routes_to_explicit_recovery() {
     );
     assert_eq!(
         refusal["evidence"]["recovery_command"],
-        "br doctor migrate-schema recover"
+        "agl doctor migrate-schema recover"
     );
     assert_eq!(refusal["evidence"]["generic_repair_safe"], false);
     assert_eq!(protected_payload(&workspace), before);
@@ -611,7 +611,7 @@ fn corrupt_wal_and_live_peer_refuse_before_live_index_quarantine() {
             fs::write(wal_path, wal).unwrap();
             None
         } else {
-            Some(beads_rust::sync::DatabaseOpenerLease::register(&db).unwrap())
+            Some(agent_ledger::sync::DatabaseOpenerLease::register(&db).unwrap())
         };
         let before = protected_payload(&workspace);
         let refused = run_br(
@@ -652,7 +652,7 @@ fn sole_opener_contention_does_not_latch_startup_recovery_532() {
     let workspace = current_workspace(false);
     let poisoned = poison_index(&workspace);
     let db = workspace.root.join(".beads/beads.db");
-    let peer = beads_rust::sync::DatabaseOpenerLease::register(&db).unwrap();
+    let peer = agent_ledger::sync::DatabaseOpenerLease::register(&db).unwrap();
     let before = protected_payload(&workspace);
     assert!(recovery_runs(&workspace).is_empty());
     for attempt in 0..3 {
@@ -825,10 +825,10 @@ fn poisoned_index_with_prior_index_damage_recovers_then_reindexes() {
     let error = format!("{}{}", list.stdout, list.stderr);
     assert!(error.contains("corrupt indexes"), "{error}");
     assert!(
-        error.contains("br doctor migrate-schema recover"),
+        error.contains("agl doctor migrate-schema recover"),
         "{error}"
     );
-    assert!(error.contains("br doctor --repair-indexes"), "{error}");
+    assert!(error.contains("agl doctor --repair-indexes"), "{error}");
     assert_eq!(protected_payload(&workspace), before);
     assert_eq!(
         fs::read(workspace.root.join(".beads/beads.db-shm")).unwrap(),
@@ -840,7 +840,7 @@ fn poisoned_index_with_prior_index_damage_recovers_then_reindexes() {
     let receipt = recover(&workspace, "damaged_recovery");
     assert_eq!(
         receipt["index_corruption"]["remediation"],
-        "br doctor --repair-indexes"
+        "agl doctor --repair-indexes"
     );
     assert_eq!(
         receipt["index_corruption"]["index_entries_without_table_rows"],
@@ -862,7 +862,7 @@ fn poisoned_index_with_prior_index_damage_recovers_then_reindexes() {
         damaged["message"]
             .as_str()
             .unwrap()
-            .contains("br doctor --repair-indexes"),
+            .contains("agl doctor --repair-indexes"),
         "{damaged}"
     );
 
@@ -954,7 +954,7 @@ fn poisoned_index_with_rows_missing_from_their_table_warns_before_reindex() {
     let list = run_br(&workspace, ["list", "--json"], "lost_row_list_refused");
     assert!(!list.status.success());
     let error = format!("{}{}", list.stdout, list.stderr);
-    assert!(error.contains("br doctor --repair-indexes"), "{error}");
+    assert!(error.contains("agl doctor --repair-indexes"), "{error}");
     assert!(
         error.contains("may have been lost from the table"),
         "{error}"
@@ -1135,7 +1135,7 @@ fn header_only_wal_poison_with_index_damage_falls_back_to_the_full_rehearsal() {
     assert!(!list.status.success());
     let error = format!("{}{}", list.stdout, list.stderr);
     assert!(error.contains("corrupt indexes"), "{error}");
-    assert!(error.contains("br doctor --repair-indexes"), "{error}");
+    assert!(error.contains("agl doctor --repair-indexes"), "{error}");
     assert_eq!(protected_payload(&workspace), before);
     assert_eq!(
         fs::read(workspace.root.join(".beads/beads.db-shm")).unwrap(),
@@ -1179,7 +1179,7 @@ fn header_only_wal_poison_with_index_damage_falls_back_to_the_full_rehearsal() {
     assert_eq!(receipt["backup_scope"], "complete-family", "{receipt}");
     assert_eq!(
         receipt["index_corruption"]["remediation"],
-        "br doctor --repair-indexes"
+        "agl doctor --repair-indexes"
     );
     assert_eq!(protected_payload(&workspace), before);
 }

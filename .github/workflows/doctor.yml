@@ -2,9 +2,9 @@ name: Doctor
 
 # Doctor surface integration (Phase 8 of the world-class-doctor-mode skill).
 #
-# Runs `br doctor health --json` against the repo's own `.beads/` and
+# Runs `agl doctor health --json` against the repo's own `.beads/` and
 # fails the job if the workspace reports anything non-healthy. Also
-# runs `br doctor capabilities --format json` to lock the contract
+# runs `agl doctor capabilities --format json` to lock the contract
 # shape and emits a regression-check stub for `scorecard_history.jsonl`.
 #
 # Action pin policy: every action is sha-pinned (per
@@ -27,7 +27,7 @@ env:
   CARGO_TERM_COLOR: always
   RUST_BACKTRACE: 1
   RUST_LOG: error
-  BR_NO_AUTOFLUSH: 1
+  AGL_NO_AUTOFLUSH: 1
 
 permissions:
   contents: read
@@ -48,14 +48,14 @@ jobs:
       - name: Cache cargo
         uses: Swatinem/rust-cache@f0d9c3887740aee45f6153b24b3a6b815192ec16  # v2.9.1
 
-      - name: Build br (release)
+      - name: Build agl (release)
         run: cargo build --release
 
       - name: Doctor health (own .beads/)
         id: health
         run: |
           set -euo pipefail
-          # `br doctor health` exits 1 when findings are present
+          # `agl doctor health` exits 1 when findings are present
           # (DoctorExitCode::FindingsPresent). Under `set -euo pipefail` that
           # exit propagates through the pipe and kills the step BEFORE the
           # informational `::warning::` branch below has a chance to fire.

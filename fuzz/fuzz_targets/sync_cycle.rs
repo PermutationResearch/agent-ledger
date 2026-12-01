@@ -2,13 +2,13 @@
 
 mod common;
 
-use beads_rust::model::{DependencyType, Issue, Priority, Status};
-use beads_rust::storage::SqliteStorage;
-use beads_rust::sync::{
+use agent_ledger::model::{DependencyType, Issue, Priority, Status};
+use agent_ledger::storage::SqliteStorage;
+use agent_ledger::sync::{
     ExportConfig, ImportConfig, OrphanMode, compute_jsonl_hash, compute_staleness,
     ensure_no_conflict_markers, export_to_jsonl, import_from_jsonl, preflight_import,
 };
-use beads_rust::validation::IssueValidator;
+use agent_ledger::validation::IssueValidator;
 use chrono::Utc;
 use common::{BuiltInIssueCursorExt, ByteCursor};
 use libfuzzer_sys::fuzz_target;

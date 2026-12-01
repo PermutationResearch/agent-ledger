@@ -106,8 +106,8 @@ fn setup_diverse_workspace() -> (BrWorkspace, Vec<String>) {
     );
     assert!(issue4.status.success());
     let id4 = parse_created_id(&issue4.stdout);
-    // beads_rust#301: terminal-state transitions go through `br close` so
-    // close-policy fires uniformly. `br update --status closed` is rejected.
+    // beads_rust#301: terminal-state transitions go through `agl close` so
+    // close-policy fires uniformly. `agl update --status closed` is rejected.
     run_br(
         &workspace,
         ["close", &id4, "--reason", "fixture: closed in setup"],
@@ -163,7 +163,7 @@ fn setup_diverse_workspace() -> (BrWorkspace, Vec<String>) {
 // BASIC LISTING TESTS
 // =============================================================================
 
-/// GitHub #475: `br list --tree` groups dotted child IDs under their parent
+/// GitHub #475: `agl list --tree` groups dotted child IDs under their parent
 /// with box-drawing connectors so the hierarchy is visible at a glance.
 #[test]
 fn e2e_list_tree_output_groups_children_under_parents() {
@@ -251,7 +251,7 @@ fn strip_csi(text: &str) -> String {
     out
 }
 
-/// GitHub #498: with colour enabled, `br list --tree` (and its `--pretty`
+/// GitHub #498: with colour enabled, `agl list --tree` (and its `--pretty`
 /// and `search` siblings) rendered every ANSI escape as literal
 /// `\u{1b}[38;5;10m` text because the already-styled line was routed through
 /// the untrusted-text sanitizer. Colour is forced through config here (and
@@ -1406,7 +1406,7 @@ fn e2e_list_custom_type() {
     );
 }
 
-/// Regression for GitHub #463: text-mode `br list --limit N` with no other
+/// Regression for GitHub #463: text-mode `agl list --limit N` with no other
 /// filter used an `INDEXED BY` hint the planner could refuse, so the command
 /// failed with "internal error: no query solution".
 #[test]

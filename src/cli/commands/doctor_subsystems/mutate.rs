@@ -1,5 +1,5 @@
 //! `mutate()` — the single chokepoint for every disk write performed by
-//! `br doctor --repair` (R-001).
+//! `agl doctor --repair` (R-001).
 //!
 //! ## Contract
 //!
@@ -379,12 +379,12 @@ struct DbActionRecord<'a> {
     affected_predicate: Option<String>,
     /// Workspace-relative paths of the JSON snapshot files written by
     /// this DbExec, one per `affected_tables` entry. Empty for
-    /// non-DbExec ops. Recorded so `br doctor undo` can replay the
+    /// non-DbExec ops. Recorded so `agl doctor undo` can replay the
     /// exact snapshots that were taken before the SQL fired.
     #[serde(skip_serializing_if = "Vec::is_empty", default)]
     db_snapshots: Vec<String>,
     /// `sha256:<hex>` digests of each `db_snapshots` body, in the same
-    /// order. Recorded so `br doctor undo` can verify that the on-disk
+    /// order. Recorded so `agl doctor undo` can verify that the on-disk
     /// snapshot file has not been tampered with between the forward
     /// DbExec and the replay. Without this binding, an attacker
     /// (or a buggy out-of-band tool) editing
@@ -561,7 +561,7 @@ fn fsync_dir(dir: &Path) -> std::io::Result<()> {
     crate::util::sync_directory_best_effort(dir)
 }
 
-/// The single disk-mutation chokepoint for `br doctor --repair`.
+/// The single disk-mutation chokepoint for `agl doctor --repair`.
 ///
 /// See the module-level documentation for the 8-step contract.
 ///
@@ -792,7 +792,7 @@ fn mutate_db(
                 // The body-level sha256 is computed by `snapshot_db_table`
                 // BEFORE the snapshot file is written and returned here in
                 // `artifact.sha256_prefixed`. Recording it in
-                // actions.jsonl is what gives `br doctor undo` a way to
+                // actions.jsonl is what gives `agl doctor undo` a way to
                 // detect snapshot-file tampering between the forward
                 // DbExec and the replay — closing the round-2 follow-up
                 // gap on hash-binding the snapshot to the action.
@@ -904,7 +904,7 @@ fn sha256_file_hex_prefixed(path: &Path) -> std::io::Result<String> {
 /// snapshotting used a separate connection: an external writer could
 /// have committed a change between `read_conn.close()` and the
 /// `BEGIN IMMEDIATE` on the writer connection, and the snapshot would
-/// have missed that data. Restoring such a snapshot during `br doctor
+/// have missed that data. Restoring such a snapshot during `agl doctor
 /// undo` would silently destroy the concurrent writer's commit.
 ///
 /// Holding the reserved/exclusive lock for the entire snapshot-then-
@@ -1002,7 +1002,7 @@ fn run_db_exec(
 /// Returned by [`snapshot_db_table`] / [`run_db_exec`]. Pairs the
 /// snapshot file's on-disk path with the `sha256:<hex>` digest of the
 /// body that was just written. The digest is recorded in
-/// `actions.jsonl` and re-verified by `br doctor undo` to detect
+/// `actions.jsonl` and re-verified by `agl doctor undo` to detect
 /// tampering of the snapshot file between the forward DbExec and the
 /// replay — closing the round-2 follow-up gap where an attacker editing
 /// the snapshot body could inject rows on undo.
@@ -1256,7 +1256,7 @@ fn run_db_migrate(
             // The atomic wrapper already attempted ROLLBACK. Best-effort
             // restore from the pre-migrate snapshot so the live DB is
             // in a known state for callers that don't immediately invoke
-            // `br doctor undo`. The chokepoint's actions.jsonl line is
+            // `agl doctor undo`. The chokepoint's actions.jsonl line is
             // still written by the caller — recording the failed attempt
             // is itself part of the audit contract.
             if let Err(restore_err) = fs::copy(&snapshot_path, db_path) {
@@ -1411,7 +1411,7 @@ fn execute_atomic(
 /// 5. Read each target AGAIN and compute `after_hash`.
 /// 6. Append one `actions.jsonl` line per target with `op = "legacy_op"`,
 ///    `fixer_id` = the supplied identifier, and any closure error so
-///    `br doctor undo` can replay the verbatim backup via its existing
+///    `agl doctor undo` can replay the verbatim backup via its existing
 ///    `WriteFile`-from-backup recovery (the default branch of
 ///    [`super::surface::restore_one`] handles any non-rename, non-db
 ///    op by restoring the verbatim backup).
@@ -1528,7 +1528,7 @@ where
             error: legacy_error.clone(),
         };
         let mut line = serde_json::to_string(&record).map_err(BeadsError::Json)?;
-        // Tag whether the target file existed pre-mutation so `br
+        // Tag whether the target file existed pre-mutation so `agl
         // doctor undo` (when extended) can tell the difference between
         // "restore from verbatim backup" and "remove the post-creation
         // file" — the legacy ops currently only mutate existing files,
@@ -2473,7 +2473,7 @@ mod tests {
         use proptest::prelude::*;
 
         /// Build a MutateContext for repo `tmp` with a distinct `run` id.
-        /// Each `br doctor --repair` invocation gets its own run-dir, so
+        /// Each `agl doctor --repair` invocation gets its own run-dir, so
         /// modelling "repair twice" requires two distinct run-dirs — a
         /// single shared ctx would collide on the backup path (and a
         /// chmod-to-readonly would even make the shared backup

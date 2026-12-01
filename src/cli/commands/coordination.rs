@@ -23,7 +23,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::path::Path;
 
-/// Execute `br coordination status`.
+/// Execute `agl coordination status`.
 ///
 /// # Errors
 ///
@@ -37,7 +37,7 @@ pub fn execute_status(
     execute_status_inner(args, cli, outer_ctx, &beads_dir, None, None)
 }
 
-/// Execute `br coordination status` using the caller's pre-opened storage.
+/// Execute `agl coordination status` using the caller's pre-opened storage.
 ///
 /// # Errors
 ///
@@ -111,7 +111,7 @@ fn execute_status_inner(
 }
 
 /// Build the shared coordination status envelope without offline Agent Mail
-/// snapshots. MCP serve uses this path to mirror `br coordination status --json`
+/// snapshots. MCP serve uses this path to mirror `agl coordination status --json`
 /// while keeping the resource read-only and filesystem-local.
 pub(crate) fn build_coordination_status_without_snapshots(
     storage: &SqliteStorage,
@@ -452,7 +452,7 @@ fn workspace_counts(
     storage: &SqliteStorage,
     ready_statuses: &[String],
 ) -> Result<CoordinationWorkspaceCounts> {
-    // Honour `workflow.status_groups.ready` exactly as `br ready` does.
+    // Honour `workflow.status_groups.ready` exactly as `agl ready` does.
     let ready_filters = ReadyFilters {
         ready_statuses: ready_statuses.to_vec(),
         ..ReadyFilters::default()

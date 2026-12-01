@@ -15,7 +15,7 @@ mod common;
 
 use common::cli::extract_json_payload;
 
-/// Number of issues in a `list --json` payload: br paginates
+/// Number of issues in a `list --json` payload: agl paginates
 /// (`{"issues": [...], ...}`) while bd prints a bare array.
 fn issue_count(value: &serde_json::Value) -> usize {
     value.as_array().map_or_else(
@@ -63,7 +63,7 @@ fn conformance_title_very_long() {
     let workspace = ConformanceWorkspace::new();
     workspace.init_both();
 
-    // Create a title that's at the limit (500 chars is the limit in br)
+    // Create a title that's at the limit (500 chars is the limit in agl)
     let long_title: String = "A".repeat(500);
 
     let br_out = workspace.run_br(["create", &long_title, "--json"], "create_long");
@@ -79,7 +79,7 @@ fn conformance_title_very_long() {
     assert_eq!(
         br_out.status.success(),
         bd_out.status.success(),
-        "br and bd should have same success/failure for long title"
+        "agl and bd should have same success/failure for long title"
     );
 
     if br_out.status.success() {
@@ -118,7 +118,7 @@ fn conformance_title_empty() {
     );
 
     // Both should fail for empty title
-    assert!(!br_out.status.success(), "br should reject empty title");
+    assert!(!br_out.status.success(), "agl should reject empty title");
     assert!(!bd_out.status.success(), "bd should reject empty title");
 
     info!("conformance_title_empty: PASS");
@@ -149,7 +149,7 @@ fn conformance_sql_injection_title() {
     // Both should succeed - the SQLi attempt should be stored as literal text
     assert!(
         br_out.status.success(),
-        "br should accept SQLi as literal: {}",
+        "agl should accept SQLi as literal: {}",
         br_out.stderr
     );
     assert!(
@@ -160,7 +160,7 @@ fn conformance_sql_injection_title() {
 
     // Verify the title is stored literally
     let br_json = extract_json_payload(&br_out.stdout);
-    let br_value: Value = serde_json::from_str(&br_json).expect("parse br json");
+    let br_value: Value = serde_json::from_str(&br_json).expect("parse agl json");
     assert_eq!(
         br_value.get("title").and_then(|v| v.as_str()),
         Some(sqli_title),
@@ -171,7 +171,7 @@ fn conformance_sql_injection_title() {
     let br_list = workspace.run_br(["list", "--json"], "list_after_sqli");
     assert!(
         br_list.status.success(),
-        "br list should work after SQLi attempt"
+        "agl list should work after SQLi attempt"
     );
 
     info!("conformance_sql_injection_title: PASS");
@@ -214,7 +214,7 @@ fn conformance_sql_injection_desc() {
     // Both should succeed
     assert!(
         br_out.status.success(),
-        "br should handle SQLi in desc: {}",
+        "agl should handle SQLi in desc: {}",
         br_out.stderr
     );
     assert!(
@@ -247,7 +247,7 @@ fn conformance_priority_boundary_0() {
 
     assert!(
         br_out.status.success(),
-        "br should accept priority 0: {}",
+        "agl should accept priority 0: {}",
         br_out.stderr
     );
     assert!(
@@ -294,7 +294,7 @@ fn conformance_priority_boundary_4() {
 
     assert!(
         br_out.status.success(),
-        "br should accept priority 4: {}",
+        "agl should accept priority 4: {}",
         br_out.stderr
     );
     assert!(
@@ -358,7 +358,7 @@ fn conformance_priority_invalid_5() {
     );
 
     // Both should reject priority 5
-    assert!(!br_out.status.success(), "br should reject priority 5");
+    assert!(!br_out.status.success(), "agl should reject priority 5");
     assert!(!bd_out.status.success(), "bd should reject priority 5");
 
     info!("conformance_priority_invalid_5: PASS");
@@ -392,7 +392,7 @@ fn conformance_priority_invalid_neg() {
     // Both should reject negative priority
     assert!(
         !br_out.status.success(),
-        "br should reject negative priority"
+        "agl should reject negative priority"
     );
     assert!(
         !bd_out.status.success(),
@@ -429,10 +429,10 @@ fn conformance_id_format_validation() {
             &format!("show_invalid_{}", invalid_id.replace('-', "_")),
         );
 
-        // br should reject invalid IDs (strict validation)
+        // agl should reject invalid IDs (strict validation)
         assert!(
             !br_out.status.success(),
-            "br should reject invalid id '{}': {}",
+            "agl should reject invalid id '{}': {}",
             invalid_id,
             br_out.stderr
         );
@@ -474,7 +474,7 @@ fn conformance_unicode_handling() {
 
         assert!(
             br_out.status.success(),
-            "br should handle unicode '{}': {}",
+            "agl should handle unicode '{}': {}",
             title,
             br_out.stderr
         );
@@ -487,7 +487,7 @@ fn conformance_unicode_handling() {
 
         // Verify title is preserved
         let br_json: Value =
-            serde_json::from_str(&extract_json_payload(&br_out.stdout)).expect("parse br json");
+            serde_json::from_str(&extract_json_payload(&br_out.stdout)).expect("parse agl json");
         assert_eq!(
             br_json.get("title").and_then(|v| v.as_str()),
             Some(*title),
@@ -523,7 +523,7 @@ fn conformance_rapid_creates_50() {
         let br_out = workspace.run_br(["create", &title, "--json"], &label);
         assert!(
             br_out.status.success(),
-            "br create {} failed: {}",
+            "agl create {} failed: {}",
             i,
             br_out.stderr
         );
@@ -551,18 +551,18 @@ fn conformance_rapid_creates_50() {
     let br_list = workspace.run_br(["list", "--json"], "list_final");
     let bd_list = workspace.run_bd(["list", "--json"], "list_final");
 
-    assert!(br_list.status.success(), "br list failed");
+    assert!(br_list.status.success(), "agl list failed");
     assert!(bd_list.status.success(), "bd list failed");
 
     let br_json: Value =
-        serde_json::from_str(&extract_json_payload(&br_list.stdout)).expect("parse br list");
+        serde_json::from_str(&extract_json_payload(&br_list.stdout)).expect("parse agl list");
     let bd_json: Value =
         serde_json::from_str(&extract_json_payload(&bd_list.stdout)).expect("parse bd list");
 
     let br_count = issue_count(&br_json);
     let bd_count = issue_count(&bd_json);
 
-    assert_eq!(br_count, count, "br should have {} issues", count);
+    assert_eq!(br_count, count, "agl should have {} issues", count);
     assert_eq!(bd_count, count, "bd should have {} issues", count);
 
     info!("conformance_rapid_creates_50: PASS");
@@ -589,7 +589,7 @@ fn conformance_rapid_updates_100() {
     let br_json: Value = serde_json::from_str(&extract_json_payload(&br_create.stdout)).unwrap();
     let bd_json: Value = serde_json::from_str(&extract_json_payload(&bd_create.stdout)).unwrap();
 
-    let br_id = br_json.get("id").and_then(|v| v.as_str()).expect("br id");
+    let br_id = br_json.get("id").and_then(|v| v.as_str()).expect("agl id");
     let bd_id = bd_json.get("id").and_then(|v| v.as_str()).expect("bd id");
 
     let start = Instant::now();
@@ -604,7 +604,7 @@ fn conformance_rapid_updates_100() {
 
         assert!(
             br_out.status.success(),
-            "br update {} failed: {}",
+            "agl update {} failed: {}",
             i,
             br_out.stderr
         );
@@ -685,7 +685,7 @@ fn conformance_large_dep_graph_100() {
 
         assert!(
             br_out.status.success(),
-            "br dep add {} -> {} failed: {}",
+            "agl dep add {} -> {} failed: {}",
             br_ids[i],
             br_ids[i - 1],
             br_out.stderr
@@ -722,7 +722,7 @@ fn conformance_large_dep_graph_100() {
 
     assert_eq!(
         br_count, bd_count,
-        "br and bd should have same ready count: br={} bd={}",
+        "agl and bd should have same ready count: br={} bd={}",
         br_count, bd_count
     );
 
@@ -822,7 +822,7 @@ fn conformance_many_labels_20() {
     let br_json: Value = serde_json::from_str(&extract_json_payload(&br_create.stdout)).unwrap();
     let bd_json: Value = serde_json::from_str(&extract_json_payload(&bd_create.stdout)).unwrap();
 
-    let br_id = br_json.get("id").and_then(|v| v.as_str()).expect("br id");
+    let br_id = br_json.get("id").and_then(|v| v.as_str()).expect("agl id");
     let bd_id = bd_json.get("id").and_then(|v| v.as_str()).expect("bd id");
 
     let label_count = 20;
@@ -837,7 +837,7 @@ fn conformance_many_labels_20() {
 
         assert!(
             br_out.status.success(),
-            "br label add failed: {}",
+            "agl label add failed: {}",
             br_out.stderr
         );
         assert!(
@@ -884,7 +884,7 @@ fn conformance_many_labels_20() {
 
     assert_eq!(
         br_labels, label_count,
-        "br should have {} labels",
+        "agl should have {} labels",
         label_count
     );
     assert_eq!(
@@ -916,7 +916,7 @@ fn conformance_many_comments_20() {
     let br_json: Value = serde_json::from_str(&extract_json_payload(&br_create.stdout)).unwrap();
     let bd_json: Value = serde_json::from_str(&extract_json_payload(&bd_create.stdout)).unwrap();
 
-    let br_id = br_json.get("id").and_then(|v| v.as_str()).expect("br id");
+    let br_id = br_json.get("id").and_then(|v| v.as_str()).expect("agl id");
     let bd_id = bd_json.get("id").and_then(|v| v.as_str()).expect("bd id");
 
     let comment_count = 20;
@@ -931,7 +931,7 @@ fn conformance_many_comments_20() {
 
         assert!(
             br_out.status.success(),
-            "br comment add {} failed: {}",
+            "agl comment add {} failed: {}",
             i,
             br_out.stderr
         );
@@ -965,7 +965,7 @@ fn conformance_many_comments_20() {
 
     assert_eq!(
         br_count, comment_count,
-        "br should have {} comments",
+        "agl should have {} comments",
         comment_count
     );
     assert_eq!(
@@ -1110,7 +1110,7 @@ fn conformance_missing_beads_dir() {
     );
 
     // Both should fail (no workspace)
-    assert!(!br_out.status.success(), "br should fail without init");
+    assert!(!br_out.status.success(), "agl should fail without init");
     assert!(!bd_out.status.success(), "bd should fail without init");
 
     info!("conformance_missing_beads_dir: PASS");
@@ -1126,7 +1126,7 @@ fn conformance_invalid_jsonl_import() {
     let workspace = ConformanceWorkspace::new();
     workspace.init_both();
 
-    // Write malformed JSONL to br workspace
+    // Write malformed JSONL to agl workspace
     let br_jsonl = workspace.br_root.join(".beads").join("issues.jsonl");
     fs::write(&br_jsonl, "{ invalid json missing close brace\n").expect("write malformed jsonl");
 
@@ -1226,7 +1226,7 @@ fn conformance_schema_version() {
     // Both should pass doctor (schema should be valid)
     assert!(
         br_doctor.status.success(),
-        "br doctor failed (exit {:?}); stdout:\n{}\nstderr:\n{}",
+        "agl doctor failed (exit {:?}); stdout:\n{}\nstderr:\n{}",
         br_doctor.status.code(),
         br_doctor.stdout,
         br_doctor.stderr
@@ -1270,7 +1270,7 @@ fn conformance_double_init() {
     assert_eq!(
         br_init2.status.success(),
         bd_init2.status.success(),
-        "br and bd should handle double init the same way"
+        "agl and bd should handle double init the same way"
     );
 
     info!("conformance_double_init: PASS");
@@ -1312,7 +1312,7 @@ fn conformance_sync_after_delete() {
 
     assert!(
         br_sync.status.success(),
-        "br sync after delete failed: {}",
+        "agl sync after delete failed: {}",
         br_sync.stderr
     );
     assert!(
@@ -1325,7 +1325,7 @@ fn conformance_sync_after_delete() {
 }
 
 // ============================================================================
-// CROSS-PLATFORM TESTS (4 tests) - Note: These primarily verify br behavior
+// CROSS-PLATFORM TESTS (4 tests) - Note: These primarily verify agl behavior
 // ============================================================================
 
 /// Test: UTF-8 file encoding consistency

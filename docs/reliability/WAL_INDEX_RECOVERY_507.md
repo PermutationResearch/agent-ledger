@@ -15,13 +15,13 @@ engine sequence still requires an interruption reproducer.
 
 Stock SQLite writes the same zero-page header, with a valid checksum, whenever
 it is the first connection to a family whose WAL is only its 32-byte header,
-so stock readers of the tracker (bv, the sqlite3 shell) can leave it behind.
+so stock readers of the tracker (aglv, the sqlite3 shell) can leave it behind.
 FrankenSQLite 0.4.6+ admits that exact shape for reads (fsqlite GH#431,
 `e85717e0a`). The first commit still failed with `BusyRecovery` on 0.4.7, which
-was why br retained writable quarantine after enabling live read-only access.
+was why agl retained writable quarantine after enabling live read-only access.
 The pinned 0.4.10 also includes fsqlite GH#443's first-commit fix: this valid
 empty index now needs neither a private read snapshot nor application-level
-quarantine. br's poison and stale probes exclude it, and the operative
+quarantine. agl's poison and stale probes exclude it, and the operative
 quarantine path repeats the exclusion under its existing locks using the
 retained WAL descriptor. A WAL containing even one byte past the header, or
 an index without a valid native-order checksum, does not get this exemption.
@@ -30,7 +30,7 @@ The index contains regenerable state. Committed, unexported records can remain
 in the WAL. Never discard the WAL or rebuild from an older JSONL snapshot to
 work around this admission failure.
 
-## bv interoperability (#555)
+## aglv interoperability (#555)
 
 The reported reader-produced index is valid stock SQLite state, not proof of
 corruption. With a checksummed header-only WAL, 12 independent stock SQLite
@@ -44,7 +44,7 @@ Both index-header copies agree and their native-order checksums validate.
 Main database and WAL bytes stayed unchanged. A stock writer subsequently
 committed through the index while a reader retained its old snapshot; a new
 read saw the commit. These are stock-SQLite observations, not a claim that a
-br build was executed in the authoring environment.
+agl build was executed in the authoring environment.
 
 The viewer already uses `mode=ro` and per-connection `query_only(1)`. These
 protect logical database contents, not immutable SHM bytes. Leave the live
@@ -61,13 +61,13 @@ Regression coverage:
   byte orders and 512/4096/65536-byte pages, refuses unnecessary quarantine
   even with a live namespace, and requires the first engine commit to succeed.
   The old test no longer accepts `BusyRecovery` as an alternative success.
-- In beads_viewer, `TestSQLiteWALReaderInteroperability` uses the actual
+- In agent-ledger-viewer, `TestSQLiteWALReaderInteroperability` uses the actual
   `NewSQLiteReader` against zero-byte and header-only WALs, repeating reads
   and testing a persistent reader, WAL-only updates, snapshot isolation,
   rejected viewer writes, SHM inode preservation, and integrity.
-- `tests/e2e_scripts/bv_wal_interop.py` requires actual br and bv binaries.
-  It exercises repeated `bv --robot-next` reads, subsequent br reads/writes,
-  a real interactive bv in a PTY with observed title refreshes, concurrent
+- `tests/e2e_scripts/bv_wal_interop.py` requires actual agl and aglv binaries.
+  It exercises repeated `aglv --robot-next` reads, subsequent agl reads/writes,
+  a real interactive aglv in a PTY with observed title refreshes, concurrent
   processes pinning main-file and WAL snapshots, and writes after TUI exit.
   The fixture is never exported to JSONL. It requires zero quarantines and
   retains its workspace, command log, terminal transcript, and receipt.
@@ -77,10 +77,10 @@ Run after building the changed repositories:
 
 ```sh
 rch exec -- cargo test --lib franken_sync::wal_index::tests
-# In the beads_viewer checkout:
+# In the agent-ledger-viewer checkout:
 go test ./internal/datasource -run TestSQLiteWALReaderInteroperability -count=12
 go test -race ./internal/datasource -run TestSQLiteWALReaderInteroperability
-# In the beads_rust checkout, with the freshly built binaries:
+# In the agent_ledger checkout, with the freshly built binaries:
 python3 tests/e2e_scripts/bv_wal_interop.py --br /absolute/path/br --bv /absolute/path/bv
 ```
 
@@ -93,21 +93,21 @@ GitHub cloning was blocked in the environment. No GitHub Actions runs were
 present for the initial fix/test commits when checked. This distinction is
 intentional; the added cross-product regression is not reported as passing.
 
-Follow-up binary validation on 2026-10-12 passed against the rebuilt br
-source tree and bv v0.25.2. The br package still reports 0.7.4, but this build
+Follow-up binary validation on 2026-10-12 passed against the rebuilt agl
+source tree and aglv v0.25.2. The agl package still reports 0.7.4, but this build
 links the pinned FrankenSQLite 0.4.10, rather than the released 0.7.4 binary's
 0.4.7. The build disabled only the optional self-update feature and used a
 lower-memory Asupersync compilation profile after repeated compiler OOMs.
 
 The released binary reproduced twelve quarantines in twelve independent
-viewer-reader/write cycles, a quarantine with the actual bv TUI open, and
+viewer-reader/write cycles, a quarantine with the actual aglv TUI open, and
 the reporter's exact SHM hash in three additional CLI cycles. The rebuilt
 binary passed `bv_wal_interop.py` with twelve CLI and twelve TUI update cycles,
 zero recovery directories, observed CLI/TUI freshness, two concurrent
 main-file/WAL snapshots that stayed stable until renewed, and `integrity_check`
-equal to `ok`. The viewer's br subprocess tests also passed with the race
+equal to `ok`. The viewer's agl subprocess tests also passed with the race
 detector for both repeated and persistent readers, including a pinned
-transaction during a br commit; its real TUI test passed eight read/write
+transaction during a agl commit; its real TUI test passed eight read/write
 cycles. Viewer build, vet, and datasource race tests passed.
 
 Negative CLI controls retained the safety boundary: malformed index
@@ -120,7 +120,7 @@ runtime test suite was run.
 
 ## Implemented containment
 
-The existing `br doctor migrate-schema recover` workflow already holds br
+The existing `agl doctor migrate-schema recover` workflow already holds agl
 write authority and sole-opener admission, preserves the complete family,
 rehearses recovery on a private copy, checks protected database/WAL/journal
 bytes, and compares complete logical witnesses before reporting success.
@@ -140,7 +140,7 @@ Before quarantining any index, the preflight:
 
 1. Verifies a retained main-file identity and regular, non-symlink, single-link
    files. It acquires an exclusive engine namespace and an OFD lock spanning
-   SQLite's main-file pending/reserved/shared range. The existing br authority
+   SQLite's main-file pending/reserved/shared range. The existing agl authority
    byte is deliberately outside that range and alone is insufficient to
    exclude an external SQLite reader.
 2. Rechecks the signature under exclusion; validates the WAL header, page-size
@@ -224,7 +224,7 @@ cargo fmt --all -- --check
 These Rust commands were not run in the authoring environment: it has no Rust
 or RCH toolchain. Independent Python/stock-SQLite checks on Linux verified the
 WAL checksum convention, raw SHM salt layout, exclusion of an idle external
-SQLite WAL reader, coexistence with br's distant authority byte, and retention
+SQLite WAL reader, coexistence with agl's distant authority byte, and retention
 of an OFD lock across unrelated descriptor closes. Those checks are not a
 substitute for executing the Rust regressions against FrankenSQLite.
 The restart, close-retry, and CLI regressions added in the follow-up likewise
@@ -251,7 +251,7 @@ artifact sweep or upstream dependency change is part of this containment.
 
 ## Doctor routing
 
-`br doctor` and generic doctor mutation refusal detect #507's exact bounded WAL/index signature, excluding the valid stock empty state, without opening the engine. They report `wal_index_state=initialized_zero_page_poison`, name `br doctor migrate-schema recover`, and explicitly keep generic `doctor --repair` fail-closed so WAL-only data cannot be replaced from stale JSONL.
+`agl doctor` and generic doctor mutation refusal detect #507's exact bounded WAL/index signature, excluding the valid stock empty state, without opening the engine. They report `wal_index_state=initialized_zero_page_poison`, name `agl doctor migrate-schema recover`, and explicitly keep generic `doctor --repair` fail-closed so WAL-only data cannot be replaced from stale JSONL.
 
 
 ## Automatic writable startup recovery

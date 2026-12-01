@@ -361,12 +361,12 @@ fn e2e_env_output_format_json_defaults_count_to_structured_output() {
     let count = common::cli::run_br_with_env(
         &workspace,
         ["count"],
-        [("BR_OUTPUT_FORMAT", "json")],
+        [("AGL_OUTPUT_FORMAT", "json")],
         "count_env_json",
     );
     assert!(
         count.status.success(),
-        "count with BR_OUTPUT_FORMAT=json failed: {}",
+        "count with AGL_OUTPUT_FORMAT=json failed: {}",
         count.stderr
     );
 
@@ -393,12 +393,12 @@ fn e2e_quiet_overrides_env_json_for_list() {
     let list = common::cli::run_br_with_env(
         &workspace,
         ["list", "--quiet"],
-        [("BR_OUTPUT_FORMAT", "json")],
+        [("AGL_OUTPUT_FORMAT", "json")],
         "list_quiet_env_json",
     );
     assert!(
         list.status.success(),
-        "list --quiet with BR_OUTPUT_FORMAT=json failed: {}",
+        "list --quiet with AGL_OUTPUT_FORMAT=json failed: {}",
         list.stderr
     );
     assert!(

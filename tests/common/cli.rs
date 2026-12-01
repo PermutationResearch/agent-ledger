@@ -10,7 +10,7 @@ const SMOKE_PRESERVED_ENV_KEYS: &[&str] = &[
     "BEADS_DIR",
     "BEADS_JSONL",
     "BEADS_CACHE_DIR",
-    "BR_OUTPUT_FORMAT",
+    "AGL_OUTPUT_FORMAT",
     "TOON_DEFAULT_FORMAT",
     "TOON_STATS",
 ];
@@ -21,8 +21,8 @@ fn should_clear_inherited_br_env(key: &OsStr) -> bool {
         || key.starts_with("BEADS_")
         || matches!(
             key.as_ref(),
-            "BR_DISABLE_READ_ONLY_FAST_OPEN"
-                | "BR_OUTPUT_FORMAT"
+            "AGL_DISABLE_READ_ONLY_FAST_OPEN"
+                | "AGL_OUTPUT_FORMAT"
                 | "TOON_DEFAULT_FORMAT"
                 | "TOON_STATS"
         )
@@ -37,10 +37,10 @@ fn clear_inherited_br_env(cmd: &mut Command) {
     clear_inherited_br_env_except(cmd, &[]);
 }
 
-/// `$PATH` with every directory after the first that holds a `br` executable
+/// `$PATH` with every directory after the first that holds a `agl` executable
 /// removed.
 ///
-/// `br doctor` reports `br_path_dupes` when more than one `br` is reachable on
+/// `agl doctor` reports `br_path_dupes` when more than one `agl` is reachable on
 /// `$PATH`, and since #292 any WARN flips `ok` to false and exits 1. A
 /// developer who has both `~/.local/bin/br` (install script) and
 /// `~/.cargo/bin/br` (`cargo install`) — the exact combination the README warns
@@ -107,15 +107,15 @@ pub fn is_inside_beads_workspace(start: &Path) -> bool {
 
 /// A temp root guaranteed not to sit inside an existing beads workspace.
 ///
-/// `br` resolves its workspace by walking every ancestor up to the filesystem
+/// `agl` resolves its workspace by walking every ancestor up to the filesystem
 /// root with no `.git`-style boundary (`config::discover_beads_dir_candidate_with_env`).
 /// A `TMPDIR` that lives inside a checkout therefore hands every workspace
 /// created here the enclosing repo's `.beads/`, and the tests that assert on an
 /// *uninitialized* workspace silently exercise the wrong one.
 ///
 /// This is not hypothetical: rch points `TMPDIR` at `<repo>/.rch-tmp` for remote
-/// builds, so under remote execution `br list` in a "fresh" workspace returns
-/// the beads_rust repo's own issues and exits 0 where the test requires failure.
+/// builds, so under remote execution `agl list` in a "fresh" workspace returns
+/// the agent_ledger repo's own issues and exits 0 where the test requires failure.
 ///
 /// Prefer `TMPDIR`; fall back to a system temp root that is clean.
 pub fn isolated_temp_root() -> PathBuf {
@@ -255,13 +255,13 @@ where
     // chronology, prune, restore) observe one `.br_history` snapshot per
     // mutation. Set before caller `env_vars` so a test can override this to
     // exercise the #313 snapshot throttle.
-    cmd.env("BR_HISTORY_MIN_INTERVAL_SECS", "0");
+    cmd.env("AGL_HISTORY_MIN_INTERVAL_SECS", "0");
     // Keep each fixture's Git configuration hermetic by default, while still
     // allowing tests of effective global configuration to supply another
     // HOME explicitly.
     cmd.env("HOME", root);
-    // `error`, not `beads_rust=debug`. Debug tracing goes to stderr, which
-    // (a) `br doctor`'s own `rust_log` check flags as an agent-hostile
+    // `error`, not `agent_ledger=debug`. Debug tracing goes to stderr, which
+    // (a) `agl doctor`'s own `rust_log` check flags as an agent-hostile
     // setting — so every "healthy workspace" doctor assertion failed purely
     // because the harness set it — and (b) drowns the assertions that match
     // on stderr contents. Tests that specifically want verbose tracing pass
@@ -295,7 +295,7 @@ where
 {
     fs::create_dir_all(log_dir).expect("log dir");
 
-    let mut cmd = Command::new(assert_cmd::cargo::cargo_bin!("br"));
+    let mut cmd = Command::new(assert_cmd::cargo::cargo_bin!("agl"));
     cmd.current_dir(root);
     cmd.args(args);
     if preserve_smoke_env {
@@ -332,7 +332,7 @@ where
     eprintln!(
         "{}",
         serde_json::json!({"kind": "cli_harness", "workspace": root, "label": label,
-            "binary": assert_cmd::cargo::cargo_bin!("br"),
+            "binary": assert_cmd::cargo::cargo_bin!("agl"),
             "args": cmd.get_args().map(|arg| arg.to_string_lossy()).collect::<Vec<_>>(),
             "exit": output.status.code(), "duration_ms": duration.as_millis(),
             "stdout": stdout, "stderr": stderr})
@@ -347,7 +347,7 @@ where
     }
 }
 
-/// Extract the issue ID from `br create` stdout.
+/// Extract the issue ID from `agl create` stdout.
 ///
 /// Handles both formats: `"Created pfx-xxx: title"` and `"✓ Created pfx-xxx: title"`.
 pub fn parse_created_id(stdout: &str) -> String {
@@ -429,7 +429,7 @@ mod tests {
 
     #[test]
     fn caller_home_overrides_the_hermetic_default() {
-        let mut command = Command::new("br");
+        let mut command = Command::new("agl");
         configure_test_command_environment(
             &mut command,
             Path::new("/fixture-default-home"),
@@ -449,14 +449,14 @@ mod tests {
             "BD_ACTOR",
             "BEADS_CACHE_DIR",
             "BEADS_JSONL",
-            "BR_DISABLE_READ_ONLY_FAST_OPEN",
-            "BR_OUTPUT_FORMAT",
+            "AGL_DISABLE_READ_ONLY_FAST_OPEN",
+            "AGL_OUTPUT_FORMAT",
             "TOON_DEFAULT_FORMAT",
             "TOON_STATS",
         ] {
             assert!(
                 should_clear_inherited_br_env(OsStr::new(key)),
-                "{key} should be cleared for hermetic br tests"
+                "{key} should be cleared for hermetic agl tests"
             );
         }
     }
@@ -477,7 +477,7 @@ mod tests {
             "BEADS_DIR",
             "BEADS_CACHE_DIR",
             "BEADS_JSONL",
-            "BR_OUTPUT_FORMAT",
+            "AGL_OUTPUT_FORMAT",
             "TOON_DEFAULT_FORMAT",
             "TOON_STATS",
         ] {
@@ -498,7 +498,7 @@ mod tests {
         }
     }
 
-    /// Built from a synthetic tree rather than the beads_rust checkout: rch
+    /// Built from a synthetic tree rather than the agent_ledger checkout: rch
     /// excludes `.beads/` when syncing to remote workers, so "the repo tracks its
     /// own issues" does not hold everywhere the suite runs.
     #[test]

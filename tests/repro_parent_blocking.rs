@@ -1,5 +1,5 @@
-use beads_rust::model::{DependencyType, Issue, IssueType};
-use beads_rust::storage::{ReadyFilters, ReadySortPolicy, SqliteStorage};
+use agent_ledger::model::{DependencyType, Issue, IssueType};
+use agent_ledger::storage::{ReadyFilters, ReadySortPolicy, SqliteStorage};
 use chrono::Utc;
 
 #[test]

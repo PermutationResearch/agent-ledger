@@ -19,7 +19,7 @@
 //!
 //! Note: this is a *test crate* — no production-code dependency on proptest.
 
-use beads_rust::sync::path::{
+use agent_ledger::sync::path::{
     PathValidation, validate_sync_path, validate_sync_path_with_external,
 };
 use proptest::prelude::*;

@@ -1017,11 +1017,11 @@ mod scheduled_benchmarks {
     }
 
     const BUNDLE_FILES: [(&str, &str); 5] = [
-        ("baseline-br", "BR_PERF_BASELINE_SHA256"),
-        ("candidate-br", "BR_PERF_CANDIDATE_SHA256"),
-        ("measurement-driver", "BR_PERF_HARNESS_SHA256"),
-        ("baseline-Cargo.lock", "BR_PERF_BASELINE_LOCK_SHA256"),
-        ("candidate-Cargo.lock", "BR_PERF_CANDIDATE_LOCK_SHA256"),
+        ("baseline-br", "AGL_PERF_BASELINE_SHA256"),
+        ("candidate-br", "AGL_PERF_CANDIDATE_SHA256"),
+        ("measurement-driver", "AGL_PERF_HARNESS_SHA256"),
+        ("baseline-Cargo.lock", "AGL_PERF_BASELINE_LOCK_SHA256"),
+        ("candidate-Cargo.lock", "AGL_PERF_CANDIDATE_LOCK_SHA256"),
     ];
 
     struct BundleControl {
@@ -1033,13 +1033,13 @@ mod scheduled_benchmarks {
         fn new(omitted: Option<&str>) -> Self {
             let root = tempfile::TempDir::new().unwrap();
             fs::create_dir(root.path().join("bundle")).unwrap();
-            let mut pins = json!({"BR_PERF_BASELINE_SOURCE": "a".repeat(40),
-                "BR_PERF_CANDIDATE_SOURCE": "b".repeat(40)});
+            let mut pins = json!({"AGL_PERF_BASELINE_SOURCE": "a".repeat(40),
+                "AGL_PERF_CANDIDATE_SOURCE": "b".repeat(40)});
             for (file, key) in BUNDLE_FILES {
                 // Real bytes and SHA256 transport checks; these are explicitly
                 // inert artifact fixtures, not compiled performance binaries.
                 let bytes = format!("inert benchmark artifact control: {file}\n");
-                pins[key] = json!(beads_rust::util::hex_encode(&Sha256::digest(
+                pins[key] = json!(agent_ledger::util::hex_encode(&Sha256::digest(
                     bytes.as_bytes()
                 )));
                 if omitted != Some(file) {
@@ -1060,10 +1060,10 @@ mod scheduled_benchmarks {
                 self.root.path(),
                 &[
                     (
-                        "BR_PERF_ARTIFACT_DIR",
+                        "AGL_PERF_ARTIFACT_DIR",
                         self.root.path().join("bundle").display().to_string(),
                     ),
-                    ("BR_PERF_ARTIFACT_PINS", self.pins.to_string()),
+                    ("AGL_PERF_ARTIFACT_PINS", self.pins.to_string()),
                     ("GITHUB_SHA", "b".repeat(40)),
                     (
                         "GITHUB_ENV",
@@ -1110,11 +1110,11 @@ mod scheduled_benchmarks {
             assert_eq!(records[key.as_str()], expected.as_str().unwrap());
         }
         for (file, key) in [
-            ("baseline-br", "BR_PERF_BASELINE_BINARY"),
-            ("candidate-br", "BR_PERF_CANDIDATE_BINARY"),
-            ("measurement-driver", "BR_PERF_HARNESS"),
-            ("baseline-Cargo.lock", "BR_PERF_BASELINE_LOCKFILE"),
-            ("candidate-Cargo.lock", "BR_PERF_CANDIDATE_LOCKFILE"),
+            ("baseline-br", "AGL_PERF_BASELINE_BINARY"),
+            ("candidate-br", "AGL_PERF_CANDIDATE_BINARY"),
+            ("measurement-driver", "AGL_PERF_HARNESS"),
+            ("baseline-Cargo.lock", "AGL_PERF_BASELINE_LOCKFILE"),
+            ("candidate-Cargo.lock", "AGL_PERF_CANDIDATE_LOCKFILE"),
         ] {
             let path = fs::canonicalize(control.root.path().join("bundle"))
                 .unwrap()
@@ -1144,12 +1144,12 @@ mod scheduled_benchmarks {
             corrupt.assert_no_export();
         }
         for (key, value) in [
-            ("BR_PERF_CANDIDATE_SOURCE", json!("c".repeat(40))),
-            ("BR_PERF_BASELINE_SOURCE", json!("0".repeat(40))),
-            ("BR_PERF_BASELINE_SOURCE", json!("main")),
-            ("BR_PERF_CANDIDATE_SOURCE", json!("B".repeat(40))),
-            ("BR_PERF_HARNESS_SHA256", json!("0".repeat(64))),
-            ("BR_PERF_HARNESS_SHA256", json!("malformed")),
+            ("AGL_PERF_CANDIDATE_SOURCE", json!("c".repeat(40))),
+            ("AGL_PERF_BASELINE_SOURCE", json!("0".repeat(40))),
+            ("AGL_PERF_BASELINE_SOURCE", json!("main")),
+            ("AGL_PERF_CANDIDATE_SOURCE", json!("B".repeat(40))),
+            ("AGL_PERF_HARNESS_SHA256", json!("0".repeat(64))),
+            ("AGL_PERF_HARNESS_SHA256", json!("malformed")),
         ] {
             let mut control = BundleControl::new(None);
             control.pins[key] = value;
@@ -1178,7 +1178,7 @@ mod scheduled_benchmarks {
         // Exercise the workflow's actual staging path with a restored Cargo
         // cache. Reusing target/perf-artifacts failed the next scheduled run.
         let packaged = PathBuf::from(
-            step("Package benchmark artifacts")["env"]["BR_PERF_ARTIFACT_DIR"]
+            step("Package benchmark artifacts")["env"]["AGL_PERF_ARTIFACT_DIR"]
                 .as_str()
                 .unwrap()
                 .replace("${{ github.workspace }}", &workspace.display().to_string())
@@ -1198,16 +1198,16 @@ mod scheduled_benchmarks {
             .map(|(key, value)| (key.as_str(), value.as_str().unwrap().to_string()))
             .collect::<Vec<_>>();
         variables.extend([
-            ("BR_PERF_ARTIFACT_DIR", packaged.display().to_string()),
-            ("BR_PERF_EVIDENCE", evidence.display().to_string()),
+            ("AGL_PERF_ARTIFACT_DIR", packaged.display().to_string()),
+            ("AGL_PERF_EVIDENCE", evidence.display().to_string()),
             ("GITHUB_OUTPUT", output_path.display().to_string()),
         ]);
         for (file, variable) in [
-            ("baseline-br", "BR_PERF_BASELINE_BINARY"),
-            ("candidate-br", "BR_PERF_CANDIDATE_BINARY"),
-            ("measurement-driver", "BR_PERF_HARNESS"),
-            ("baseline-Cargo.lock", "BR_PERF_BASELINE_LOCKFILE"),
-            ("candidate-Cargo.lock", "BR_PERF_CANDIDATE_LOCKFILE"),
+            ("baseline-br", "AGL_PERF_BASELINE_BINARY"),
+            ("candidate-br", "AGL_PERF_CANDIDATE_BINARY"),
+            ("measurement-driver", "AGL_PERF_HARNESS"),
+            ("baseline-Cargo.lock", "AGL_PERF_BASELINE_LOCKFILE"),
+            ("candidate-Cargo.lock", "AGL_PERF_CANDIDATE_LOCKFILE"),
         ] {
             variables.push((variable, source.join(file).display().to_string()));
         }
@@ -1228,7 +1228,7 @@ mod scheduled_benchmarks {
         assert!(packaged.starts_with(&runner_temp));
         assert_eq!(
             step("Upload benchmark artifacts")["with"]["path"],
-            step("Package benchmark artifacts")["env"]["BR_PERF_ARTIFACT_DIR"]
+            step("Package benchmark artifacts")["env"]["AGL_PERF_ARTIFACT_DIR"]
         );
         let lines = output.lines().collect::<Vec<_>>();
         assert_eq!(lines.len(), 2);
@@ -1250,8 +1250,8 @@ mod scheduled_benchmarks {
                 VERIFY_BUNDLE,
                 control.root.path(),
                 &[
-                    ("BR_PERF_ARTIFACT_DIR", packaged.display().to_string()),
-                    ("BR_PERF_ARTIFACT_PINS", pins.to_string()),
+                    ("AGL_PERF_ARTIFACT_DIR", packaged.display().to_string()),
+                    ("AGL_PERF_ARTIFACT_PINS", pins.to_string()),
                     ("GITHUB_SHA", "b".repeat(40)),
                     (
                         "GITHUB_ENV",
@@ -1266,7 +1266,7 @@ mod scheduled_benchmarks {
         let harness = fs::canonicalize(packaged)
             .unwrap()
             .join("measurement-driver");
-        assert!(env.contains(&format!("BR_PERF_HARNESS={}\n", harness.display())));
+        assert!(env.contains(&format!("AGL_PERF_HARNESS={}\n", harness.display())));
     }
 
     #[cfg(unix)]
@@ -1287,18 +1287,18 @@ mod scheduled_benchmarks {
                 &harness,
                 r"#!/usr/bin/env python3
 import json, os, pathlib, sys
-root = pathlib.Path(os.environ['BR_PERF_EVIDENCE'])
-relative = pathlib.Path(os.environ['BR_PERF_OUTPUT']).relative_to(root)
+root = pathlib.Path(os.environ['AGL_PERF_EVIDENCE'])
+relative = pathlib.Path(os.environ['AGL_PERF_OUTPUT']).relative_to(root)
 keys = ('OUTPUT', 'WORKLOAD', 'ABBA_BLOCKS', 'QUIET_RUNNER', 'NEGATIVE_EXTRA_WORK',
         'BUDGET_PCT', 'BUDGETS_JSON', 'BASELINE_BINARY', 'CANDIDATE_BINARY',
         'BASELINE_SHA256', 'CANDIDATE_SHA256', 'BASELINE_LOCKFILE', 'CANDIDATE_LOCKFILE',
         'BASELINE_LOCK_SHA256', 'CANDIDATE_LOCK_SHA256', 'BASELINE_SOURCE', 'CANDIDATE_SOURCE')
 with (root / 'invocations.jsonl').open('a') as log:
     log.write(json.dumps({'args': sys.argv[1:], 'relative': str(relative),
-        'env': {key: os.environ.get('BR_PERF_' + key) for key in keys}}) + '\n')
+        'env': {key: os.environ.get('AGL_PERF_' + key) for key in keys}}) + '\n')
 print('mock shard collector transport control: stdout')
 print('mock shard collector transport control: stderr', file=sys.stderr)
-raise SystemExit(37 if str(relative) == os.environ['BR_PERF_FIXTURE_FAILURE'] else 0)
+raise SystemExit(37 if str(relative) == os.environ['AGL_PERF_FIXTURE_FAILURE'] else 0)
 ",
             )
             .unwrap();
@@ -1311,35 +1311,35 @@ raise SystemExit(37 if str(relative) == os.environ['BR_PERF_FIXTURE_FAILURE'] el
                 MEASURE,
                 self.root.path(),
                 &[
-                    ("BR_PERF_EVIDENCE", self.root.path().display().to_string()),
+                    ("AGL_PERF_EVIDENCE", self.root.path().display().to_string()),
                     (
-                        "BR_PERF_HARNESS",
+                        "AGL_PERF_HARNESS",
                         self.root
                             .path()
                             .join("mock-collector")
                             .display()
                             .to_string(),
                     ),
-                    ("BR_PERF_SHARD_ISSUE_COUNT", count.into()),
-                    ("BR_PERF_SHARD_FLUSH", flush.into()),
-                    ("BR_PERF_ABBA_BLOCKS", "99".into()),
-                    ("BR_PERF_QUIET_RUNNER", "1".into()),
-                    ("BR_PERF_BUDGETS_JSON", json!({READY: 7}).to_string()),
-                    ("BR_PERF_BUDGET_PCT", "99999".into()),
-                    ("BR_PERF_WORKLOAD", "wrong-inherited-selector".into()),
-                    ("BR_PERF_OUTPUT", "wrong-inherited-output".into()),
-                    ("BR_PERF_NEGATIVE_EXTRA_WORK", "20".into()),
-                    ("BR_PERF_BASELINE_BINARY", "baseline-release-br".into()),
-                    ("BR_PERF_CANDIDATE_BINARY", "candidate-release-br".into()),
-                    ("BR_PERF_BASELINE_SHA256", "1".repeat(64)),
-                    ("BR_PERF_CANDIDATE_SHA256", "2".repeat(64)),
-                    ("BR_PERF_BASELINE_LOCKFILE", "baseline-Cargo.lock".into()),
-                    ("BR_PERF_CANDIDATE_LOCKFILE", "candidate-Cargo.lock".into()),
-                    ("BR_PERF_BASELINE_LOCK_SHA256", "3".repeat(64)),
-                    ("BR_PERF_CANDIDATE_LOCK_SHA256", "4".repeat(64)),
-                    ("BR_PERF_BASELINE_SOURCE", "a".repeat(40)),
-                    ("BR_PERF_CANDIDATE_SOURCE", "b".repeat(40)),
-                    ("BR_PERF_FIXTURE_FAILURE", failure.into()),
+                    ("AGL_PERF_SHARD_ISSUE_COUNT", count.into()),
+                    ("AGL_PERF_SHARD_FLUSH", flush.into()),
+                    ("AGL_PERF_ABBA_BLOCKS", "99".into()),
+                    ("AGL_PERF_QUIET_RUNNER", "1".into()),
+                    ("AGL_PERF_BUDGETS_JSON", json!({READY: 7}).to_string()),
+                    ("AGL_PERF_BUDGET_PCT", "99999".into()),
+                    ("AGL_PERF_WORKLOAD", "wrong-inherited-selector".into()),
+                    ("AGL_PERF_OUTPUT", "wrong-inherited-output".into()),
+                    ("AGL_PERF_NEGATIVE_EXTRA_WORK", "20".into()),
+                    ("AGL_PERF_BASELINE_BINARY", "baseline-release-br".into()),
+                    ("AGL_PERF_CANDIDATE_BINARY", "candidate-release-br".into()),
+                    ("AGL_PERF_BASELINE_SHA256", "1".repeat(64)),
+                    ("AGL_PERF_CANDIDATE_SHA256", "2".repeat(64)),
+                    ("AGL_PERF_BASELINE_LOCKFILE", "baseline-Cargo.lock".into()),
+                    ("AGL_PERF_CANDIDATE_LOCKFILE", "candidate-Cargo.lock".into()),
+                    ("AGL_PERF_BASELINE_LOCK_SHA256", "3".repeat(64)),
+                    ("AGL_PERF_CANDIDATE_LOCK_SHA256", "4".repeat(64)),
+                    ("AGL_PERF_BASELINE_SOURCE", "a".repeat(40)),
+                    ("AGL_PERF_CANDIDATE_SOURCE", "b".repeat(40)),
+                    ("AGL_PERF_FIXTURE_FAILURE", failure.into()),
                 ],
             )
         }
@@ -1654,20 +1654,20 @@ raise SystemExit(37 if str(relative) == os.environ['BR_PERF_FIXTURE_FAILURE'] el
                 GATE,
                 self.root.path(),
                 &[
-                    ("BR_PERF_EVIDENCE", self.root.path().display().to_string()),
-                    ("BR_PERF_ABBA_BLOCKS", self.blocks.to_string()),
-                    ("BR_PERF_SHARDS_RESULT", self.shards_result.to_string()),
-                    ("BR_PERF_BUDGETS_JSON", self.budgets.to_string()),
-                    ("BR_PERF_BASELINE_SHA256", "2".repeat(64)),
-                    ("BR_PERF_CANDIDATE_SHA256", "2".repeat(64)),
-                    ("BR_PERF_BASELINE_LOCK_SHA256", "3".repeat(64)),
-                    ("BR_PERF_CANDIDATE_LOCK_SHA256", "3".repeat(64)),
+                    ("AGL_PERF_EVIDENCE", self.root.path().display().to_string()),
+                    ("AGL_PERF_ABBA_BLOCKS", self.blocks.to_string()),
+                    ("AGL_PERF_SHARDS_RESULT", self.shards_result.to_string()),
+                    ("AGL_PERF_BUDGETS_JSON", self.budgets.to_string()),
+                    ("AGL_PERF_BASELINE_SHA256", "2".repeat(64)),
+                    ("AGL_PERF_CANDIDATE_SHA256", "2".repeat(64)),
+                    ("AGL_PERF_BASELINE_LOCK_SHA256", "3".repeat(64)),
+                    ("AGL_PERF_CANDIDATE_LOCK_SHA256", "3".repeat(64)),
                     (
-                        "BR_PERF_BASELINE_SOURCE",
+                        "AGL_PERF_BASELINE_SOURCE",
                         "arithmetic-control-source".into(),
                     ),
                     (
-                        "BR_PERF_CANDIDATE_SOURCE",
+                        "AGL_PERF_CANDIDATE_SOURCE",
                         "arithmetic-control-source".into(),
                     ),
                 ],
@@ -1747,11 +1747,11 @@ keys = ('OUTPUT', 'WORKLOAD', 'NEGATIVE_EXTRA_WORK', 'BUDGET_PCT', 'BUDGETS_JSON
         'ABBA_BLOCKS', 'QUIET_RUNNER', 'BASELINE_BINARY', 'CANDIDATE_BINARY',
         'BASELINE_SHA256', 'CANDIDATE_SHA256', 'BASELINE_LOCKFILE', 'CANDIDATE_LOCKFILE',
         'BASELINE_LOCK_SHA256', 'CANDIDATE_LOCK_SHA256', 'BASELINE_SOURCE', 'CANDIDATE_SOURCE')
-pathlib.Path(os.environ['BR_PERF_EVIDENCE'], 'invocation.json').write_text(json.dumps({
-    'args': sys.argv[1:], 'env': {key: os.environ.get('BR_PERF_' + key) for key in keys}}))
+pathlib.Path(os.environ['AGL_PERF_EVIDENCE'], 'invocation.json').write_text(json.dumps({
+    'args': sys.argv[1:], 'env': {key: os.environ.get('AGL_PERF_' + key) for key in keys}}))
 print('mock collector transport control: stdout')
 print('mock collector transport control: stderr', file=sys.stderr)
-raise SystemExit(int(os.environ['BR_PERF_FIXTURE_EXIT']))
+raise SystemExit(int(os.environ['AGL_PERF_FIXTURE_EXIT']))
 ",
         )
         .unwrap();
@@ -1763,14 +1763,14 @@ raise SystemExit(int(os.environ['BR_PERF_FIXTURE_EXIT']))
     fn run_planted(control: &ReceiptControl, collector_exit: i32) -> Output {
         let root = control.root.path();
         let mut variables = [
-            ("BR_PERF_EVIDENCE", root.display().to_string()),
+            ("AGL_PERF_EVIDENCE", root.display().to_string()),
             (
-                "BR_PERF_HARNESS",
+                "AGL_PERF_HARNESS",
                 root.join("mock-collector").display().to_string(),
             ),
-            ("BR_PERF_FIXTURE_EXIT", collector_exit.to_string()),
-            ("BR_PERF_BUDGETS_JSON", json!({READY: 7}).to_string()),
-            ("BR_PERF_WORKLOAD", "wrong-inherited-selector".into()),
+            ("AGL_PERF_FIXTURE_EXIT", collector_exit.to_string()),
+            ("AGL_PERF_BUDGETS_JSON", json!({READY: 7}).to_string()),
+            ("AGL_PERF_WORKLOAD", "wrong-inherited-selector".into()),
         ]
         .map(|(key, value)| (key.to_string(), value))
         .to_vec();
@@ -1782,10 +1782,10 @@ raise SystemExit(int(os.environ['BR_PERF_FIXTURE_EXIT']))
             ("SOURCE", "arithmetic-control-source".into()),
         ] {
             variables.push((
-                format!("BR_PERF_BASELINE_{suffix}"),
+                format!("AGL_PERF_BASELINE_{suffix}"),
                 "wrong-baseline-pin".into(),
             ));
-            variables.push((format!("BR_PERF_CANDIDATE_{suffix}"), candidate));
+            variables.push((format!("AGL_PERF_CANDIDATE_{suffix}"), candidate));
         }
         let borrowed = variables
             .iter()
@@ -2544,14 +2544,14 @@ raise SystemExit(int(os.environ['BR_PERF_FIXTURE_EXIT']))
             json!({"issue_count": [1000, 10000], "flush": ["default-auto-flush", "diagnostic-no-auto-flush"]})
         );
         assert_eq!(
-            bench["env"]["BR_PERF_SHARD_ISSUE_COUNT"],
+            bench["env"]["AGL_PERF_SHARD_ISSUE_COUNT"],
             "${{ matrix.issue_count }}"
         );
-        assert_eq!(bench["env"]["BR_PERF_SHARD_FLUSH"], "${{ matrix.flush }}");
-        assert_eq!(bench["env"]["BR_PERF_ABBA_BLOCKS"], "99");
-        assert_eq!(bench["env"]["BR_PERF_QUIET_RUNNER"], "1");
+        assert_eq!(bench["env"]["AGL_PERF_SHARD_FLUSH"], "${{ matrix.flush }}");
+        assert_eq!(bench["env"]["AGL_PERF_ABBA_BLOCKS"], "99");
+        assert_eq!(bench["env"]["AGL_PERF_QUIET_RUNNER"], "1");
         assert_eq!(
-            bench["env"]["BR_PERF_ARTIFACT_PINS"],
+            bench["env"]["AGL_PERF_ARTIFACT_PINS"],
             "${{ needs.bench-build.outputs.pins }}"
         );
         for step in bench["steps"].as_array().unwrap() {
@@ -2574,14 +2574,14 @@ raise SystemExit(int(os.environ['BR_PERF_FIXTURE_EXIT']))
             gate["if"],
             "${{ always() && needs.bench-build.result == 'success' }}"
         );
-        assert_eq!(gate["env"]["BR_PERF_ABBA_BLOCKS"], "99");
+        assert_eq!(gate["env"]["AGL_PERF_ABBA_BLOCKS"], "99");
         assert_eq!(
-            gate["env"]["BR_PERF_SHARDS_RESULT"],
+            gate["env"]["AGL_PERF_SHARDS_RESULT"],
             "${{ needs.bench.result }}"
         );
         for side in ["BASELINE", "CANDIDATE"] {
             for suffix in ["SOURCE", "SHA256", "LOCK_SHA256"] {
-                let key = format!("BR_PERF_{side}_{suffix}");
+                let key = format!("AGL_PERF_{side}_{suffix}");
                 assert_eq!(
                     gate["env"][&key],
                     format!("${{{{ fromJSON(needs.bench-build.outputs.pins).{key} }}}}")
@@ -2622,14 +2622,14 @@ raise SystemExit(int(os.environ['BR_PERF_FIXTURE_EXIT']))
             let output = run_fragment(
                 "Validate pinned benchmark source",
                 root.path(),
-                &[("BR_PERF_BASELINE_REVISION", revision.to_string())],
+                &[("AGL_PERF_BASELINE_REVISION", revision.to_string())],
             );
             expect_exit(&output, 2, "full nonzero commit SHA");
         }
         let output = run_fragment(
             "Validate pinned benchmark source",
             root.path(),
-            &[("BR_PERF_BASELINE_REVISION", "1".repeat(40))],
+            &[("AGL_PERF_BASELINE_REVISION", "1".repeat(40))],
         );
         expect_exit(&output, 2, "pinned baseline source is unavailable");
 
@@ -2667,7 +2667,7 @@ raise SystemExit(int(os.environ['BR_PERF_FIXTURE_EXIT']))
         let output = run_fragment(
             "Validate pinned benchmark source",
             root.path(),
-            &[("BR_PERF_BASELINE_REVISION", revision.trim().to_string())],
+            &[("AGL_PERF_BASELINE_REVISION", revision.trim().to_string())],
         );
         expect_exit(&output, 0, "");
     }
@@ -2798,7 +2798,7 @@ python3() { record python3 "$@"; }
                     &script,
                 ])
                 .current_dir(self.root.path())
-                .env("GITHUB_REPOSITORY", "Dicklesworthstone/beads_rust")
+                .env("GITHUB_REPOSITORY", "PermutationResearch/agent-ledger")
                 .env("GITHUB_SHA", TRIGGER)
                 .env("RUNNER_TEMP", self.root.path())
                 .env("GITHUB_STEP_SUMMARY", self.root.path().join("summary"))
@@ -2829,7 +2829,7 @@ python3() { record python3 "$@"; }
 
         fn baseline_build(&self) -> String {
             format!(
-                "cargo build --locked --bin br --target-dir {}/gh532-baseline-target",
+                "cargo build --locked --bin agl --target-dir {}/gh532-baseline-target",
                 self.root.path().display()
             )
         }
@@ -2865,7 +2865,7 @@ python3() { record python3 "$@"; }
         assert_eq!(qualify["runs-on"], "ubuntu-latest");
         assert_eq!(
             qualify["if"],
-            "github.repository == 'Dicklesworthstone/beads_rust' && github.ref == 'refs/heads/main'"
+            "github.repository == 'PermutationResearch/agent-ledger' && github.ref == 'refs/heads/main'"
         );
         let steps = qualify["steps"].as_array().unwrap();
         assert_eq!(

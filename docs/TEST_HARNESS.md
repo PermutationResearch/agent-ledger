@@ -1,13 +1,13 @@
 # Test Harness Documentation
 
-This document explains how to run the comprehensive E2E, conformance, and benchmark test suites for `br` (beads Rust).
+This document explains how to run the comprehensive E2E, conformance, and benchmark test suites for `agl` (Agent Ledger).
 
 ## Overview
 
 The test harness provides:
 
 1. **E2E Tests** - End-to-end tests verifying CLI behavior and output parity
-2. **Conformance Tests** - Cross-implementation parity tests (br vs bd)
+2. **Conformance Tests** - Cross-implementation parity tests (agl vs bd)
 3. **Benchmarks** - Performance measurements and regression detection
 4. **Artifact Logging** - Detailed logs and snapshots for debugging
 
@@ -25,7 +25,7 @@ scripts/e2e.sh                    # Quick E2E subset (~6 tests)
 E2E_FULL_CONFIRM=1 scripts/e2e_full.sh   # All E2E tests
 
 # Conformance (requires bd binary)
-scripts/conformance.sh            # br vs bd parity checks
+scripts/conformance.sh            # agl vs bd parity checks
 
 # Benchmarks
 scripts/bench.sh --quick          # Quick performance comparison
@@ -64,7 +64,7 @@ or in small groups (`rch queue` shows the worker a job landed on).
 |--------|---------|----------|-------------|
 | `scripts/e2e.sh` | Quick E2E subset | ~30s | PR feedback, local iteration |
 | `scripts/e2e_full.sh` | All E2E tests | 2-5min | Pre-merge validation |
-| `scripts/conformance.sh` | br↔bd parity | 1-3min | Implementation changes |
+| `scripts/conformance.sh` | agl↔bd parity | 1-3min | Implementation changes |
 | `scripts/bench.sh` | Benchmarks | 3-10min | Performance work |
 | `scripts/ci-local.sh` | Full CI simulation | 2-5min | Before pushing |
 
@@ -97,14 +97,14 @@ Runs all `tests/e2e_*.rs` files:
 E2E_FULL_CONFIRM=1 scripts/e2e_full.sh     # All tests
 scripts/e2e_full.sh --parallel             # Parallel execution
 scripts/e2e_full.sh --filter sync          # Only sync-related
-scripts/e2e_full.sh --dataset beads_rust   # Specific dataset
+scripts/e2e_full.sh --dataset agent_ledger   # Specific dataset
 ```
 
 **Environment variables:**
 - `E2E_FULL_CONFIRM=1` - Skip confirmation prompt
 - `E2E_TIMEOUT=300` - Per-test timeout (default: 120s)
 - `E2E_PARALLEL=1` - Enable parallel execution
-- `E2E_DATASET=beads_rust` - Dataset to use
+- `E2E_DATASET=agent_ledger` - Dataset to use
 
 ### Individual E2E Test Files
 
@@ -118,11 +118,11 @@ cargo test regression_sync_export_does_not_create_commits --release -- --nocaptu
 
 ## Conformance Tests
 
-Conformance tests verify br produces identical outputs to bd (Go implementation).
+Conformance tests verify agl produces identical outputs to bd (Go implementation).
 
 ### Requirements
 
-- Both `br` (Rust) and `bd` (Go) binaries must be available
+- Both `agl` (Rust) and `bd` (Go) binaries must be available
 - bd is typically at `/data/projects/beads/.bin/beads`
 
 ### Running Conformance
@@ -152,7 +152,7 @@ message rather than failing.
 
 **Environment variables:**
 - `BD_BINARY=/path/to/bd` - Override bd location
-- `BR_BINARY=/path/to/br` - Override br location
+- `AGL_BINARY=/path/to/br` - Override agl location
 - `CONFORMANCE_TIMEOUT=180` - Per-test timeout
 - `CONFORMANCE_STRICT=1` - Fail on any differences
 
@@ -169,30 +169,30 @@ message rather than failing.
 
 The Conformance workflow pins bd `v0.46.0` (commit `812f4e52`). Running the
 six conformance targets against that build on 2026-09-03 left these
-differences, which are deliberate on br's side or belong to bd's newer
+differences, which are deliberate on agl's side or belong to bd's newer
 schema; each is encoded in the tests as an allowlist entry or an `#[ignore]`
 with a reason pointing here, never as a weakened comparison:
 
-- **Plain-text output is br's own format.** `list`, `ready`, `show`, and
+- **Plain-text output is agl's own format.** `list`, `ready`, `show`, and
   `stats` render status glyphs (`○`), priority markers (`● P2`), an
   owner/type line in `show`, "All work complete" for an empty `ready`, and
-  name the binary as `br` in hints. Parity is checked on `--json`; the nine
+  name the binary as `agl` in hints. Parity is checked on `--json`; the nine
   `conformance_text_output.rs` tests that diff plain text are ignored with
   this reason.
 - **`dep cycles` agrees with bd since #391.** Only blocking edge types are
   cycle-checked, so a loop of `related` edges is not a cycle for either tool
-  and both exit 0. The older expectation (br exits 5 on any-type loops) was
+  and both exit 0. The older expectation (agl exits 5 on any-type loops) was
   from #368 and is gone.
-- **br paginates list-shaped JSON.** `list --json` and `blocked --json`
+- **agl paginates list-shaped JSON.** `list --json` and `blocked --json`
   return `{"issues": [...], "total", "limit", "offset", "has_more"}`; bd
   prints a bare array with the same per-issue fields. Count and shape tests
   unwrap `issues` (`common::cli::extract_issues_array`) before comparing.
 - **`init --json` has different stdout contracts.** Verified bd 0.46.0
   (`812f4e52`) exits successfully but prints setup prose and a checklist even
-  with `--json`. br emits one complete `InitResult` with the stored prefix,
+  with `--json`. agl emits one complete `InitResult` with the stored prefix,
   absolute workspace/database paths, and per-file creation outcomes. The
-  conformance test validates the whole br receipt and creates an issue in
-  both initialized databases; it does not require br to reproduce bd's prose
+  conformance test validates the whole agl receipt and creates an issue in
+  both initialized databases; it does not require agl to reproduce bd's prose
   or accept two non-JSON outputs as matching robot responses.
 - **Schema.** br-only tables: `capacity_exemption_history`,
   `capacity_exemptions`, `capacity_occupancy`, `close_metadata`,
@@ -204,19 +204,19 @@ with a reason pointing here, never as a weakened comparison:
   bd-only column: `dirty_issues.content_hash`. Constraint differences:
   `config.key` (bd: primary key, nullable), `dependencies.created_at` and
   `blocked_issues_cache.issue_id` (NOT NULL differs). bd 0.46 dropped
-  `issues.owner`, so it is no longer in the core column set. br's separate
+  `issues.owner`, so it is no longer in the core column set. agl's separate
   prerequisite checklist has a required TEXT column with an empty default;
-  conformance checks that declaration explicitly. Since br schema 19, both
+  conformance checks that declaration explicitly. Since agl schema 19, both
   tools include `type` in the dependency primary key; that key must match.
-- **br's JSONL dependency records carry `thread_id` and `metadata`**
+- **agl's JSONL dependency records carry `thread_id` and `metadata`**
   (per-edge provenance, #484–#486); bd's do not. The workflow JSONL
   comparison ignores those two br-only leaf fields.
 - **`bd` prints a background-sync note** ("No git repository initialized")
   on stderr in every scratch workspace; tests that assert on bd's stderr
   must tolerate it.
 - **`bd show <unknown id>` is silent**: exit 0, empty stdout, only the note
-  above on stderr. br exits 3 with an ISSUE_NOT_FOUND diagnostic; the
-  not-found text test asserts br and only records what bd did.
+  above on stderr. agl exits 3 with an ISSUE_NOT_FOUND diagnostic; the
+  not-found text test asserts agl and only records what bd did.
 
 ### Conformance Output
 
@@ -241,16 +241,16 @@ scripts/bench.sh --save baseline-v1              # Save baseline
 scripts/bench.sh --baseline baseline-v1          # Compare to baseline
 ```
 
-### br vs bd Comparison
+### agl vs bd Comparison
 
 ```bash
-scripts/bench.sh --compare          # Compare br and bd
+scripts/bench.sh --compare          # Compare agl and bd
 ```
 
 **Environment variables:**
 - `BENCH_CONFIRM=1` - Skip confirmation
 - `BENCH_TIMEOUT=600` - Per-benchmark timeout
-- `BENCH_DATASET=beads_rust` - Dataset to benchmark
+- `BENCH_DATASET=agent_ledger` - Dataset to benchmark
 
 ### Benchmark Suites (Cold/Warm, Synthetic Scale, Real Datasets)
 
@@ -279,14 +279,14 @@ self-baseline comparison.
 **Synthetic scale (CI profile, 10k–250k issues, and manual million-agent profile)**
 ```bash
  cargo test --test bench_synthetic_scale synthetic_ci_profile -- --nocapture
-BR_E2E_STRESS=1 cargo test --test bench_synthetic_scale -- --nocapture --ignored
-BR_E2E_STRESS=1 BR_SYNTHETIC_MILLION=1 BR_SYNTHETIC_SEED=42 \
+AGL_E2E_STRESS=1 cargo test --test bench_synthetic_scale -- --nocapture --ignored
+AGL_E2E_STRESS=1 AGL_SYNTHETIC_MILLION=1 AGL_SYNTHETIC_SEED=42 \
   cargo test --test bench_synthetic_scale stress_synthetic_million -- --nocapture --ignored
 ```
 Outputs: `target/benchmark-results/synthetic_*_latest.json`,
 `target/benchmark-results/synthetic_all_<timestamp>.json`. The generator streams
 deterministic JSONL directly, then validates the corpus through real
-`br sync --import-only`, `br doctor --json`, and `br sync --status --json`
+`agl sync --import-only`, `agl doctor --json`, and `agl sync --status --json`
 surfaces. Each generated workspace writes `synthetic-corpus-manifest.json` with
 the seed, issue count, dependency density, label/comment distributions, simulated
 agent count, claim density, skewed-DAG factor, JSONL hash, file-size report, and
@@ -301,7 +301,7 @@ million-issue profiles to materialize a full graph JSON document.
 **Contention replay lab (CI smoke and manual 64-worker profile)**
 ```bash
 cargo test --test bench_contention_replay -- --nocapture
-BR_CONTENTION_64=1 cargo test --test bench_contention_replay \
+AGL_CONTENTION_64=1 cargo test --test bench_contention_replay \
   manual_64_worker_contention_profile_records_replayable_trace -- --ignored --nocapture
 ```
 Outputs: `target/test-artifacts/contention-replay/<profile>-seed-*/`.
@@ -313,48 +313,48 @@ issue effects differ.
 
 **NUMA/high-core read-command profile (manual 64+ core evidence)**
 ```bash
-export BR_NUMA_PROFILE_DIR=tests/artifacts/perf/beads-perf-<timestamp>-numa-read-command-profile
-export BR_NUMA_PROFILE_WORKSPACE=/data/tmp/br-large-read-profile
-export BR_NUMA_PROFILE_BINARY=/data/tmp/br-release/release/br
+export AGL_NUMA_PROFILE_DIR=tests/artifacts/perf/beads-perf-<timestamp>-numa-read-command-profile
+export AGL_NUMA_PROFILE_WORKSPACE=/data/tmp/br-large-read-profile
+export AGL_NUMA_PROFILE_BINARY=/data/tmp/br-release/release/br
 
-mkdir -p "$BR_NUMA_PROFILE_DIR"/{env,commands,golden,timing,syscalls,raw}
-lscpu > "$BR_NUMA_PROFILE_DIR/env/lscpu.txt"
-lscpu --json > "$BR_NUMA_PROFILE_DIR/env/lscpu.json"
-numactl --hardware > "$BR_NUMA_PROFILE_DIR/env/numactl-hardware.txt"
-free -b > "$BR_NUMA_PROFILE_DIR/env/free-bytes.txt"
+mkdir -p "$AGL_NUMA_PROFILE_DIR"/{env,commands,golden,timing,syscalls,raw}
+lscpu > "$AGL_NUMA_PROFILE_DIR/env/lscpu.txt"
+lscpu --json > "$AGL_NUMA_PROFILE_DIR/env/lscpu.json"
+numactl --hardware > "$AGL_NUMA_PROFILE_DIR/env/numactl-hardware.txt"
+free -b > "$AGL_NUMA_PROFILE_DIR/env/free-bytes.txt"
 
 hyperfine --warmup 2 --runs 10 \
-  --export-json "$BR_NUMA_PROFILE_DIR/timing/hyperfine-default.json" \
+  --export-json "$AGL_NUMA_PROFILE_DIR/timing/hyperfine-default.json" \
   --command-name list_json_limit100 \
-    "NO_COLOR=1 $BR_NUMA_PROFILE_BINARY --no-auto-import --no-auto-flush list --json --limit 100" \
+    "NO_COLOR=1 $AGL_NUMA_PROFILE_BINARY --no-auto-import --no-auto-flush list --json --limit 100" \
   --command-name ready_json_limit100 \
-    "NO_COLOR=1 $BR_NUMA_PROFILE_BINARY --no-auto-import --no-auto-flush ready --json --limit 100" \
+    "NO_COLOR=1 $AGL_NUMA_PROFILE_BINARY --no-auto-import --no-auto-flush ready --json --limit 100" \
   --command-name scheduler_json_candidate100 \
-    "NO_COLOR=1 $BR_NUMA_PROFILE_BINARY --no-auto-import --no-auto-flush scheduler --json --candidate-limit 100" \
+    "NO_COLOR=1 $AGL_NUMA_PROFILE_BINARY --no-auto-import --no-auto-flush scheduler --json --candidate-limit 100" \
   --command-name search_agent_json_limit100 \
-    "NO_COLOR=1 $BR_NUMA_PROFILE_BINARY --no-auto-import --no-auto-flush search agent --json --limit 100" \
+    "NO_COLOR=1 $AGL_NUMA_PROFILE_BINARY --no-auto-import --no-auto-flush search agent --json --limit 100" \
   --command-name stats_no_activity_json \
-    "NO_COLOR=1 $BR_NUMA_PROFILE_BINARY --no-auto-import --no-auto-flush stats --no-activity --json" \
+    "NO_COLOR=1 $AGL_NUMA_PROFILE_BINARY --no-auto-import --no-auto-flush stats --no-activity --json" \
   --command-name label_list_all_json \
-    "NO_COLOR=1 $BR_NUMA_PROFILE_BINARY --no-auto-import --no-auto-flush label list-all --json"
+    "NO_COLOR=1 $AGL_NUMA_PROFILE_BINARY --no-auto-import --no-auto-flush label list-all --json"
 ```
 Run the same matrix pinned to one logical CPU:
 
 ```bash
 hyperfine --warmup 2 --runs 10 \
-  --export-json "$BR_NUMA_PROFILE_DIR/timing/hyperfine-pinned-cpu0.json" \
+  --export-json "$AGL_NUMA_PROFILE_DIR/timing/hyperfine-pinned-cpu0.json" \
   --command-name list_json_limit100_cpu0 \
-    "taskset -c 0 env NO_COLOR=1 $BR_NUMA_PROFILE_BINARY --no-auto-import --no-auto-flush list --json --limit 100" \
+    "taskset -c 0 env NO_COLOR=1 $AGL_NUMA_PROFILE_BINARY --no-auto-import --no-auto-flush list --json --limit 100" \
   --command-name ready_json_limit100_cpu0 \
-    "taskset -c 0 env NO_COLOR=1 $BR_NUMA_PROFILE_BINARY --no-auto-import --no-auto-flush ready --json --limit 100" \
+    "taskset -c 0 env NO_COLOR=1 $AGL_NUMA_PROFILE_BINARY --no-auto-import --no-auto-flush ready --json --limit 100" \
   --command-name scheduler_json_candidate100_cpu0 \
-    "taskset -c 0 env NO_COLOR=1 $BR_NUMA_PROFILE_BINARY --no-auto-import --no-auto-flush scheduler --json --candidate-limit 100" \
+    "taskset -c 0 env NO_COLOR=1 $AGL_NUMA_PROFILE_BINARY --no-auto-import --no-auto-flush scheduler --json --candidate-limit 100" \
   --command-name search_agent_json_limit100_cpu0 \
-    "taskset -c 0 env NO_COLOR=1 $BR_NUMA_PROFILE_BINARY --no-auto-import --no-auto-flush search agent --json --limit 100" \
+    "taskset -c 0 env NO_COLOR=1 $AGL_NUMA_PROFILE_BINARY --no-auto-import --no-auto-flush search agent --json --limit 100" \
   --command-name stats_no_activity_json_cpu0 \
-    "taskset -c 0 env NO_COLOR=1 $BR_NUMA_PROFILE_BINARY --no-auto-import --no-auto-flush stats --no-activity --json" \
+    "taskset -c 0 env NO_COLOR=1 $AGL_NUMA_PROFILE_BINARY --no-auto-import --no-auto-flush stats --no-activity --json" \
   --command-name label_list_all_json_cpu0 \
-    "taskset -c 0 env NO_COLOR=1 $BR_NUMA_PROFILE_BINARY --no-auto-import --no-auto-flush label list-all --json"
+    "taskset -c 0 env NO_COLOR=1 $AGL_NUMA_PROFILE_BINARY --no-auto-import --no-auto-flush label list-all --json"
 ```
 On hosts where `numactl --hardware` reports at least two nodes, also run a
 cross-node matrix such as `numactl --cpunodebind=0 --membind=1 ...` and the
@@ -372,24 +372,24 @@ serialization/output. See `docs/ARTIFACT_LOG_SCHEMA.md` for
 
 **Swarm capacity-planning report (manual operator artifact)**
 ```bash
-export BR_CAPACITY_REPORT_DIR=tests/artifacts/perf/beads-perf-<timestamp>-swarm-capacity-planning
-export BR_CAPACITY_WORKSPACE=/data/tmp/br-large-read-profile
-export BR_CAPACITY_BINARY=/data/tmp/br-release/release/br
-export BR_NUMA_PROFILE_DIR=tests/artifacts/perf/beads-perf-<timestamp>-numa-read-command-profile
+export AGL_CAPACITY_REPORT_DIR=tests/artifacts/perf/beads-perf-<timestamp>-swarm-capacity-planning
+export AGL_CAPACITY_WORKSPACE=/data/tmp/br-large-read-profile
+export AGL_CAPACITY_BINARY=/data/tmp/br-release/release/br
+export AGL_NUMA_PROFILE_DIR=tests/artifacts/perf/beads-perf-<timestamp>-numa-read-command-profile
 
-mkdir -p "$BR_CAPACITY_REPORT_DIR"/{inputs,golden}
-cp "$BR_NUMA_PROFILE_DIR/env.json" "$BR_CAPACITY_REPORT_DIR/inputs/numa-env.json"
-cp "$BR_NUMA_PROFILE_DIR/timing/default-summary.json" \
-  "$BR_CAPACITY_REPORT_DIR/inputs/read-default-summary.json"
-cp "$BR_NUMA_PROFILE_DIR/timing/pinned-cpu0-summary.json" \
-  "$BR_CAPACITY_REPORT_DIR/inputs/read-pinned-cpu0-summary.json"
+mkdir -p "$AGL_CAPACITY_REPORT_DIR"/{inputs,golden}
+cp "$AGL_NUMA_PROFILE_DIR/env.json" "$AGL_CAPACITY_REPORT_DIR/inputs/numa-env.json"
+cp "$AGL_NUMA_PROFILE_DIR/timing/default-summary.json" \
+  "$AGL_CAPACITY_REPORT_DIR/inputs/read-default-summary.json"
+cp "$AGL_NUMA_PROFILE_DIR/timing/pinned-cpu0-summary.json" \
+  "$AGL_CAPACITY_REPORT_DIR/inputs/read-pinned-cpu0-summary.json"
 
-"$BR_CAPACITY_BINARY" --no-auto-import --no-auto-flush count --json \
-  > "$BR_CAPACITY_REPORT_DIR/inputs/count.json"
-"$BR_CAPACITY_BINARY" --no-auto-import --no-auto-flush sync --status --json \
-  > "$BR_CAPACITY_REPORT_DIR/inputs/sync-status.json"
-"$BR_CAPACITY_BINARY" --no-auto-import --no-auto-flush doctor --json \
-  > "$BR_CAPACITY_REPORT_DIR/inputs/doctor.json"
+"$AGL_CAPACITY_BINARY" --no-auto-import --no-auto-flush count --json \
+  > "$AGL_CAPACITY_REPORT_DIR/inputs/count.json"
+"$AGL_CAPACITY_BINARY" --no-auto-import --no-auto-flush sync --status --json \
+  > "$AGL_CAPACITY_REPORT_DIR/inputs/sync-status.json"
+"$AGL_CAPACITY_BINARY" --no-auto-import --no-auto-flush doctor --json \
+  > "$AGL_CAPACITY_REPORT_DIR/inputs/doctor.json"
 ```
 The report should emit both `report.json` and `report.md`. The JSON report uses
 `br.swarm-capacity-report.v1` and must include source evidence paths, issue
@@ -641,7 +641,7 @@ HARNESS_ARTIFACTS=1 cargo test --test e2e_sync_git_safety -- --nocapture
 |----------|---------|-------------|
 | `HARNESS_ARTIFACTS` | 0 | Enable artifact logging |
 | `HARNESS_PRESERVE_SUCCESS` | 0 | Keep artifacts on success |
-| `BR_BINARY` | auto | Path to br binary |
+| `AGL_BINARY` | auto | Path to agl binary |
 | `BD_BINARY` | auto | Path to bd binary |
 | `E2E_TIMEOUT` | 120 | E2E per-test timeout (seconds) |
 | `E2E_FULL_CONFIRM` | 0 | Skip full E2E confirmation |
@@ -650,7 +650,7 @@ HARNESS_ARTIFACTS=1 cargo test --test e2e_sync_git_safety -- --nocapture
 | `CONFORMANCE_STRICT` | 0 | Fail on any differences |
 | `BENCH_TIMEOUT` | 300 | Benchmark timeout |
 | `BENCH_CONFIRM` | 0 | Skip benchmark confirmation |
-| `BENCH_DATASET` | beads_rust | Benchmark dataset |
+| `BENCH_DATASET` | agent_ledger | Benchmark dataset |
 | `NO_COLOR` | 0 | Disable colored output |
 | `RUST_LOG` | - | Enable debug logging |
 
@@ -666,7 +666,7 @@ timeout 120 cargo test --release --test e2e_sync_git_safety --test e2e_sync_stat
 lsof +D /tmp/tmp.* 2>/dev/null | grep -E '\.db'
 ```
 
-### "Command not found: br"
+### "Command not found: agl"
 
 ```bash
 # Ensure binary is built

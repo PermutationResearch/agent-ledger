@@ -66,14 +66,14 @@ pub fn install() {
 /// The Rust runtime ignores `SIGPIPE` before `main` runs, so a write to a
 /// closed pipe returns `EPIPE`, which `println!` turns into a panic — and
 /// `panic = "abort"` turns that panic into `SIGABRT` plus a core dump, after
-/// the requested output was already delivered (`br list | head`). With the
+/// the requested output was already delivered (`agl list | head`). With the
 /// default disposition the kernel ends the process on the first such write,
 /// exactly like `cat`, `grep`, or `rg` in the same pipeline (exit status
 /// `128 + 13`).
 ///
 /// Callers decide *whether* this applies: structured JSON/TOON output
 /// streams through writers that already classify a broken pipe as a
-/// non-error, and `br serve` needs `EPIPE` as an error so its stdio
+/// non-error, and `agl serve` needs `EPIPE` as an error so its stdio
 /// transport can shut down cooperatively, so both keep `SIGPIPE` ignored.
 /// Like the second-strike path above, an immediate kill skips `Drop`; the
 /// abort it replaces never ran destructors either.

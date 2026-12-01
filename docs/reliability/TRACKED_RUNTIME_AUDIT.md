@@ -2,7 +2,7 @@
 
 `scripts/br_runtime_audit.py` is an explicitly invoked, read-only diagnostic for
 beads_rust-9uavz. It can audit one worktree or a fleet before an operator updates
-Git. It does not run automatically, change `br doctor` exit codes, open a database,
+Git. It does not run automatically, change `agl doctor` exit codes, open a database,
 or change the index, worktree, or refs. Python 3.10+ and Git are required; no
 Python packages need to be installed.
 
@@ -89,7 +89,7 @@ qualification.
 
 `scripts/br_runtime_snapshot.py` implements the per-clone preservation and
 recovery boundary. It is a separate, explicitly invoked POSIX/Python 3.10+ tool;
-the auditor and native `br vcs-status --runtime-files` remain observational.
+the auditor and native `agl vcs-status --runtime-files` remain observational.
 No Python packages are required. The snapshot tool never invokes Git or SQLite.
 
 **Stop every tracker user before capture and keep them stopped throughout the
@@ -166,7 +166,7 @@ WAL-only rows; the recovered copies reopen with those rows and pass
 `integrity_check`, while a main-only control loses the WAL-only rows. Opaque
 certificate sentinels prove byte preservation, not FrankenSQLite certificate
 validity. These tests never open production trackers and are not native
-FrankenSQLite, native `br`, or release qualification.
+FrankenSQLite, native `agl`, or release qualification.
 
 ## Complete sets for metadata plus external databases
 
@@ -232,7 +232,7 @@ changes, partial capture/recovery failures, aggregate limits, and an external
 stock-SQLite database containing committed WAL-only issues and audit events.
 Full recovery retains the rows and passes `integrity_check`; main-only and
 metadata-only controls cannot supply them. These results do not substitute for
-native `br`/FrankenSQLite or release qualification.
+native `agl`/FrankenSQLite or release qualification.
 
 
 ## Check originals before updating, and recovered copies before installation

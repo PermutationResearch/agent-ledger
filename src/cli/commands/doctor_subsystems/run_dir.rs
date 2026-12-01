@@ -1,13 +1,13 @@
 //! `.doctor/runs/<run-id>/` artifact directory (R-002).
 //!
-//! Every `br doctor --repair` run lays down an artifact directory:
+//! Every `agl doctor --repair` run lays down an artifact directory:
 //!
 //! ```text
 //! <repo>/.doctor/runs/<run-id>/
 //!   actions.jsonl   # one line per mutate() call
 //!   backups/        # verbatim pre-mutation copies
 //!   report.json     # final report (written at end of run)
-//!   undo.sh         # pure-bash fallback when br itself is broken
+//!   undo.sh         # pure-bash fallback when agl itself is broken
 //! <repo>/.doctor/latest -> runs/<run-id>/   # best-effort convenience symlink
 //! ```
 //!
@@ -19,7 +19,7 @@
 //!
 //! ## Escape hatch
 //!
-//! If `BR_DOCTOR_RUNS_DIR` is set in the environment, the run-dir is
+//! If `AGL_DOCTOR_RUNS_DIR` is set in the environment, the run-dir is
 //! placed under that path instead of `<repo>/.doctor/runs/`. This is
 //! the documented escape hatch for read-only working trees and CI
 //! sandboxes.
@@ -30,7 +30,7 @@
 //! readers either see the previous run or the new run, never a torn
 //! state. On Windows hosts where symlink creation specifically fails
 //! with `ERROR_PRIVILEGE_NOT_HELD` (1314), the run remains successful:
-//! `br doctor undo latest` also scans the validated run directories.
+//! `agl doctor undo latest` also scans the validated run directories.
 //!
 //! ## .gitignore
 //!
@@ -51,7 +51,7 @@ use sha2::{Digest, Sha256};
 use crate::error::BeadsError;
 
 /// Environment variable that overrides the `.doctor/runs/` location.
-pub const ENV_RUNS_DIR: &str = "BR_DOCTOR_RUNS_DIR";
+pub const ENV_RUNS_DIR: &str = "AGL_DOCTOR_RUNS_DIR";
 
 static RUN_ID_COUNTER: AtomicU64 = AtomicU64::new(0);
 const WINDOWS_ERROR_PRIVILEGE_NOT_HELD: i32 = 1314;
@@ -109,14 +109,14 @@ pub struct RunDir {
     pub report_file: PathBuf,
     /// `<root>/undo.sh` (only after [`write_undo_sh`] is called).
     pub undo_script: PathBuf,
-    /// `<repo_root>/.doctor/latest` (or the `BR_DOCTOR_RUNS_DIR`
+    /// `<repo_root>/.doctor/latest` (or the `AGL_DOCTOR_RUNS_DIR`
     /// equivalent). Best-effort symlink to `root`; it may be absent on
     /// Windows when the process lacks symlink privileges.
     pub latest_link: PathBuf,
 }
 
 /// Create a fresh run directory under `<repo>/.doctor/runs/` (or the
-/// `BR_DOCTOR_RUNS_DIR` override).
+/// `AGL_DOCTOR_RUNS_DIR` override).
 ///
 /// On success:
 /// - The run directory exists with `backups/`, `actions.jsonl`,
@@ -158,10 +158,10 @@ fn create_run_dir_with_actions_file(
     }
 
     // Round-5 fresh-eyes follow-through (`beads_rust-dfjs`): when
-    // `BR_DOCTOR_RUNS_DIR` is set the run artifacts live OUTSIDE
+    // `AGL_DOCTOR_RUNS_DIR` is set the run artifacts live OUTSIDE
     // `<repo>/.doctor/`, so adding `.doctor/` to `<repo>/.gitignore`
     // would be a surprise mutation against the parent tree without
-    // any benefit. Test fixtures, CI sandboxes, and `br doctor undo`
+    // any benefit. Test fixtures, CI sandboxes, and `agl doctor undo`
     // (which builds a fresh run-dir purely to audit its own writes)
     // are the primary callers of the env-override path. Skip the
     // gitignore touch in that case so those callers cannot
@@ -219,7 +219,7 @@ fn create_run_dir_with_actions_file(
 }
 
 /// Resolve where `runs/` should live for a given repo, honoring the
-/// `BR_DOCTOR_RUNS_DIR` env var.
+/// `AGL_DOCTOR_RUNS_DIR` env var.
 fn runs_root_for(repo_root: &Path) -> PathBuf {
     runs_root_with_override(repo_root, std::env::var_os(ENV_RUNS_DIR).map(PathBuf::from))
 }
@@ -329,8 +329,8 @@ fn is_windows_symlink_privilege_error(error: &std::io::Error) -> bool {
 ///    write. (TOCTOU between the read and the persist is bounded by
 ///    the workspace write lock that `--repair` holds; see
 ///    `beads_rust-sexc` round-4 wiring.)
-/// 3. **Test isolation**: callers that set `BR_DOCTOR_RUNS_DIR` (CI,
-///    `br doctor undo`, fixtures) cause `create_run_dir` to skip this
+/// 3. **Test isolation**: callers that set `AGL_DOCTOR_RUNS_DIR` (CI,
+///    `agl doctor undo`, fixtures) cause `create_run_dir` to skip this
 ///    call entirely, so no parent-tree `.gitignore` is mutated when
 ///    the run artifacts are diverted out of `<repo>/.doctor/`.
 ///
@@ -381,7 +381,7 @@ fn ensure_doctor_in_gitignore(repo_root: &Path) -> Result<(), BeadsError> {
     if !new_contents.is_empty() && !new_contents.ends_with('\n') {
         new_contents.push('\n');
     }
-    new_contents.push_str("# br doctor per-run artifacts\n");
+    new_contents.push_str("# agl doctor per-run artifacts\n");
     new_contents.push_str(needle);
     new_contents.push('\n');
 
@@ -409,7 +409,7 @@ fn fsync_dir(dir: &Path) -> Result<(), BeadsError> {
 /// `actions.jsonl` in reverse and restores files from `backups/`.
 ///
 /// The script is intentionally stand-alone (depends only on bash, jq,
-/// cp, mv) so it is recoverable even when the `br` binary itself is
+/// cp, mv) so it is recoverable even when the `agl` binary itself is
 /// broken.
 ///
 /// # Errors
@@ -419,12 +419,12 @@ pub fn write_undo_sh(run: &RunDir) -> Result<(), BeadsError> {
     let repo_root_assignment = undo_repo_root_assignment(run);
     let script = format!(
         r#"#!/usr/bin/env bash
-# br doctor undo — pure-bash fallback for run {run_id}
+# agl doctor undo — pure-bash fallback for run {run_id}
 #
 # Replays {{actions_jsonl}} in reverse, restoring the verbatim backups
 # under {{backups_dir}}. Requires: bash, jq, cp, mv.
 #
-# This script is generated by br; do NOT hand-edit unless the live br
+# This script is generated by agl; do NOT hand-edit unless the live agl
 # binary is broken.
 set -euo pipefail
 
@@ -465,7 +465,7 @@ tac "${{actions}}" | while read -r line; do
       fi
       ;;
     db_exec|db_migrate)
-      echo "[warn] cannot undo ${{op}} from bash — re-run br doctor undo" >&2
+      echo "[warn] cannot undo ${{op}} from bash — re-run agl doctor undo" >&2
       ;;
     *)
       echo "[warn] unknown op ${{op}}; skipping" >&2
@@ -538,7 +538,7 @@ mod tests {
 
         // Symlink atomically updated. Note: the only env-controlled
         // path lives behind `runs_root_for`, which falls back to
-        // `<repo>/.doctor/runs/`. If `BR_DOCTOR_RUNS_DIR` happens to be
+        // `<repo>/.doctor/runs/`. If `AGL_DOCTOR_RUNS_DIR` happens to be
         // set in the calling shell, the latest_link path will be under
         // that override, so we only assert that the symlink resolves
         // to a target containing run_id.
@@ -810,9 +810,9 @@ mod tests {
     }
 
     /// Round-5 fresh-eyes follow-through (`beads_rust-dfjs`): when
-    /// `BR_DOCTOR_RUNS_DIR` redirects the runs directory, the
+    /// `AGL_DOCTOR_RUNS_DIR` redirects the runs directory, the
     /// gitignore touch must be skipped so that test fixtures, CI
-    /// sandboxes, and `br doctor undo` (which builds a fresh run-dir
+    /// sandboxes, and `agl doctor undo` (which builds a fresh run-dir
     /// purely to audit its own writes) cannot mutate the host repo's
     /// `.gitignore` outside the chokepoint. We exercise the redirect
     /// the same way `runs_root_with_override` does — by driving the
@@ -838,7 +838,7 @@ mod tests {
         assert!(
             production_section.contains("if std::env::var_os(ENV_RUNS_DIR).is_none() {"),
             "create_run_dir's gitignore touch must be gated on \
-             BR_DOCTOR_RUNS_DIR being unset; if you removed that gate, \
+             AGL_DOCTOR_RUNS_DIR being unset; if you removed that gate, \
              update the chokepoint carveout doc on \
              ensure_doctor_in_gitignore and rewrite this test."
         );

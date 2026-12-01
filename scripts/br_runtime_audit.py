@@ -130,7 +130,7 @@ def runtime_kind(path: bytes, beads_dirs: tuple[bytes, ...], databases: tuple[by
                     b"beads.left.meta.json", b"beads.right.jsonl", b"beads.right.meta.json"}:
             return "merge_temporary"
         # Older recovery paths retained the database and sidecars beside the
-        # live family. Match the same suffix boundaries as br vcs-status, so
+        # live family. Match the same suffix boundaries as agl vcs-status, so
         # ordinary names such as beads.db.badger.md remain shared files.
         for extension in (b".db", b".sqlite", b".sqlite3"):
             _, separator, suffix = name.rpartition(extension)

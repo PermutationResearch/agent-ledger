@@ -1,7 +1,7 @@
-//! Workflow capacity management commands (`br capacity`), GitHub #384
+//! Workflow capacity management commands (`agl capacity`), GitHub #384
 //! phase 4: audited issue-specific capacity exemptions.
 //!
-//! `br capacity exempt <id> --status <name> --provider <p> --reason <r>`
+//! `agl capacity exempt <id> --status <name> --provider <p> --reason <r>`
 //! grants a narrowly scoped exemption: one issue, one named capacity.
 //! `renew` extends an active exemption's expiry, `revoke` withdraws it, and
 //! `exemptions` lists state plus the append-only audit history.
@@ -30,7 +30,7 @@ use crate::util::time::parse_flexible_timestamp;
 use serde::Serialize;
 use std::path::Path;
 
-/// JSON payload for `br capacity exemptions`.
+/// JSON payload for `agl capacity exemptions`.
 #[derive(Debug, Serialize)]
 struct CapacityExemptionsOutput {
     #[serde(skip_serializing_if = "Option::is_none")]

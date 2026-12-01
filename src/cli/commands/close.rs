@@ -777,7 +777,7 @@ pub fn execute_with_args_and_storage(
     // Exit status must carry the outcome for EVERY requested id, not just for
     // the all-or-nothing case. Gating this on `closed_count == 0` meant a batch
     // that closed one issue and refused another exited 0 with the refusal
-    // visible only as a warning on stderr — so `br close <blocked> <closeable>`
+    // visible only as a warning on stderr — so `agl close <blocked> <closeable>`
     // reported success while the blocked issue was untouched, and stdout showed
     // an unqualified "✓ Closed". `docs/agent/ERRORS.md` tells callers to parse
     // stdout precisely when the exit code is 0, which made that transcript
@@ -2544,7 +2544,7 @@ mod tests {
         );
     }
 
-    /// GitHub #399: `br close` must honor `workflow.transitions`. A policy
+    /// GitHub #399: `agl close` must honor `workflow.transitions`. A policy
     /// whose map has no `open -> closed` edge has to refuse the close and
     /// leave the issue open; widening the map with the `any` wildcard has to
     /// let the same close through.
@@ -2811,7 +2811,7 @@ mod tests {
                 .expect_err("close should be rejected while dependent is deferred");
         }
 
-        // Reopen the deferred dependent (`br update bd-dep --status=open`).
+        // Reopen the deferred dependent (`agl update bd-dep --status=open`).
         {
             let mut storage = SqliteStorage::open(&db_path).expect("storage");
             let update = IssueUpdate {

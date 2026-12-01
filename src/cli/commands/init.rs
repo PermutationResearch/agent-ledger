@@ -35,7 +35,7 @@ struct InitFiles {
 
 /// The canonical `.beads/.gitignore`.
 ///
-/// Single source of truth: `br init` writes it, and `br doctor --repair`
+/// Single source of truth: `agl init` writes it, and `agl doctor --repair`
 /// writes this same content when the file is missing entirely, so the two
 /// paths cannot disagree (GitHub #501). When the file exists but is merely
 /// incomplete, doctor appends the individual patterns it maintains instead,
@@ -48,7 +48,7 @@ pub(crate) const BEADS_GITIGNORE: &str = r"# Database
 *.db-wal*
 # fsqlite multi-process namespace sidecars (-fsqlite-ns-gate / -fsqlite-ns-use),
 # including the `.<db>.schema-migration-<run>.vacuum-*` copies left by
-# `br doctor migrate-schema` (#427)
+# `agl doctor migrate-schema` (#427)
 *-fsqlite-ns-gate
 *-fsqlite-ns-use
 *.vacuum-wal-cert*
@@ -69,7 +69,7 @@ last-touched
 
 # DB-family recovery artifacts (truncated WAL/SHM, quarantined sidecars)
 # — same lifecycle as .br_history/, written by recovery paths and
-# `br doctor --repair`. Recovery artifacts live under their own directory
+# `agl doctor --repair`. Recovery artifacts live under their own directory
 # rather than relying on the database globs above (#271).
 .br_recovery/
 # WAL-index quarantine evidence retained beside the database
@@ -310,8 +310,8 @@ pub fn execute(
         write_init_file_if_missing(&gitignore_path, BEADS_GITIGNORE.as_bytes())?
     };
 
-    // Write empty issues.jsonl for compatibility with bv (beads_viewer)
-    // bv expects this file to exist even if there are no issues yet
+    // Write empty issues.jsonl for compatibility with bv (agent-ledger-viewer)
+    // aglv expects this file to exist even if there are no issues yet
     let jsonl_path = beads_dir.join("issues.jsonl");
     let jsonl_existed = path_entry_exists(&jsonl_path)?;
     let jsonl_created = !jsonl_existed && write_init_file_if_missing(&jsonl_path, b"")?;
@@ -447,7 +447,7 @@ fn build_init_steps(
     });
 
     steps.push(InitStep {
-        label: "issues.jsonl (for bv compatibility)".to_string(),
+        label: "issues.jsonl (for aglv compatibility)".to_string(),
         status: if jsonl_existed {
             InitStepStatus::Existing
         } else {
@@ -497,13 +497,13 @@ fn render_init_rich(
 
     content.append("\n");
     content.append_styled("Next steps:\n", theme.emphasis.clone());
-    content.append("  br create \"My first issue\"\n");
-    content.append("  br list\n");
+    content.append("  agl create \"My first issue\"\n");
+    content.append("  agl list\n");
 
     if prefix.is_none() {
         content.append("\n");
         content.append_styled(
-            "Tip: Set a custom prefix with `br init --prefix <name>`\n",
+            "Tip: Set a custom prefix with `agl init --prefix <name>`\n",
             theme.dimmed.clone(),
         );
     }

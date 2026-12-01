@@ -8,7 +8,7 @@ fn test_create_parent_standin() {
     let beads_dir = temp.path().join(".beads");
 
     // Initialize the beads directory
-    let mut cmd = Command::cargo_bin("br").unwrap();
+    let mut cmd = Command::cargo_bin("agl").unwrap();
     cmd.arg("init")
         .env("BEADS_DIR", &beads_dir)
         .assert()
@@ -31,7 +31,7 @@ epic1
     )
     .unwrap();
 
-    let mut cmd = Command::cargo_bin("br").unwrap();
+    let mut cmd = Command::cargo_bin("agl").unwrap();
     let imported = cmd
         .arg("create")
         .arg("-f")
@@ -75,7 +75,7 @@ fn test_create_parent_standin_forward_reference() {
     let temp = TempDir::new().unwrap();
     let beads_dir = temp.path().join(".beads");
 
-    let mut cmd = Command::cargo_bin("br").unwrap();
+    let mut cmd = Command::cargo_bin("agl").unwrap();
     cmd.arg("init")
         .env("BEADS_DIR", &beads_dir)
         .assert()
@@ -98,7 +98,7 @@ epic
     )
     .unwrap();
 
-    let mut cmd = Command::cargo_bin("br").unwrap();
+    let mut cmd = Command::cargo_bin("agl").unwrap();
     let imported = cmd
         .arg("create")
         .arg("-f")

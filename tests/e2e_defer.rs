@@ -321,7 +321,7 @@ fn defer_until_past_allows() {
     // Past dates should be allowed. Pass value with --until=-1d to avoid flag confusion
     // or use -- to separate args if id comes after?
     // clap syntax for negative values usually requires equals sign or --
-    // br defer id --until=-1d should work
+    // agl defer id --until=-1d should work
     let defer = run_br(
         &workspace,
         ["defer", &id, "--until=-1d", "--json"],
@@ -725,14 +725,14 @@ fn undefer_appears_in_ready() {
 // Scheduled ("not before this date") beads — GitHub #489
 //
 // `defer_until` is a time gate, not merely a companion to the `deferred`
-// status: `br ready` excludes ANY issue whose `defer_until` is in the future,
+// status: `agl ready` excludes ANY issue whose `defer_until` is in the future,
 // including a plain `open` one. That is what makes a recurring or time-gated
 // bead expressible without a daemon — the bead stays `open` and visible in
-// `br list`, but no agent picks it up before its date. These tests pin that
+// `agl list`, but no agent picks it up before its date. These tests pin that
 // contract end to end so it cannot regress into a status-only feature.
 // =============================================================================
 
-/// Helper: ids present in a `br ready --json` payload.
+/// Helper: ids present in a `agl ready --json` payload.
 fn ready_ids(workspace: &BrWorkspace, args: &[&str], label: &str) -> Vec<String> {
     let mut argv = vec!["ready", "--json"];
     argv.extend_from_slice(args);
@@ -746,7 +746,7 @@ fn ready_ids(workspace: &BrWorkspace, args: &[&str], label: &str) -> Vec<String>
         .collect()
 }
 
-/// A workspace holding one ungated control issue (so an empty `br ready` can
+/// A workspace holding one ungated control issue (so an empty `agl ready` can
 /// never make a gating assertion pass by accident) and one `open` bead whose
 /// `defer_until` sits far in the future. Returns
 /// `(workspace, scheduled_id, control_id)`.
@@ -824,7 +824,7 @@ fn scheduled_open_issue_is_hidden_from_ready_until_its_date() {
             .iter()
             .filter_map(|i| i["id"].as_str())
             .any(|listed_id| listed_id == id),
-        "a scheduled bead is still open work and must appear in `br list --status open`"
+        "a scheduled bead is still open work and must appear in `agl list --status open`"
     );
 
     // But no agent picks it up.
@@ -845,7 +845,7 @@ fn scheduled_open_issue_is_hidden_from_ready_until_its_date() {
         "--include-deferred must surface a time-gated open issue: {including:?}"
     );
 
-    // `br show` text mode states how long the gate still has to run.
+    // `agl show` text mode states how long the gate still has to run.
     let show_text = run_br(&workspace, ["show", &id], "show_text");
     assert!(
         show_text.status.success(),
@@ -872,7 +872,7 @@ fn an_elapsed_defer_gate_releases_the_issue_without_a_status_change() {
     assert!(!ready_ids(&workspace, &[], "ready_gated").contains(&id));
 
     // The gate elapsing is simulated by moving it into the past; the point is
-    // that nothing else changes — no transition, no `br undefer`.
+    // that nothing else changes — no transition, no `agl undefer`.
     let update = run_br(
         &workspace,
         ["update", &id, "--defer", "2000-01-01T09:00:00Z"],
@@ -898,7 +898,7 @@ fn an_elapsed_defer_gate_releases_the_issue_without_a_status_change() {
         Some("open"),
         "the gate must never have changed the status"
     );
-    // An elapsed gate no longer constrains anything, so `br show` must not
+    // An elapsed gate no longer constrains anything, so `agl show` must not
     // annotate it with a countdown.
     let show_text = run_br(&workspace, ["show", &id], "show_text_after");
     assert!(

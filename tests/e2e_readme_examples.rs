@@ -1,11 +1,11 @@
-//! Every `br` command in README.md's ```bash blocks runs in a scratch
+//! Every `agl` command in README.md's ```bash blocks runs in a scratch
 //! workspace and must exit as documented (bead beads_rust-wqmw.2).
 //!
 //! README examples drifted from the binary without anyone noticing because
 //! nothing executed them. This test parses the README, gives every fenced
-//! bash block its own initialized workspace (a block that runs `br init`
+//! bash block its own initialized workspace (a block that runs `agl init`
 //! itself gets an empty one), replaces placeholder issue ids such as
-//! `br-abc123` with issues it creates on demand, and runs each `br` command
+//! `br-abc123` with issues it creates on demand, and runs each `agl` command
 //! through the real binary. A command whose exit code differs from the
 //! documented expectation fails the test with the README line number, the
 //! command, and its output. It also asserts that the README's `config.yaml`
@@ -13,10 +13,10 @@
 //!
 //! Recipe lines of the form `plan="$(br ... --robot)"` and
 //! `plan_sha256="$(printf '%s\n' "$plan" | jq -r .plan_sha256)"` are
-//! replayed (the br command runs, the jq step is evaluated in-process) so
+//! replayed (the agl command runs, the jq step is evaluated in-process) so
 //! the `--apply --expect-plan-sha256 "$plan_sha256"` examples run for real.
-//! A block that uses `br capacity exempt` gets the README's own exemption
-//! policy example installed first. Not executed: `br serve` (long-running)
+//! A block that uses `agl capacity exempt` gets the README's own exemption
+//! policy example installed first. Not executed: `agl serve` (long-running)
 //! and anything after a `|`.
 mod common;
 
@@ -39,9 +39,9 @@ static PLACEHOLDER_ID: LazyLock<Regex> =
 /// `$name` references to recipe variables.
 static SHELL_VARIABLE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"\$(\w+)\b").expect("shell variable regex"));
-/// `name="$(br ...)"`: capture a br command's stdout into a shell variable.
+/// `name="$(br ...)"`: capture a agl command's stdout into a shell variable.
 static ASSIGN_FROM_BR: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r#"^(\w+)="\$\((br [^)]*)\)"$"#).expect("assignment regex"));
+    LazyLock::new(|| Regex::new(r#"^(\w+)="\$\((agl [^)]*)\)"$"#).expect("assignment regex"));
 /// `name="$(printf '%s\n' "$other" | jq -r .field)"`: pull one JSON field out
 /// of a captured variable.
 static EXTRACT_FIELD: LazyLock<Regex> = LazyLock::new(|| {
@@ -62,7 +62,7 @@ struct Example {
 #[derive(Debug, Clone)]
 enum ExampleKind {
     Command,
-    /// `var = stdout of the br command in `text``
+    /// `var = stdout of the agl command in `text``
     Assign {
         var: String,
     },
@@ -76,15 +76,15 @@ enum ExampleKind {
 
 /// Commands the README documents as non-zero, or that cannot run here.
 fn expectation(command: &str) -> Expectation {
-    // README examples may carry env assignments first (`RUST_LOG=error br
+    // README examples may carry env assignments first (`RUST_LOG=error agl
     // serve ...`); look at the command after them.
     let program = command
         .split_whitespace()
         .skip_while(|token| token.contains('=') && !token.starts_with('-'))
         .collect::<Vec<_>>()
         .join(" ");
-    if program.starts_with("br serve") {
-        return Expectation::Skip("br serve runs until stdin closes");
+    if program.starts_with("agl serve") {
+        return Expectation::Skip("agl serve runs until stdin closes");
     }
     Expectation::Exit(0)
 }
@@ -161,7 +161,7 @@ fn readme_bash_blocks() -> Vec<(usize, Vec<Example>)> {
     blocks
 }
 
-/// A line whose command is `br` (optionally preceded by `KEY=VALUE` env
+/// A line whose command is `agl` (optionally preceded by `KEY=VALUE` env
 /// assignments). Assignments and `$(br ...)` substitutions are not commands.
 fn is_br_command(line: &str) -> bool {
     let mut words = line.split_whitespace();
@@ -228,7 +228,7 @@ impl BlockRunner {
     }
 
     /// Install the README's own capacity-exemption policy so its
-    /// `br capacity exempt` example runs in the context the prose gives it.
+    /// `agl capacity exempt` example runs in the context the prose gives it.
     fn install_exemption_policy(&self) {
         let policy = README
             .split("```yaml\n")
@@ -314,7 +314,7 @@ fn readme_bash_examples_exit_as_documented() {
     let blocks = readme_bash_blocks();
     assert!(
         blocks.len() >= 20,
-        "README should have many bash blocks with br commands, found {}",
+        "README should have many bash blocks with agl commands, found {}",
         blocks.len()
     );
 
@@ -322,12 +322,12 @@ fn readme_bash_examples_exit_as_documented() {
     let mut skipped: Vec<String> = Vec::new();
     let mut failures: Vec<String> = Vec::new();
     for (block_line, commands) in &blocks {
-        let block_has_init = commands.iter().any(|c| c.text.starts_with("br init"));
+        let block_has_init = commands.iter().any(|c| c.text.starts_with("agl init"));
         let label = format!("readme_block_{block_line}");
         let mut runner = BlockRunner::new(!block_has_init, &label);
         if commands
             .iter()
-            .any(|c| c.text.starts_with("br capacity exempt"))
+            .any(|c| c.text.starts_with("agl capacity exempt"))
         {
             runner.install_exemption_policy();
         }
@@ -375,7 +375,7 @@ fn readme_bash_examples_exit_as_documented() {
             }
             assert!(
                 seen_br,
-                "README.md:{}: no br command in `{text}`",
+                "README.md:{}: no agl command in `{text}`",
                 example.line
             );
             let run = runner.run(&argv, &env, &format!("{label}_l{}", example.line));
@@ -423,7 +423,7 @@ fn readme_bash_examples_exit_as_documented() {
 }
 
 /// The README's `.beads/config.yaml` example must change behavior the way
-/// the prose says: new ids take the prefix, and `br create` without
+/// the prose says: new ids take the prefix, and `agl create` without
 /// `--priority` uses `default_priority`.
 #[test]
 fn readme_config_example_changes_prefix_and_default_priority() {

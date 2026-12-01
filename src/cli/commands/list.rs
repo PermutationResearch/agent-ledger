@@ -520,7 +520,7 @@ fn validate_status_filter(
 /// Convert CLI args to storage filter.
 fn build_filters(args: &ListArgs) -> Result<ListFilters> {
     // Parse status strings to Status enums. `--status all` is the same
-    // meta-value `br lint` accepts: no status filter, every status included.
+    // meta-value `agl lint` accepts: no status filter, every status included.
     let all_statuses = super::status_filter_requests_all(&args.status);
     let statuses = if args.status.is_empty() || all_statuses {
         None
@@ -757,7 +757,7 @@ fn render_long_text_issues(
     }
 }
 
-/// Render `br list --tree`: children indented under their parents with
+/// Render `agl list --tree`: children indented under their parents with
 /// box-drawing connectors (GitHub #475).
 ///
 /// Hierarchy is derived from dotted child IDs — `bd-abc.2.1` nests under
@@ -829,7 +829,7 @@ fn render_tree_text_issues(
     }
 }
 
-/// Shared state for the recursive `br list --tree` renderer (GitHub #475).
+/// Shared state for the recursive `agl list --tree` renderer (GitHub #475).
 struct TreeRenderer<'a> {
     ctx: &'a OutputContext,
     issues: &'a [crate::model::Issue],
@@ -1071,7 +1071,7 @@ mod tests {
 ○ bd-b [● P2] [task] - Standalone
 ";
 
-    /// Golden output for `br list --tree` on a terminal without colour.
+    /// Golden output for `agl list --tree` on a terminal without colour.
     #[test]
     fn test_render_tree_golden_plain_in_terminal_mode() {
         init_logging();

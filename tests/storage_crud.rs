@@ -6,8 +6,8 @@
 
 mod common;
 
-use beads_rust::model::{Comment, DependencyType, EventType, Issue, IssueType, Priority, Status};
-use beads_rust::storage::{IssueUpdate, SqliteStorage};
+use agent_ledger::model::{Comment, DependencyType, EventType, Issue, IssueType, Priority, Status};
+use agent_ledger::storage::{IssueUpdate, SqliteStorage};
 use chrono::{Duration, Utc};
 use common::{fixtures, test_db, test_db_with_dir};
 
@@ -96,7 +96,7 @@ fn create_issue_all_fields_populated() {
         Some("Detailed description".to_string())
     );
     // The create transaction persists every populated field, including the
-    // governance fields settable via `br create` since #408.
+    // governance fields settable via `agl create` since #408.
     assert_eq!(retrieved.design, Some("Technical design notes".to_string()));
     assert_eq!(
         retrieved.acceptance_criteria,
@@ -663,7 +663,7 @@ fn deleted_issues_excluded_from_list() {
         .delete_issue(&issue2.id, "deleter", "removed", None)
         .unwrap();
 
-    let filters = beads_rust::storage::ListFilters::default();
+    let filters = agent_ledger::storage::ListFilters::default();
     let listed = storage.list_issues(&filters).unwrap();
 
     let ids: Vec<_> = listed.iter().map(|i| i.id.clone()).collect();
@@ -749,7 +749,7 @@ fn failed_create_does_not_persist() {
 
     // Only one issue should exist
     let all_issues = storage
-        .list_issues(&beads_rust::storage::ListFilters::default())
+        .list_issues(&agent_ledger::storage::ListFilters::default())
         .unwrap();
     assert_eq!(all_issues.len(), 1);
 }
@@ -1079,7 +1079,7 @@ fn expect_updated_at_stale_refuses_and_writes_nothing() {
         .expect_err("a stale base must be refused");
 
     match &err {
-        beads_rust::error::BeadsError::UpdatePreconditionFailed { id, .. } => {
+        agent_ledger::error::BeadsError::UpdatePreconditionFailed { id, .. } => {
             assert_eq!(id, &issue.id);
         }
         other => panic!("expected UpdatePreconditionFailed, got {other:?}"),
@@ -1155,7 +1155,7 @@ fn expect_updated_at_alone_is_checked_but_writes_nothing() {
     assert!(
         matches!(
             err,
-            beads_rust::error::BeadsError::UpdatePreconditionFailed { .. }
+            agent_ledger::error::BeadsError::UpdatePreconditionFailed { .. }
         ),
         "{err:?}"
     );
@@ -1193,7 +1193,7 @@ fn expect_updated_at_guards_every_field_not_just_prose() {
     assert!(
         matches!(
             err,
-            Err(beads_rust::error::BeadsError::UpdatePreconditionFailed { .. })
+            Err(agent_ledger::error::BeadsError::UpdatePreconditionFailed { .. })
         ),
         "{err:?}"
     );

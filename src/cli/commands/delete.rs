@@ -98,9 +98,9 @@ pub fn execute(
     }
 
     if ids.is_empty() {
-        // `br delete --hard` with no IDs is the tombstone garbage-collector:
+        // `agl delete --hard` with no IDs is the tombstone garbage-collector:
         // purge every tombstone in the current workspace (#367). Plain
-        // `br delete` with no IDs remains a usage error.
+        // `agl delete` with no IDs remains a usage error.
         if args.hard {
             let beads_dir = config::discover_beads_dir_with_cli(cli)?;
             return purge_all_tombstones(args, cli, ctx, &beads_dir);
@@ -379,11 +379,11 @@ pub fn execute(
     Ok(())
 }
 
-/// Purge every tombstone in the workspace (`br delete --hard` with no IDs).
+/// Purge every tombstone in the workspace (`agl delete --hard` with no IDs).
 ///
-/// Tombstones are the soft-delete markers a normal `br delete` leaves behind so
+/// Tombstones are the soft-delete markers a normal `agl delete` leaves behind so
 /// a deletion can propagate through JSONL/git. They accumulate over time and
-/// there was previously no way to reclaim them — `br delete --hard` with no IDs
+/// there was previously no way to reclaim them — `agl delete --hard` with no IDs
 /// errored on the empty argument list (#367). This hard-removes each tombstone
 /// row (no new tombstone is written) and prunes it from the JSONL export.
 fn purge_all_tombstones(

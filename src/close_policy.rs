@@ -2,7 +2,7 @@
 //!
 //! Loads `.beads/policy.yaml` (when present) and evaluates configured gates
 //! against a candidate close. Every gate is opt-in. With no policy file,
-//! [`ClosePolicy::is_active`] returns `false` and `br close` behaves exactly
+//! [`ClosePolicy::is_active`] returns `false` and `agl close` behaves exactly
 //! as it did before this module existed.
 //!
 //! # Phase 1 scope
@@ -27,17 +27,17 @@ use std::path::{Path, PathBuf};
 pub const POLICY_FILE_NAME: &str = "policy.yaml";
 
 /// Environment variable for agent name (Tier 1 attribution).
-pub const ENV_AGENT_NAME: &str = "BR_AGENT_NAME";
+pub const ENV_AGENT_NAME: &str = "AGL_AGENT_NAME";
 /// Environment variable for harness identifier.
-pub const ENV_HARNESS: &str = "BR_HARNESS";
+pub const ENV_HARNESS: &str = "AGL_HARNESS";
 /// Environment variable for model identifier.
-pub const ENV_MODEL: &str = "BR_MODEL";
+pub const ENV_MODEL: &str = "AGL_MODEL";
 
 /// Top-level policy document loaded from `.beads/policy.yaml`.
 ///
 /// Close-policy structs intentionally accept unknown fields rather than
 /// hard-failing the parse: a single typo in `policy.yaml` used to take
-/// down `br close` for every operator on the project, with no recovery
+/// down `agl close` for every operator on the project, with no recovery
 /// path (even `--bypass-policy` couldn't help because the parse fires
 /// before bypass logic runs). See beads_rust#302.
 ///
@@ -148,14 +148,14 @@ impl ClosePolicy {
 /// Transition enforcement (issue #312, layer 1) is opt-in via a non-empty
 /// `transitions:` map and is independently gated on `strict`: when
 /// `strict: true` *and* `transitions` is non-empty, a status change whose
-/// `from -> to` pair is not listed is rejected on `br update`. Absent or
+/// `from -> to` pair is not listed is rejected on `agl update`. Absent or
 /// empty `transitions` leaves transition behavior exactly as before.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Workflow {
     /// When `true` *and* `statuses` is non-empty, a status outside the
     /// configured set is rejected on `create`/`update` and flagged by
-    /// `br doctor`. When `false`, `statuses` is advisory only (no
+    /// `agl doctor`. When `false`, `statuses` is advisory only (no
     /// enforcement). The same flag gates transition enforcement (see
     /// `transitions`).
     pub strict: bool,
@@ -248,7 +248,7 @@ pub struct Workflow {
     #[serde(default)]
     pub required_fields: std::collections::BTreeMap<String, Vec<TransitionRequiredField>>,
     /// Named status groups (issue #354). Currently only `ready` is consumed —
-    /// it defines which statuses `br ready` (and the scheduler) treat as
+    /// it defines which statuses `agl ready` (and the scheduler) treat as
     /// actionable work. When the `status_groups:` block (or the `ready:` key
     /// inside it) is absent, the ready group defaults to `[open]`, preserving
     /// the pre-#354 behavior exactly.
@@ -382,9 +382,9 @@ pub enum CapacityScopeKind {
     Actor,
     /// Partitioned by the issue's (prospective) assignee.
     Assignee,
-    /// Partitioned by the self-reported harness (`--harness` / `BR_HARNESS`).
+    /// Partitioned by the self-reported harness (`--harness` / `AGL_HARNESS`).
     Harness,
-    /// Partitioned by the self-reported session (`BR_SESSION`).
+    /// Partitioned by the self-reported session (`AGL_SESSION`).
     Session,
     /// Partitioned by the issue's root ancestor over parent-child edges.
     Subtree,
@@ -801,14 +801,14 @@ impl std::fmt::Display for WorkflowCapacityViolation {
 
 /// Named status groups under `workflow.status_groups` (issue #354).
 ///
-/// The `ready` group is the set of statuses `br ready` surfaces as actionable
+/// The `ready` group is the set of statuses `agl ready` surfaces as actionable
 /// work. An empty/absent `ready` list means "use the default" — see
 /// [`Workflow::ready_status_group`], which substitutes `[open]` so existing
 /// repos behave exactly as before this field existed.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct StatusGroups {
-    /// Statuses treated as "ready to work on" by `br ready`. Empty means the
+    /// Statuses treated as "ready to work on" by `agl ready`. Empty means the
     /// default group (`[open]`).
     #[serde(default)]
     pub ready: Vec<String>,
@@ -863,7 +863,7 @@ pub enum TransitionRequiredField {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum GateSpec {
     /// A named gate satisfied by a recorded `pass` result from a provider of
-    /// the same name (`br gate report <id> --provider <name> --status pass`).
+    /// the same name (`agl gate report <id> --provider <name> --status pass`).
     Named(String),
     /// The built-in `min_reviewers` gate: at least `n` distinct reviewers must
     /// have reported `pass` (provider name `reviewer`, or any provider whose
@@ -1423,7 +1423,7 @@ pub fn evaluate_gates(
                         message: format!(
                             "transition '{from}' -> '{to}' requires gate '{name}' to pass for {issue_id}, \
                              but {detail_note}. Record a result with \
-                             `br gate report {issue_id} --gate {name} --provider <name> --status pass --to {to}`."
+                             `agl gate report {issue_id} --gate {name} --provider <name> --status pass --to {to}`."
                         ),
                         detail: Some(serde_json::json!({
                             "issue_id": issue_id,
@@ -1450,7 +1450,7 @@ pub fn evaluate_gates(
                         message: format!(
                             "transition '{from}' -> '{to}' requires at least {n} reviewer(s) to pass for \
                              {issue_id}, but only {count} distinct reviewer(s) have. Record a review with \
-                             `br gate report {issue_id} --gate {GATE_MIN_REVIEWERS} --provider reviewer:<who> --status pass --to {to}`."
+                             `agl gate report {issue_id} --gate {GATE_MIN_REVIEWERS} --provider reviewer:<who> --status pass --to {to}`."
                         ),
                         detail: Some(serde_json::json!({
                             "issue_id": issue_id,
@@ -2705,7 +2705,7 @@ pub const GATE_FORBID_CLOSE_WITH_DEFERRED_DEPENDENTS: &str =
 /// error contract is covered without a database.
 ///
 /// The error names every offending dependent ID and instructs the closer to
-/// either reopen each (`br update <dep> --status=open`) or close-as-superseded
+/// either reopen each (`agl update <dep> --status=open`) or close-as-superseded
 /// with a `duplicate_of` edge before closing the prereq.
 #[must_use]
 pub fn deferred_dependents_violation(
@@ -2725,7 +2725,7 @@ pub fn deferred_dependents_violation(
     let id_list = ids.join(", ");
     let message = format!(
         "deferred-dependents policy: cannot close {issue_id}: it has {count} deferred dependent(s): {id_list}. \
-         Reopen each (`br update <dep> --status=open`) or close-as-superseded with a duplicate_of edge \
+         Reopen each (`agl update <dep> --status=open`) or close-as-superseded with a duplicate_of edge \
          before closing {issue_id}.",
         count = ids.len(),
     );
@@ -2908,7 +2908,7 @@ fn parse_unchecked_box(line: &str) -> Option<String> {
 ///
 /// Close-policy structs deliberately accept unknown fields rather than
 /// hard-failing the parse. A typo or project-local experimental gate
-/// previously took down `br close` for every operator on the project,
+/// previously took down `agl close` for every operator on the project,
 /// with `--bypass-policy` powerless to recover because the parse fires
 /// before bypass logic runs. We now warn instead of erroring; the trade
 /// is loss of typo-at-parse-time detection, but the cost (full project
@@ -2920,7 +2920,7 @@ fn parse_unchecked_box(line: &str) -> Option<String> {
 /// filtered out of release builds at default verbosity, so typos went
 /// unnoticed). The warning lists every unknown path with a dotted scope
 /// (e.g. `close_policy.require_new_experimental_field`) so operators
-/// can find typos without re-reading the file; `br doctor` reports the
+/// can find typos without re-reading the file; `agl doctor` reports the
 /// same list as the `policy.unknown_keys` check.
 ///
 /// # Errors
@@ -2960,8 +2960,8 @@ pub fn load_for_beads_dir(beads_dir: &Path) -> Result<PolicyDocument> {
 #[must_use]
 pub fn unknown_policy_fields_message(policy_path: &Path, unknown: &[String]) -> String {
     format!(
-        "{} has {} unknown key(s) that br ignores, so the rules they were meant to \
-         configure are NOT enforced: {}. Check for typos (run `br doctor` for details).",
+        "{} has {} unknown key(s) that agl ignores, so the rules they were meant to \
+         configure are NOT enforced: {}. Check for typos (run `agl doctor` for details).",
         policy_path.display(),
         unknown.len(),
         unknown.join(", "),
@@ -3913,7 +3913,7 @@ required_fields:
         );
         // Remediation guidance is present.
         assert!(
-            violation.message.contains("br update <dep> --status=open"),
+            violation.message.contains("agl update <dep> --status=open"),
             "{}",
             violation.message
         );
@@ -4063,7 +4063,7 @@ allow_bypass: false
         assert!(policy.close_policy.is_active());
     }
 
-    /// beads_rust#302: unknown fields used to hard-fail and take down `br
+    /// beads_rust#302: unknown fields used to hard-fail and take down `agl
     /// close` project-wide. They are now tolerated — the parse succeeds and
     /// the unknown keys surface via [`detect_unknown_policy_fields`].
     #[test]

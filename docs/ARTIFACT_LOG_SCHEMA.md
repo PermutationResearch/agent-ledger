@@ -23,7 +23,7 @@ Each line in `events.jsonl` is a JSON object matching this schema:
   "timestamp": "2026-01-17T12:34:56.789Z",  // RFC3339, required
   "event_type": "command",                   // "command" | "snapshot", required
   "label": "init",                           // human-readable step name, required
-  "binary": "br",                            // binary executed, required for command
+  "binary": "agl",                            // binary executed, required for command
   "args": ["init", "--prefix", "bd"],        // array of strings, required
   "cwd": "/tmp/test123",                     // working directory, required
   "exit_code": 0,                            // integer, required for command
@@ -44,7 +44,7 @@ Each line in `events.jsonl` is a JSON object matching this schema:
 | `timestamp` | string | Yes | RFC3339 timestamp (UTC) |
 | `event_type` | string | Yes | `"command"` or `"snapshot"` |
 | `label` | string | Yes | Human-readable step identifier |
-| `binary` | string | Yes* | Binary name (`"br"`, `"bd"`, `"git"`) |
+| `binary` | string | Yes* | Binary name (`"agl"`, `"bd"`, `"git"`) |
 | `args` | string[] | Yes | Command arguments (excluding binary) |
 | `cwd` | string | Yes | Absolute path to working directory |
 | `exit_code` | integer | Yes* | Process exit code (0 = success) |
@@ -169,7 +169,7 @@ behavior preservation and bounded tail-latency/resource drift.
   },
   "binary": {
     "path": "target/debug/br",
-    "version": "br 0.2.5"
+    "version": "agl 0.2.5"
   },
   "environment": {
     "os": "linux",
@@ -312,7 +312,7 @@ must make CPU placement explicit.
   },
   "binary": {
     "path": "/data/tmp/.../release/br",
-    "version": "br 0.2.5",
+    "version": "agl 0.2.5",
     "sha256": "64-char-sha256",
     "build_profile": "release --no-default-features"
   },
@@ -549,7 +549,7 @@ tests/artifacts/perf/
 Use the `ArtifactValidator` in tests:
 
 ```rust
-use beads_rust::test_utils::ArtifactValidator;
+use agent_ledger::test_utils::ArtifactValidator;
 
 let validator = ArtifactValidator::new();
 validator.validate_events_file("target/test-artifacts/e2e/test/events.jsonl")?;
@@ -569,9 +569,9 @@ validator.validate_perf_evidence_bundle_dir("target/perf-artifacts/perf-evidence
 ## Example: Valid events.jsonl
 
 ```jsonl
-{"timestamp":"2026-01-17T12:34:56.000Z","event_type":"command","label":"init","binary":"br","args":["init"],"cwd":"/tmp/test","exit_code":0,"success":true,"duration_ms":42,"stdout_len":64,"stderr_len":0,"stdout_path":"0001_init.stdout","stderr_path":null,"snapshot_path":null}
+{"timestamp":"2026-01-17T12:34:56.000Z","event_type":"command","label":"init","binary":"agl","args":["init"],"cwd":"/tmp/test","exit_code":0,"success":true,"duration_ms":42,"stdout_len":64,"stderr_len":0,"stdout_path":"0001_init.stdout","stderr_path":null,"snapshot_path":null}
 {"timestamp":"2026-01-17T12:34:56.100Z","event_type":"snapshot","label":"after_init","binary":"","args":[],"cwd":"/tmp/test","exit_code":0,"success":true,"duration_ms":0,"stdout_len":0,"stderr_len":0,"stdout_path":null,"stderr_path":null,"snapshot_path":"after_init.snapshot.json"}
-{"timestamp":"2026-01-17T12:34:56.200Z","event_type":"command","label":"create","binary":"br","args":["create","--title","Test issue"],"cwd":"/tmp/test","exit_code":0,"success":true,"duration_ms":15,"stdout_len":32,"stderr_len":0,"stdout_path":"0002_create.stdout","stderr_path":null,"snapshot_path":null}
+{"timestamp":"2026-01-17T12:34:56.200Z","event_type":"command","label":"create","binary":"agl","args":["create","--title","Test issue"],"cwd":"/tmp/test","exit_code":0,"success":true,"duration_ms":15,"stdout_len":32,"stderr_len":0,"stdout_path":"0002_create.stdout","stderr_path":null,"snapshot_path":null}
 ```
 
 ## Report Generation

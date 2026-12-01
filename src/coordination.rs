@@ -665,14 +665,14 @@ fn reclaim_suggested_commands(
         CoordinationSuggestedCommand {
             purpose: CoordinationSuggestedCommandPurpose::AddReclaimAuditComment,
             command: format!(
-                "br comments add {} --author \"$AGENT_NAME\" --message {} --json",
+                "agl comments add {} --author \"$AGENT_NAME\" --message {} --json",
                 shell_quote(issue_id),
                 shell_quote(&audit_message)
             ),
         },
         CoordinationSuggestedCommand {
             purpose: CoordinationSuggestedCommandPurpose::ClaimIssue,
-            command: format!("br update {} --claim --json", shell_quote(issue_id)),
+            command: format!("agl update {} --claim --json", shell_quote(issue_id)),
         },
     ]
 }
@@ -1179,9 +1179,9 @@ mod tests {
         assert!(
             advisory.suggested_commands[0]
                 .command
-                .contains("br comments add")
+                .contains("agl comments add")
         );
-        assert!(advisory.suggested_commands[1].command.contains("br update"));
+        assert!(advisory.suggested_commands[1].command.contains("agl update"));
         assert!(
             advisory.suggested_commands[0]
                 .command

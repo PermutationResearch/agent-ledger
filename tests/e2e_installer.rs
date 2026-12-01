@@ -1,6 +1,6 @@
 //! E2E Tests for install.sh - Multi-Platform Binary Installer
 //!
-//! Tests the br installer script for platform detection, version resolution,
+//! Tests the agl installer script for platform detection, version resolution,
 //! checksum verification, and various installation scenarios.
 //!
 //! Related bead: beads_rust-1g0q (Installer script: multi-platform binary downloader)
@@ -65,7 +65,7 @@ fn run_installer(temp_dir: &TempDir, args: &[&str], env_vars: HashMap<&str, &str
     cmd.current_dir(temp_dir.path());
 
     // Clear potentially interfering variables
-    cmd.env_remove("BR_INSTALL_DIR");
+    cmd.env_remove("AGL_INSTALL_DIR");
     cmd.env_remove("VERSION");
 
     // Add custom environment variables
@@ -258,10 +258,10 @@ fn e2e_installer_version_resolution_explicit() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     let stderr = String::from_utf8_lossy(&output.stderr);
 
-    // Help output should mention br installer
+    // Help output should mention agl installer
     assert!(
-        stdout.contains("br installer") || stdout.contains("install") || stderr.contains("br"),
-        "Help output should mention br installer"
+        stdout.contains("agl installer") || stdout.contains("install") || stderr.contains("br"),
+        "Help output should mention agl installer"
     );
 }
 
@@ -303,10 +303,10 @@ fn e2e_installer_uses_tagless_release_asset_names() {
     let download_release = shell_function_section(&script, "download_release");
     assert!(
         download_release
-            .contains(r#"archive_name="br-${asset_version}-${platform}.${archive_ext}""#)
+            .contains(r#"archive_name="agl-${asset_version}-${platform}.${archive_ext}""#)
     );
     assert!(download_release.contains(r"/releases/download/${release_tag}/${archive_name}"));
-    assert!(!download_release.contains(r#"archive_name="br-${VERSION}-${platform}"#));
+    assert!(!download_release.contains(r#"archive_name="agl-${VERSION}-${platform}"#));
 }
 
 #[test]
@@ -424,7 +424,7 @@ fn e2e_installer_checksum_mismatch_fails() {
     }
 
     let temp = TempDir::new().expect("temp dir");
-    let archive = temp.path().join("br-0.0.0-linux_amd64.tar.gz");
+    let archive = temp.path().join("agl-0.0.0-linux_amd64.tar.gz");
     fs::write(&archive, b"not a release archive").expect("write fake archive");
 
     // Provide a bad checksum - installer should fail
@@ -561,7 +561,7 @@ fn e2e_installer_lock_prevents_concurrent() {
     // Should have printed help (lock was stale and recovered)
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(
-        stdout.contains("br installer") || stdout.contains("--version"),
+        stdout.contains("agl installer") || stdout.contains("--version"),
         "Should print help after recovering stale lock"
     );
 }
@@ -628,7 +628,7 @@ fn e2e_installer_respects_br_install_dir() {
     let custom_dir = temp.path().join("custom_install_location");
 
     let mut env = HashMap::new();
-    env.insert("BR_INSTALL_DIR", custom_dir.to_str().unwrap());
+    env.insert("AGL_INSTALL_DIR", custom_dir.to_str().unwrap());
 
     let _output = run_installer(&temp, &["--quiet"], env);
 
@@ -654,7 +654,7 @@ fn e2e_installer_no_gum_disables_fancy_output() {
     // With NO_GUM, should use plain text output (no gum style boxes)
     // The fallback output uses simpler formatting
     assert!(
-        stdout.contains("br installer") || stdout.contains("Usage"),
+        stdout.contains("agl installer") || stdout.contains("Usage"),
         "Should print help in plain format"
     );
 }
@@ -679,7 +679,7 @@ fn e2e_installer_from_source_flag_accepted() {
     // Should print help (flag was accepted)
     let stdout = String::from_utf8_lossy(&output.stdout);
     assert!(
-        stdout.contains("br installer") || stdout.contains("--from-source"),
+        stdout.contains("agl installer") || stdout.contains("--from-source"),
         "Should accept --from-source flag"
     );
 }
@@ -781,7 +781,7 @@ fn e2e_installer_proxy_env_vars_accepted() {
     let stdout = String::from_utf8_lossy(&output.stdout);
     let _stderr = String::from_utf8_lossy(&output.stderr);
     assert!(
-        stdout.contains("br installer") || stdout.contains("HTTPS_PROXY"),
+        stdout.contains("agl installer") || stdout.contains("HTTPS_PROXY"),
         "Should mention HTTPS_PROXY in help. stdout={stdout}"
     );
 }
@@ -845,7 +845,7 @@ fn e2e_installer_shows_supported_platforms() {
 // ---------------------------------------------------------------------------
 // Claude Code plugin distribution (GitHub #400)
 //
-// `install.sh` is one distribution path for the official `br` skill; the
+// `install.sh` is one distribution path for the official `agl` skill; the
 // `.claude-plugin/` marketplace pair is the other. These tests keep the two
 // manifests honest: the plugin's literal version has to track the crate, and
 // the marketplace entry has to keep pointing at a skill directory that exists.
@@ -876,14 +876,14 @@ fn plugin_manifest_version_tracks_the_crate_version() {
 
 /// Shape gate for the marketplace pair: the fields Claude Code requires must be
 /// present, the plugin entry must resolve to this repository, and the declared
-/// skill directory must actually contain the `br` skill. The marketplace entry
+/// skill directory must actually contain the `agl` skill. The marketplace entry
 /// declares `skills` explicitly because its source is the marketplace root —
 /// that is what keeps the opt-in `skills/bd-to-br-migration` skill out of the
 /// published plugin.
 #[test]
 fn plugin_marketplace_publishes_only_the_br_skill() {
     let marketplace = read_plugin_manifest("marketplace.json");
-    assert_eq!(marketplace["name"].as_str(), Some("beads-rust"));
+    assert_eq!(marketplace["name"].as_str(), Some("agent-ledger"));
     assert!(
         marketplace["owner"]["name"].as_str().is_some(),
         "marketplace.json requires an owner with a name"
@@ -911,7 +911,7 @@ fn plugin_marketplace_publishes_only_the_br_skill() {
         assert_eq!(
             skills.len(),
             1,
-            "only the official `br` skill is published; \
+            "only the official `agl` skill is published; \
              bd-to-br-migration stays opt-in via install.sh"
         );
         let declared = skills[0].as_str().expect("skill path is a string");
@@ -933,7 +933,7 @@ fn plugin_marketplace_publishes_only_the_br_skill() {
 }
 
 /// The installer, the release workflow, and the packaging manifests must agree
-/// on one asset family. v0.5.7 shipped a second, unsigned `beads_rust-<ver>-*`
+/// on one asset family. v0.5.7 shipped a second, unsigned `agent_ledger-<ver>-*`
 /// family from an out-of-band uploader; the workflow itself must never produce
 /// or reference it, and the installer's archive pattern must match the
 /// workflow's archive pattern (asset version without the `v`, platform name
@@ -944,25 +944,25 @@ fn release_workflow_and_installer_agree_on_asset_names() {
         .expect("read .github/workflows/release.yml");
     assert!(
         workflow.contains(
-            "br-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }}"
+            "agl-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }}"
         ),
         "release.yml must build br-<asset_version>-<platform>.<archive> assets"
     );
     assert!(
-        !workflow.contains("beads_rust-${{"),
-        "release.yml must not produce a beads_rust-* asset family"
+        !workflow.contains("agent_ledger-${{"),
+        "release.yml must not produce a agent_ledger-* asset family"
     );
 
     let script = install_script_contents();
     let download_release = shell_function_section(&script, "download_release");
     assert!(
         download_release
-            .contains(r#"archive_name="br-${asset_version}-${platform}.${archive_ext}""#),
+            .contains(r#"archive_name="agl-${asset_version}-${platform}.${archive_ext}""#),
         "install.sh must download the br-<asset_version>-<platform> family"
     );
     assert!(
-        !script.contains("beads_rust-${"),
-        "install.sh must not reference a beads_rust-* asset family"
+        !script.contains("agent_ledger-${"),
+        "install.sh must not reference a agent_ledger-* asset family"
     );
 
     for manifest in [
@@ -972,7 +972,7 @@ fn release_workflow_and_installer_agree_on_asset_names() {
     ] {
         let content = std::fs::read_to_string(manifest).expect("read package manifest");
         assert!(
-            !content.contains("beads_rust-"),
+            !content.contains("agent_ledger-"),
             "{manifest} must use the br-<version>-<platform> asset family"
         );
     }

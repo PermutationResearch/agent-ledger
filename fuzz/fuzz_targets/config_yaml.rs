@@ -1,7 +1,7 @@
 #![no_main]
 
-use beads_rust::config::{self, ConfigLayer};
-use beads_rust::util::id::MAX_ID_HASH_LEN;
+use agent_ledger::config::{self, ConfigLayer};
+use agent_ledger::util::id::MAX_ID_HASH_LEN;
 use libfuzzer_sys::fuzz_target;
 use std::collections::HashMap;
 use std::error::Error;

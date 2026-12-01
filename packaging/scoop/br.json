@@ -2,22 +2,22 @@
   "$schema": "https://raw.githubusercontent.com/ScoopInstaller/Scoop/HEAD/schema.json",
   "version": "0.7.6",
   "description": "Agent-first issue tracker (SQLite + JSONL)",
-  "homepage": "https://github.com/Dicklesworthstone/beads_rust",
-  "license": "https://github.com/Dicklesworthstone/beads_rust/blob/main/LICENSE",
+  "homepage": "https://github.com/PermutationResearch/agent-ledger",
+  "license": "https://github.com/PermutationResearch/agent-ledger/blob/main/LICENSE",
   "architecture": {
     "64bit": {
-      "url": "https://github.com/Dicklesworthstone/beads_rust/releases/download/v0.7.6/br-0.7.6-windows_amd64.zip",
+      "url": "https://github.com/PermutationResearch/agent-ledger/releases/download/v0.7.6/agl-0.7.6-windows_amd64.zip",
       "hash": "ea22cafa5c284f4840eaa13affbdabf4b1ec03e8f708114d2ce4ff6a8f85ba86"
     }
   },
-  "bin": "br.exe",
+  "bin": "agl.exe",
   "checkver": {
-    "github": "https://github.com/Dicklesworthstone/beads_rust"
+    "github": "https://github.com/PermutationResearch/agent-ledger"
   },
   "autoupdate": {
     "architecture": {
       "64bit": {
-        "url": "https://github.com/Dicklesworthstone/beads_rust/releases/download/v$version/br-$version-windows_amd64.zip"
+        "url": "https://github.com/PermutationResearch/agent-ledger/releases/download/v$version/br-$version-windows_amd64.zip"
       }
     }
   }

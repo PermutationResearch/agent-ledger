@@ -1,6 +1,6 @@
 # Architecture Overview
 
-This document describes the internal architecture of `beads_rust` (br), a Rust port of the classic beads issue tracker.
+This document describes the internal architecture of `agent_ledger` (agl), a Rust port of the classic beads issue tracker.
 
 ---
 
@@ -29,11 +29,11 @@ This document describes the internal architecture of `beads_rust` (br), a Rust p
 2. **Local-First**: SQLite is the source of truth; JSONL enables collaboration
 3. **Agent-Friendly**: Machine-readable output (JSON) for AI coding agents
 4. **Deterministic representations**: Stable content hashing and ID-sorted exports; creation IDs also depend on timestamps, actor metadata, and collision checks
-5. **Safe**: Normal issue state stays in `.beads/`; explicit external database/JSONL routing and commands such as `br agents`, `config edit`, and `completions -o` have their own validated write targets
+5. **Safe**: Normal issue state stays in `.beads/`; explicit external database/JSONL routing and commands such as `agl agents`, `config edit`, and `completions -o` have their own validated write targets
 
 ### Comparison with Go beads (bd)
 
-| Feature | br (Rust) | bd (Go) |
+| Feature | agl (Rust) | bd (Go) |
 |---------|-----------|---------|
 | Lines of Code | ~243k (`src/**/*.rs`, `wc -l`, 2026-09-02; roughly half is inline `#[cfg(test)]`) | ~276k |
 | Backend | SQLite only | SQLite + Dolt |
@@ -152,7 +152,7 @@ proof that the default JSONL has been finalized.
 ```
 User Input                  CLI                     Storage                 Sync
     │                        │                        │                      │
-    │  br create "title"     │                        │                      │
+    │  agl create "title"     │                        │                      │
     │ ─────────────────────> │                        │                      │
     │                        │                        │                      │
     │                        │  Validate + Generate ID│                      │
@@ -176,7 +176,7 @@ User Input                  CLI                     Storage                 Sync
 
 ### Sync Export
 
-For `br sync --flush-only`, the full-export path in
+For `agl sync --flush-only`, the full-export path in
 [`src/sync/mod.rs`](../src/sync/mod.rs) has these conceptual stages:
 
 1. Resolve and validate the target, acquire the relevant database/JSONL family
@@ -320,7 +320,7 @@ mutations retain their existing stale-marker and command-finalization path.
 ### JSONL Format
 
 Each line is a complete issue JSON object. These abbreviated illustrations omit
-fields and are **not importable JSONL**; use `br sync --flush-only` to obtain
+fields and are **not importable JSONL**; use `agl sync --flush-only` to obtain
 actual records:
 
 ```text
@@ -473,7 +473,7 @@ automatic git execution path.
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `issue_prefix` | `br` fallback | ID prefix; initialization or a higher layer normally supplies the workspace prefix |
+| `issue_prefix` | `agl` fallback | ID prefix; initialization or a higher layer normally supplies the workspace prefix |
 | `default_priority` | `2` | Default priority (0-4) |
 | `default_type` | `task` | Default issue type |
 | `display.color` | auto | ANSI color output |
@@ -552,15 +552,15 @@ with the structured result. A partially successful batch may emit a result and
 then an error document, so nonzero output is not universally one JSON document
 and does not establish that nothing committed.
 
-Captured from `br show nope-123 --json` on 2026-09-02 (exit code 3):
+Captured from `agl show nope-123 --json` on 2026-09-02 (exit code 3):
 
-<!-- from: br show nope-123 --json -->
+<!-- from: agl show nope-123 --json -->
 ```json
 {
   "error": {
     "code": "ISSUE_NOT_FOUND",
     "message": "Issue not found: nope-123",
-    "hint": "Run 'br list' to see available issues.",
+    "hint": "Run 'agl list' to see available issues.",
     "retryable": false,
     "context": {
       "searched_id": "nope-123"
@@ -576,7 +576,7 @@ be possible after the reported condition changes, including correcting input;
 it does not promise that repeating an unchanged command will succeed. Preserve
 commit/publication evidence in `context` and follow the hint before retrying
 an uncertain mutation. `ErrorCode::exit_code` supplies the top-level handler's
-exit status. `br schema error --format json` emits the `ErrorEnvelope` schema
+exit status. `agl schema error --format json` emits the `ErrorEnvelope` schema
 from [`src/cli/commands/schema.rs`](../src/cli/commands/schema.rs).
 
 ---
@@ -591,7 +591,7 @@ complete types:
 
 ```rust
 #[derive(Parser)]
-#[command(name = "br")]
+#[command(name = "agl")]
 pub struct Cli {
     #[command(subcommand)]
     pub command: Commands,
@@ -636,7 +636,7 @@ with defaults from [`src/util/id.rs`](../src/util/id.rs):
 
 ```rust
 pub struct IdConfig {
-    pub prefix: String,         // "br" fallback; workspace prefix can override
+    pub prefix: String,         // "agl" fallback; workspace prefix can override
     pub min_hash_length: usize, // 3
     pub max_hash_length: usize, // 8
     pub max_collision_prob: f64, // 0.25
@@ -802,9 +802,9 @@ truth, but only within the boundaries below.
 | Surface | Must report | Must not do silently |
 |---------|-------------|----------------------|
 | Startup / open | Whether the workspace is healthy, degraded, recoverable, or unsafe; whether an automatic DB rebuild was attempted; where evidence was preserved | Auto-rebuild from ambiguous or invalid JSONL, or collapse corruption into a generic `NOT_INITIALIZED` story |
-| `br doctor` | Structural anomalies, JSONL integrity, metadata drift, sync witness disagreement, and whether repair is local-derived-state-only vs full DB rebuild | Emit a clean bill of health when another surface would reject the same workspace |
+| `agl doctor` | Structural anomalies, JSONL integrity, metadata drift, sync witness disagreement, and whether repair is local-derived-state-only vs full DB rebuild | Emit a clean bill of health when another surface would reject the same workspace |
 | Write recovery | Distinguish lock contention from corruption; identify when a mutation can retry once after rebuild | Retry blindly against uncertain state or persist partial side effects without surfacing them |
-| `br sync --status` / export/import preflight | Which side is newer, whether divergence is safe, and whether the requested direction is destructive | Treat stale/empty export conditions as healthy just because files exist |
+| `agl sync --status` / export/import preflight | Which side is newer, whether divergence is safe, and whether the requested direction is destructive | Treat stale/empty export conditions as healthy just because files exist |
 
 ### Incident Evidence Bundle
 
@@ -814,10 +814,10 @@ tests talk about the same evidence:
 | Capture item | Why it is required |
 |--------------|--------------------|
 | Failing command plus exact stdout/stderr | Establishes the observed symptom and whether the failure happened at open, write, sync, or reporting time |
-| `br doctor --json` | Gives the structured health classification surface for the same workspace |
-| `br sync --status` | Shows freshness/drift direction between DB and JSONL |
-| `br where` | Proves which workspace/database/JSONL paths were actually targeted |
-| `br config list -v` | Preserves config provenance and environment overrides that changed behavior |
+| `agl doctor --json` | Gives the structured health classification surface for the same workspace |
+| `agl sync --status` | Shows freshness/drift direction between DB and JSONL |
+| `agl where` | Proves which workspace/database/JSONL paths were actually targeted |
+| `agl config list -v` | Preserves config provenance and environment overrides that changed behavior |
 | `.beads/metadata.json` | Captures the explicit DB/JSONL routing contract the workspace claimed to use |
 | `.beads/issues.jsonl` | Preserves the authoritative interchange copy used for taxonomy classification and rebuild decisions |
 | Presence plus hashes of the complete database family from the [engine inventory](reliability/ENGINE_OPERATING_MODEL.md), including persistent namespace sidecars when present | Distinguishes missing-file drift from sidecar mismatch and partial-copy failures |
@@ -836,7 +836,7 @@ workspace taxonomy without speculative follow-up.
      explicit external-database routing
 
 2. **No Git operations in sync**
-   - `br sync` never runs `git` commands
+   - `agl sync` never runs `git` commands
    - User handles git manually
 
 3. **Atomic JSONL publication**
@@ -924,7 +924,7 @@ here). Line counts are `wc -l` over `*.rs` on 2026-09-03 at commit
 | `src/storage/` | 4 | 47,677 | `sqlite.rs` (38,571) is the whole engine facade: CRUD, filtered queries, dependency graph, labels, comments, events, integrity probes, database-family snapshots. `schema.rs` carries DDL migrations. |
 | `src/sync/` | 5 | 33,827 | `mod.rs` (25,032): JSONL export/import, merge with pending-merge receipts, additive reconcile, source witnesses, write authority. `db_inode_lock.rs` is the sole-opener lease. |
 | `src/config/` | 2 | 13,741 | Layered config, known-key registry, startup/open/recovery orchestration (`open_sqlite_storage_with_recovery_strategy`, sidecar quarantines). |
-| `src/mcp/` | 4 | 9,520 | `br serve`: 7 tools, resources, prompts (`mcp` feature). |
+| `src/mcp/` | 4 | 9,520 | `agl serve`: 7 tools, resources, prompts (`mcp` feature). |
 | `src/close_policy.rs`, `policy.rs`, `coordination.rs`, `health.rs`, `inheritance.rs` | 5 | 9,200 | Workflow gates and capacity, policy documents, stale-claim diagnosis, health vocabulary, inherited context. |
 | `src/model/`, `error/`, `format/`, `output/`, `util/`, `validation/` | 29 | 18,582 | Types, structured errors, plain/JSON/TOON/CSV formatting, Rich components, ids/hashes/time, input validation. |
 | `src/main.rs`, `cli/mod.rs`, `lib.rs`, `franken_sync.rs`, `shutdown.rs`, `logging.rs` | 6 | 9,247 | Startup, write-lock acquisition and dispatch; clap definitions; the synchronous facade over the async FrankenSQLite API; cooperative shutdown. |
@@ -969,11 +969,11 @@ approval (AGENTS.md rule 1); nothing below has been deleted.
 | `src/write_combining.rs` | 2,911 | none in `src/`; `tests/bench_contention_replay.rs` only | REMOVE (operator) | Design artifact per `docs/WRITE_COMBINING_QUEUE_DESIGN.md`; the classifier it contains is never consulted by a command. Archive the design doc; drop the bench with it. |
 | `src/cache.rs` | 641 | none | REMOVE (operator) | Zero references anywhere. |
 | `src/format/rich.rs` | 543 | none | REMOVE (operator) | Superseded by `src/output/components/*` (the Rich path every command uses). |
-| `src/format/syntax.rs` | 388 | none (re-exported names unused) | REMOVE (operator) | Syntax highlighting was the RICH plan item deferred to a removal decision; `br show` renders Markdown through `rich_rust` without it. |
+| `src/format/syntax.rs` | 388 | none (re-exported names unused) | REMOVE (operator) | Syntax highlighting was the RICH plan item deferred to a removal decision; `agl show` renders Markdown through `rich_rust` without it. |
 | `src/format/theme.rs` | 306 | none (`format::Theme` unused; `output::Theme` has 103 uses) | REMOVE (operator) | Duplicate of `src/output/theme.rs`. |
-| `src/output/components/dep_tree.rs` | 176 | none (`DependencyTree` unused) | REMOVE (operator) | `br dep tree` renders through `commands/dep.rs`. |
-| `src/output/components/stats.rs` | 50 | none (`StatsPanel` unused) | REMOVE (operator) | `br stats` renders in `commands/stats.rs`. |
-| `src/format/markdown.rs` | 546 | `contains_markdown` (2) | KEEP | `br show` gates Rich Markdown rendering on it; `render_markdown`/`escape_markdown` are unused and can go when the file is next touched. |
+| `src/output/components/dep_tree.rs` | 176 | none (`DependencyTree` unused) | REMOVE (operator) | `agl dep tree` renders through `commands/dep.rs`. |
+| `src/output/components/stats.rs` | 50 | none (`StatsPanel` unused) | REMOVE (operator) | `agl stats` renders in `commands/stats.rs`. |
+| `src/format/markdown.rs` | 546 | `contains_markdown` (2) | KEEP | `agl show` gates Rich Markdown rendering on it; `render_markdown`/`escape_markdown` are unused and can go when the file is next touched. |
 | `src/output/components/progress.rs` | 171 | `ProgressTracker` (4) | KEEP | In use. |
 | `OutputContext::error_panel` | fn | none | REMOVE (code cleanup, no approval needed) | Dead method; delete when `output/context.rs` is next edited. |
 

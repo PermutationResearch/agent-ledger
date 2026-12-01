@@ -107,7 +107,7 @@ fn assert_stale_scheduler_claim_evidence(assigned_row: &Value) {
         assigned_row["evidence"]["stale_claim"]["coordination_status_hint"]
             .as_str()
             .expect("coordination hint")
-            .contains("br coordination status")
+            .contains("agl coordination status")
     );
     assert_eq!(assigned_row["evidence"]["stale_claim"]["contribution"], 4);
     assert_eq!(

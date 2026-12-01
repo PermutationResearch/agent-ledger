@@ -1,9 +1,9 @@
 #![no_main]
 
-use beads_rust::model::{DependencyType, Issue};
-use beads_rust::storage::SqliteStorage;
-use beads_rust::sync::{ImportConfig, import_from_jsonl};
-use beads_rust::validation::IssueValidator;
+use agent_ledger::model::{DependencyType, Issue};
+use agent_ledger::storage::SqliteStorage;
+use agent_ledger::sync::{ImportConfig, import_from_jsonl};
+use agent_ledger::validation::IssueValidator;
 use libfuzzer_sys::fuzz_target;
 use std::collections::HashSet;
 use std::error::Error;

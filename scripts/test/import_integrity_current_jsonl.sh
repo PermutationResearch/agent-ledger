@@ -11,7 +11,7 @@ baseline_db=$2
 issues_jsonl=$3
 
 if [[ ! -x "$br_binary" ]]; then
-  echo "br binary is not executable: $br_binary" >&2
+  echo "agl binary is not executable: $br_binary" >&2
   exit 65
 fi
 if [[ ! -f "$baseline_db" ]]; then
@@ -23,7 +23,7 @@ if [[ ! -f "$issues_jsonl" ]]; then
   exit 66
 fi
 
-tmp_root="${BR_IMPORT_INTEGRITY_TMPDIR:-${TMPDIR:-/tmp}}"
+tmp_root="${AGL_IMPORT_INTEGRITY_TMPDIR:-${TMPDIR:-/tmp}}"
 workdir=$(mktemp -d "$tmp_root/br-import-integrity.XXXXXX")
 db_path="$workdir/beads.db"
 jsonl_path="$workdir/issues.jsonl"

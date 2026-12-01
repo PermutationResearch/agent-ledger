@@ -1,4 +1,4 @@
-# AGENTS.md — beads_rust (br)
+# AGENTS.md — agent_ledger (agl)
 
 > Guidelines for AI coding agents working in this Rust codebase.
 
@@ -20,9 +20,9 @@ are load-bearing for perf work and are NOT duplicated below, so they cannot drif
   proof-class inflation, golden regeneration reflex, commit-stream pumping, tautological tests,
   easy-lever cherry-picking, close-pump abuse, scope-splitting, spec-editing as progress,
   conformance metastasis, dependency smuggling, bench-path hardcoding.
-- **`### Work-Graph Discipline`** — JSONL is truth and `beads.db` is disposable, `br sync
+- **`### Work-Graph Discipline`** — JSONL is truth and `beads.db` is disposable, `agl sync
   --import-only` after every pull, single-writer on graph structure, closure on cited evidence
-  with blocker beads gated on their named probe, `br dep cycles` stays empty.
+  with blocker beads gated on their named probe, `agl dep cycles` stays empty.
 
 The three that most often decide whether a number here is real: a **self-speedup is
 MAINTENANCE, not a win** — a win needs the incumbent live in the SAME invocation; **never
@@ -77,7 +77,7 @@ commands for workflow changes.
 
 Important boundaries:
 
-- `br` never performs workflow git operations, releases, pull requests, network
+- `agl` never performs workflow git operations, releases, pull requests, network
   dispatches, or upstream lookups automatically.
 - Agents run workflow proof Cargo targets directly through RCH; local shell
   verifier scripts are operator shortcuts and may call Cargo internally.
@@ -118,11 +118,11 @@ Every crate named here is a real `[dependencies]` entry (`tests/agents_md_contra
 | `semver` | Semantic version parsing |
 | `tracing` + `tracing-subscriber` | Structured logging and diagnostics |
 | `rustix` + `libc` + `signal-hook` | Flagged renames (`renameat2`), opener-lease locks, SIGPIPE handling |
-| `tempfile` | Throwaway workspaces (`br doctor --selftest`) and atomic temp files |
+| `tempfile` | Throwaway workspaces (`agl doctor --selftest`) and atomic temp files |
 | `shell-words` + `similar` + `unicode-width` | Argument splitting, diffs, terminal width |
-| `fastmcp-rust` | MCP stdio server (`br serve`; optional, `mcp` feature) |
+| `fastmcp-rust` | MCP stdio server (`agl serve`; optional, `mcp` feature) |
 | `self_update` + `self-replace` | Self-update from GitHub releases (optional, `self_update` feature) |
-| `vergen-gix` (build) | Build metadata in `br --version`; `build.rs` also emits `BR_FSQLITE_VERSION` from Cargo.lock |
+| `vergen-gix` (build) | Build metadata in `agl --version`; `build.rs` also emits `AGL_FSQLITE_VERSION` from Cargo.lock |
 
 ### Release Profile
 
@@ -255,9 +255,9 @@ If you aren't 100% sure how to use a third-party library, **SEARCH ONLINE** to f
 
 ---
 
-## beads_rust (br) — This Project
+## agent_ledger (agl) — This Project
 
-**This is the project you're working on.** beads_rust is an agent-first, dependency-aware issue tracker CLI (`br`) that stores issues in SQLite with JSONL export for git-based sync. It is a Rust port of the classic Go beads issue tracker (`bd`), designed to be non-invasive (no automatic git operations, no daemons, no hooks).
+**This is the project you're working on.** agent_ledger is an agent-first, dependency-aware issue tracker CLI (`agl`) that stores issues in SQLite with JSONL export for git-based sync. It is a Rust port of the classic Go beads issue tracker (`bd`), designed to be non-invasive (no automatic git operations, no daemons, no hooks).
 
 ### What It Does
 
@@ -291,7 +291,7 @@ CLI (clap derive; src/cli/mod.rs + src/main.rs startup/dispatch)
     │
     ├── Format/Output ─ Rich (panels, tables, Markdown), Plain, JSON, TOON, CSV
     │
-    ├── MCP ────────── src/mcp/ (br serve; optional `mcp` feature)
+    ├── MCP ────────── src/mcp/ (agl serve; optional `mcp` feature)
     │
     ├── Validation ─── Input validation (titles, IDs, priorities, dates)
     │
@@ -304,9 +304,9 @@ Every `src/*.rs` file and `src/*/` directory is listed here; `tests/agents_md_co
 fails when a module is added without a row (or a listed path disappears).
 
 ```
-beads_rust/
+agent_ledger/
 ├── Cargo.toml                     # Single crate (not a workspace)
-├── build.rs                       # vergen build metadata + BR_FSQLITE_VERSION from Cargo.lock
+├── build.rs                       # vergen build metadata + AGL_FSQLITE_VERSION from Cargo.lock
 ├── src/
 │   ├── main.rs                    # CLI entry point: startup, write lock, dispatch
 │   ├── lib.rs                     # Library root, module declarations, crate lints
@@ -349,7 +349,7 @@ beads_rust/
 │   │   ├── theme.rs               # Output theming
 │   │   └── components/            # Issue panel, issue table, dep tree, progress, stats
 │   ├── mcp/
-│   │   ├── mod.rs                 # br serve (stdio MCP server; `mcp` feature)
+│   │   ├── mod.rs                 # agl serve (stdio MCP server; `mcp` feature)
 │   │   ├── tools.rs               # 7 tools
 │   │   ├── resources.rs           # beads:// resources
 │   │   └── prompts.rs             # Guided prompts
@@ -364,9 +364,9 @@ beads_rust/
 │   │   └── markdown_import.rs     # Markdown file import
 │   ├── close_policy.rs            # Close-time policy gates (policy.yaml)
 │   ├── policy.rs                  # policy.yaml documents (workflow gates, capacity, adaptive policy)
-│   ├── coordination.rs            # br coordination status (stale-claim diagnosis)
+│   ├── coordination.rs            # agl coordination status (stale-claim diagnosis)
 │   ├── health.rs                  # Workspace health vocabulary
-│   ├── inheritance.rs             # Inherited context (BR_INHERITED_CONTEXT)
+│   ├── inheritance.rs             # Inherited context (AGL_INHERITED_CONTEXT)
 │   ├── franken_sync.rs            # Synchronous facade over the async FrankenSQLite engine API
 │   ├── franken_sync/
 │   │   └── wal_index.rs           # Narrow containment for the initialized zero-page WAL index (#507)
@@ -401,18 +401,18 @@ beads_rust/
 | `validation` | `validation/mod.rs` | Input validation: titles, IDs, priorities (incl. `0-1`, `P0,P2` filters), dates, labels |
 | `util` | `util/id.rs` | Hash-based short ID generation and partial-ID resolution (e.g., `proj-abc12`) |
 | `util` | `util/hash.rs` | SHA-256 content hashing for deduplication |
-| `output` | `output/components/issue_panel.rs` | Rich `br show` panel (renders Markdown descriptions via `rich_rust`) |
+| `output` | `output/components/issue_panel.rs` | Rich `agl show` panel (renders Markdown descriptions via `rich_rust`) |
 
 ### Feature Flags
 
 ```toml
 [features]
 default = ["self_update"]
-mcp = ["dep:fastmcp-rust"]           # br serve (stdio MCP server); not in the default build
+mcp = ["dep:fastmcp-rust"]           # agl serve (stdio MCP server); not in the default build
 self_update = ["dep:self_update", "dep:self-replace", ...]   # Self-update from GitHub releases (rustls TLS, mandatory .sha256 sidecar verification; minisign signatures are published for manual verification)
 ```
 
-`br capabilities --format json` reports the compiled features under `build_features`.
+`agl capabilities --format json` reports the compiled features under `build_features`.
 
 ### Core Types Quick Reference
 
@@ -430,13 +430,13 @@ self_update = ["dep:self_update", "dep:self-replace", ...]   # Self-update from 
 
 ### Key Design Decisions
 
-- **Non-invasive by design** — `br` NEVER executes git commands automatically; all git operations are explicit user actions
+- **Non-invasive by design** — `agl` NEVER executes git commands automatically; all git operations are explicit user actions
 - **SQLite + JSONL hybrid** — Primary storage is SQLite for speed; JSONL export for git-based sync and human readability
 - **FrankenSQLite only, no C SQLite** — the engine decision, the August 2026 incident, the sole-opener checkpoint containment, the sidecar inventory, and the engine-bump checklist live in [docs/reliability/ENGINE_OPERATING_MODEL.md](docs/reliability/ENGINE_OPERATING_MODEL.md); read it before touching `fsqlite*` in `Cargo.toml`
 - **Content-addressed deduplication** — SHA-256 content hashes prevent duplicate issues across sync boundaries
 - **Hash-based short IDs** — e.g., `proj-abc12` (not auto-increment integers) for stable cross-repo references
 - **Classic bd interchange** — Conformance tests compare core issue behavior and JSONL interchange with pinned Go `bd` v0.46.0; plain text, paginated JSON envelopes, and some fields intentionally differ (see `docs/TEST_HARNESS.md`)
-- **Related schemas, separate databases** — br adds workflow tables and fields; its length-prefixed content hash deliberately differs from classic bd. Use JSONL interchange, not an assumption of identical live schemas
+- **Related schemas, separate databases** — agl adds workflow tables and fields; its length-prefixed content hash deliberately differs from classic bd. Use JSONL interchange, not an assumption of identical live schemas
 - **Multiple output modes** — Rich (TTY), Plain (pipe/NO_COLOR), JSON (--json/--robot), Quiet (--quiet) — auto-detected
 - **Append-only audit log** — Every mutation recorded in events table for full traceability
 - **Layered configuration** — File + env vars + CLI flags with project-aware routing
@@ -467,14 +467,14 @@ Related documentation:
 
 ## Output Modes
 
-br supports multiple output modes for different use cases:
+agl supports multiple output modes for different use cases:
 
 | Mode | When Active | Description |
 |------|-------------|-------------|
 | **Rich** | TTY with colors | Colored panels, tables, styled text |
 | **Plain** | `NO_COLOR` env or `--no-color` | Text output without ANSI codes |
 | **JSON** | `--json` or `--robot` | Machine-readable structured output |
-| **Toon** | `--format toon`, `BR_OUTPUT_FORMAT=toon`, or `TOON_DEFAULT_FORMAT=toon` | Token-efficient structured output |
+| **Toon** | `--format toon`, `AGL_OUTPUT_FORMAT=toon`, or `TOON_DEFAULT_FORMAT=toon` | Token-efficient structured output |
 | **Quiet** | `--quiet` or `-q` | Minimal output |
 
 ### Mode Detection
@@ -483,7 +483,7 @@ The output mode is automatically detected:
 
 1. `--json` or `--robot` flags → **JSON mode**
 2. `--quiet` flag → **Quiet mode**
-3. `BR_OUTPUT_FORMAT` env var or `TOON_DEFAULT_FORMAT` fallback env var can force **JSON** or **Toon** mode
+3. `AGL_OUTPUT_FORMAT` env var or `TOON_DEFAULT_FORMAT` fallback env var can force **JSON** or **Toon** mode
 4. `NO_COLOR` env var or `--no-color` → **Plain mode**
 5. Non-TTY stdout (piped output) → **Plain mode**
 6. Otherwise → **Rich mode** (default for interactive terminals)
@@ -493,36 +493,36 @@ format defaults and `TOON_DEFAULT_FORMAT` examples.
 
 ### For Coding Agents
 
-**CRITICAL:** Always use `--json` or `--robot` flags when parsing br output programmatically.
+**CRITICAL:** Always use `--json` or `--robot` flags when parsing agl output programmatically.
 
 ```bash
 # CORRECT - stable, parseable output
-br list --json | jq '.issues[0]'
-br ready --robot
+agl list --json | jq '.issues[0]'
+agl ready --robot
 
 # BETTER for work selection - same rows, without the long free text
-br ready --brief --json
+agl ready --brief --json
 
 # WRONG - output format may vary based on terminal state
-br list | head -1
+agl list | head -1
 ```
 
 Note that `--robot` is an alias for `--json` and does not reduce payload size.
-For `br ready`, add `--brief` when you are choosing what to work on rather
+For `agl ready`, add `--brief` when you are choosing what to work on rather
 than reading issue bodies.
 
-For `br list`, the equivalent is `--fields`, which names the keys you want:
+For `agl list`, the equivalent is `--fields`, which names the keys you want:
 
 ```bash
-br list --json --fields id,title,status,priority,issue_type
+agl list --json --fields id,title,status,priority,issue_type
 ```
 
-`br list --json` has **no default limit**, so on a large tracker it returns
+`agl list --json` has **no default limit**, so on a large tracker it returns
 every matching issue with every long field. `--fields` selects columns and
 never rows — same issues, same `total`/`has_more`, same page boundaries — and
 unselected long text is never serialized. Selecting only `id`, `title`,
 `status`, `priority`, `issue_type`, `labels`, `dependency_count` or
-`dependent_count` also lets `br list` read the narrow projection instead of
+`dependent_count` also lets `agl list` read the narrow projection instead of
 hydrating full records. See `docs/CLI_REFERENCE.md` (the `list` command) for
 the full selectable-key list.
 
@@ -533,12 +533,12 @@ JSON mode guarantees:
 - Exit codes for success/failure
 
 Schema discovery:
-- `br schema all --format json` emits JSON Schema documents for the main robot outputs
-- `br schema issue-details --format toon` for token-efficient schema viewing
+- `agl schema all --format json` emits JSON Schema documents for the main robot outputs
+- `agl schema issue-details --format toon` for token-efficient schema viewing
 
 ### MCP Serve for Agents
 
-`br serve` exposes the same issue tracker as an MCP server for agents that can
+`agl serve` exposes the same issue tracker as an MCP server for agents that can
 use MCP tools/resources/prompts instead of shelling out. It is optional and only
 exists in binaries built with the `mcp` feature:
 
@@ -548,7 +548,7 @@ rch exec -- env CARGO_TARGET_DIR="$MCP_TARGET" cargo build --release --features 
 RUST_LOG=error "$MCP_TARGET/release/br" serve --actor "${AGENT_NAME:-mcp}"
 ```
 
-Transport is stdio. Configure the MCP client to launch `br serve`; do not expect
+Transport is stdio. Configure the MCP client to launch `agl serve`; do not expect
 a TCP port or background daemon. Available tools are `list_issues`, `show_issue`,
 `create_issue`, `update_issue`, `close_issue`, `manage_dependencies`, and
 `project_overview`. Resources are `beads://project/info`,
@@ -563,23 +563,23 @@ Safety model: MCP serve uses the same local SQLite/JSONL workspace as the CLI,
 never runs git, and does not listen on the network. Mutating tools acquire the
 workspace `.write.lock`, record audit events with `--actor`, and attempt the
 normal JSONL auto-flush after successful writes. Agent Mail is still the
-reservation and swarm-coordination layer; MCP serve is a br API surface, not a
+reservation and swarm-coordination layer; MCP serve is a agl API surface, not a
 replacement for file reservations.
 
 ---
 
-## Beads (br) — Dependency-Aware Issue Tracking
+## Beads (agl) — Dependency-Aware Issue Tracking
 
-Beads provides a lightweight, dependency-aware issue database and CLI (`br` - beads_rust) for selecting "ready work," setting priorities, and tracking status. It complements MCP Agent Mail's messaging and file reservations.
+Beads provides a lightweight, dependency-aware issue database and CLI (`agl` - agent_ledger) for selecting "ready work," setting priorities, and tracking status. It complements MCP Agent Mail's messaging and file reservations.
 
-**Important:** `br` is non-invasive—it NEVER runs git commands automatically. You must manually commit changes after `br sync --flush-only`.
+**Important:** `agl` is non-invasive—it NEVER runs git commands automatically. You must manually commit changes after `agl sync --flush-only`.
 
 ### Bead-graph hygiene policy (added 2026-05-09 by `beads_rust-30ci`)
 
 **Don't close beads with `Forced close due to cycle` or similar hedge text in the `close_reason`.** If a dependency cycle is in the way, resolve it first via:
 
-- `br dep remove <issue> <depends-on>` — drop a single edge.
-- `br update <issue> --parent ''` — clear a parent-child edge.
+- `agl dep remove <issue> <depends-on>` — drop a single edge.
+- `agl update <issue> --parent ''` — clear a parent-child edge.
 - Refactor the bead graph itself (split / merge / restructure).
 
 Closing a bead under an unresolved cycle hides architectural debt and produces an audit-suspect close trail.
@@ -587,7 +587,7 @@ Closing a bead under an unresolved cycle hides architectural debt and produces a
 The doctor check `audit.suspect_close_reasons` (sibling bead `beads_rust-m3mi`) flags this pattern. The only legitimate close-under-cycle is when accompanied by the `audit-historical-cycle-close-<YYYY>-<MM>-<DD>` label, applied via:
 
 ```bash
-br update <id> --add-label audit-historical-cycle-close-<DATE>
+agl update <id> --add-label audit-historical-cycle-close-<DATE>
 ```
 
 The label tells the doctor check + future audits that the closure has been triaged. Past triage decisions live in `docs/audit_forced_cycle_close_<DATE>.md`.
@@ -602,14 +602,14 @@ The label tells the doctor check + future audits that the closure has been triag
 
 1. **Pick ready work (Beads):**
    ```bash
-   br ready --brief --json  # Choose highest priority, no blockers
+   agl ready --brief --json  # Choose highest priority, no blockers
    ```
 
    Use `--brief` for selection. It keeps id, title, status, priority, type and
    timestamps and drops the long free-text fields, then you read the detail of
-   the one issue you picked with `br show <id>`. Without it, `description`
+   the one issue you picked with `agl show <id>`. Without it, `description`
    alone is about 89% of the payload: on a 10k-issue tracker
-   `br ready --json` returns roughly 1.2 MB, which is more tokens than most
+   `agl ready --json` returns roughly 1.2 MB, which is more tokens than most
    agent contexts hold. `--brief` changes columns only, never which issues
    come back, so it cannot hide ready work from you.
 
@@ -627,8 +627,8 @@ The label tells the doctor check + future audits that the closure has been triag
 
 5. **Complete and release:**
    ```bash
-   br close 123 --reason "Completed"
-   br sync --flush-only  # Export to JSONL (no git operations)
+   agl close 123 --reason "Completed"
+   agl sync --flush-only  # Export to JSONL (no git operations)
    ```
    ```
    release_file_reservations(project_key, agent_name, paths=["src/**"])
@@ -639,22 +639,22 @@ The label tells the doctor check + future audits that the closure has been triag
 
 Agent Mail reservations are the normal collision-avoidance mechanism. If Agent
 Mail is red or unreachable, keep moving but make the weaker coordination state
-visible in `br` before touching code:
+visible in `agl` before touching code:
 
 1. **Claim with an explicit actor:**
    ```bash
-   br update <id> --status in_progress --assignee "$AGENT_NAME" --json
+   agl update <id> --status in_progress --assignee "$AGENT_NAME" --json
    ```
 
 2. **Record intended file scope in the issue thread:**
    ```bash
-   br comments add <id> --author "$AGENT_NAME" \
+   agl comments add <id> --author "$AGENT_NAME" \
      --message "degraded-coordination: Agent Mail unavailable; files: src/foo.rs, docs/bar.md" \
      --json
    ```
 
 3. **Check for collisions before editing:** inspect `git status --short`,
-   `br list --status in_progress --json`, and recent comments on the bead. If
+   `agl list --status in_progress --json`, and recent comments on the bead. If
    another active agent names the same files, pick different work or narrow the
    scope before editing.
 
@@ -662,13 +662,13 @@ visible in `br` before touching code:
    file set, avoid broad globs, and update the comment if the edit surface
    expands.
 
-5. **Finish normally:** close the bead, run `br sync --flush-only`, commit the
+5. **Finish normally:** close the bead, run `agl sync --flush-only`, commit the
    code and `.beads/` changes together, and mention in the close reason that the
    work used degraded coordination. There is no Mail reservation to release.
 
 ### Stale Claims and Reclaiming Abandoned Work
 
-`br ready` excludes `in_progress` beads, so a crashed or abandoned session can
+`agl ready` excludes `in_progress` beads, so a crashed or abandoned session can
 hide work indefinitely. Do not treat every old claim as free work. Reclaim only
 after you have evidence from the bead metadata and coordination trail.
 
@@ -683,9 +683,9 @@ Use this rule of thumb:
 Before reclaiming, inspect:
 
 ```bash
-br show <id> --json
-br comments list <id> --json
-br list --status in_progress --json
+agl show <id> --json
+agl comments list <id> --json
+agl list --status in_progress --json
 git status --short
 ```
 
@@ -697,10 +697,10 @@ working, choose another ready bead or ask the human operator.
 When reclaiming, leave an audit comment first, then claim:
 
 ```bash
-br comments add <id> --author "$AGENT_NAME" \
+agl comments add <id> --author "$AGENT_NAME" \
   --message "reclaim: previous in_progress claim appears abandoned; evidence: updated_at=<timestamp>, assignee=<name>, no active reservation or pane" \
   --json
-br update <id> --claim --json
+agl update <id> --claim --json
 ```
 
 If Agent Mail is unavailable, add or include the degraded-coordination intended
@@ -718,17 +718,17 @@ owner returns, coordinate in the bead thread instead of overwriting their work.
 
 ---
 
-## bv — Graph-Aware Triage Engine
+## aglv — Graph-Aware Triage Engine
 
-bv is a graph-aware triage engine for Beads projects (`.beads/beads.jsonl`). It computes PageRank, betweenness, critical path, cycles, HITS, eigenvector, and k-core metrics deterministically.
+aglv is a graph-aware triage engine for Beads projects (`.beads/beads.jsonl`). It computes PageRank, betweenness, critical path, cycles, HITS, eigenvector, and k-core metrics deterministically.
 
-**Scope boundary:** bv handles *what to work on* (triage, priority, planning). For agent-to-agent coordination (messaging, work claiming, file reservations), use MCP Agent Mail. If Agent Mail is unavailable, use the degraded `br` comment protocol above until Mail is healthy again.
+**Scope boundary:** aglv handles *what to work on* (triage, priority, planning). For agent-to-agent coordination (messaging, work claiming, file reservations), use MCP Agent Mail. If Agent Mail is unavailable, use the degraded `agl` comment protocol above until Mail is healthy again.
 
-**CRITICAL: Use ONLY `--robot-*` flags. Bare `bv` launches an interactive TUI that blocks your session.**
+**CRITICAL: Use ONLY `--robot-*` flags. Bare `aglv` launches an interactive TUI that blocks your session.**
 
 ### The Workflow: Start With Triage
 
-**`bv --robot-triage` is your single entry point.** It returns:
+**`aglv --robot-triage` is your single entry point.** It returns:
 - `quick_ref`: at-a-glance counts + top 3 picks
 - `recommendations`: ranked actionable items with scores, reasons, unblock info
 - `quick_wins`: low-effort high-impact items
@@ -737,8 +737,8 @@ bv is a graph-aware triage engine for Beads projects (`.beads/beads.jsonl`). It 
 - `commands`: copy-paste shell commands for next steps
 
 ```bash
-bv --robot-triage        # THE MEGA-COMMAND: start here
-bv --robot-next          # Minimal: just the single top pick + claim command
+aglv --robot-triage        # THE MEGA-COMMAND: start here
+aglv --robot-next          # Minimal: just the single top pick + claim command
 ```
 
 ### Command Reference
@@ -776,12 +776,12 @@ bv --robot-next          # Minimal: just the single top pick + claim command
 ### Scoping & Filtering
 
 ```bash
-bv --robot-plan --label backend              # Scope to label's subgraph
-bv --robot-insights --as-of HEAD~30          # Historical point-in-time
-bv --recipe actionable --robot-plan          # Pre-filter: ready to work
-bv --recipe high-impact --robot-triage       # Pre-filter: top PageRank
-bv --robot-triage --robot-triage-by-track    # Group by parallel work streams
-bv --robot-triage --robot-triage-by-label    # Group by domain
+aglv --robot-plan --label backend              # Scope to label's subgraph
+aglv --robot-insights --as-of HEAD~30          # Historical point-in-time
+aglv --recipe actionable --robot-plan          # Pre-filter: ready to work
+aglv --recipe high-impact --robot-triage       # Pre-filter: top PageRank
+aglv --robot-triage --robot-triage-by-track    # Group by parallel work streams
+aglv --robot-triage --robot-triage-by-label    # Group by domain
 ```
 
 ### Understanding Robot Output
@@ -798,11 +798,11 @@ bv --robot-triage --robot-triage-by-label    # Group by domain
 ### jq Quick Reference
 
 ```bash
-bv --robot-triage | jq '.quick_ref'                        # At-a-glance summary
-bv --robot-triage | jq '.recommendations[0]'               # Top recommendation
-bv --robot-plan | jq '.plan.summary.highest_impact'        # Best unblock target
-bv --robot-insights | jq '.status'                         # Check metric readiness
-bv --robot-insights | jq '.Cycles'                         # Circular deps (must fix!)
+aglv --robot-triage | jq '.quick_ref'                        # At-a-glance summary
+aglv --robot-triage | jq '.recommendations[0]'               # Top recommendation
+aglv --robot-plan | jq '.plan.summary.highest_impact'        # Best unblock target
+aglv --robot-insights | jq '.status'                         # Check metric readiness
+aglv --robot-insights | jq '.Cycles'                         # Circular deps (must fix!)
 ```
 
 ---
@@ -907,12 +907,12 @@ re-running a targeted command on the same worker is fast; `rch queue` shows
 which worker a job landed on.
 
 On a worker `TMPDIR` points inside this checkout (`.rch-tmp/`), and the
-checkout carries this repository's own `.beads/`. A test that runs `br init`
+checkout carries this repository's own `.beads/`. A test that runs `agl init`
 in a raw `TempDir::new()` therefore walks up to that tracker and fails with a
 schema or lock refusal that never happens on a hosted runner. Create test
 workspaces through `common::cli::BrWorkspace` /
 `common::cli::isolated_temp_root()`, or pin the child's `BEADS_DIR` to the
-throwaway workspace (what `br doctor --selftest` does). Worker checkouts are
+throwaway workspace (what `agl doctor --selftest` does). Worker checkouts are
 shared between agents: a compile error naming code you do not have is another
 agent's uncommitted tree that synced in between; re-run. Never chain a full-suite run behind a cold
 worker; run one shard at a time with `scripts/test-shard.sh <shard>`
@@ -982,7 +982,7 @@ rg -l -t rust 'unwrap\(' | xargs ast-grep run -l Rust -p '$X.unwrap()' --json
 
 ```
 mcp__morph-mcp__warp_grep(
-  repoPath: "/dp/beads_rust",
+  repoPath: "/dp/agent_ledger",
   query: "How does the JSONL sync engine handle merge conflicts?"
 )
 ```
@@ -1001,41 +1001,41 @@ Returns structured results with file paths, line ranges, and extracted code snip
 
 ## Beads Workflow Integration
 
-This project uses [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`) for issue tracking. Issues are stored in `.beads/` and tracked in git.
+This project uses [agent_ledger](https://github.com/PermutationResearch/agent-ledger) (`agl`) for issue tracking. Issues are stored in `.beads/` and tracked in git.
 
-**Important:** `br` is non-invasive—it NEVER executes git commands. After `br sync --flush-only`, you must manually run `git add .beads/ && git commit`.
+**Important:** `agl` is non-invasive—it NEVER executes git commands. After `agl sync --flush-only`, you must manually run `git add .beads/ && git commit`.
 
 ### Essential Commands
 
 ```bash
 # View issues (launches TUI - avoid in automated sessions)
-bv
+aglv
 
 # CLI commands for agents (use these instead)
-br ready              # Show issues ready to work (no blockers)
-br list --status=open # All open issues
-br show <id>          # Full issue details with dependencies
-br create --title="..." --type=task --priority=2
-br update <id> --status=in_progress
-br close <id> --reason "Completed"
-br close <id1> <id2>  # Close multiple issues at once
-br sync --flush-only  # Export to JSONL (NO git operations)
+agl ready              # Show issues ready to work (no blockers)
+agl list --status=open # All open issues
+agl show <id>          # Full issue details with dependencies
+agl create --title="..." --type=task --priority=2
+agl update <id> --status=in_progress
+agl close <id> --reason "Completed"
+agl close <id1> <id2>  # Close multiple issues at once
+agl sync --flush-only  # Export to JSONL (NO git operations)
 ```
 
 ### Workflow Pattern
 
-1. **Start**: Run `br ready` to find actionable work
-2. **Claim**: Use `br update <id> --status=in_progress`
+1. **Start**: Run `agl ready` to find actionable work
+2. **Claim**: Use `agl update <id> --status=in_progress`
 3. **Work**: Implement the task
-4. **Complete**: Use `br close <id>`
-5. **Sync**: Run `br sync --flush-only` then manually commit
+4. **Complete**: Use `agl close <id>`
+5. **Sync**: Run `agl sync --flush-only` then manually commit
 
 ### Key Concepts
 
-- **Dependencies**: Issues can block other issues. `br ready` shows only unblocked work.
+- **Dependencies**: Issues can block other issues. `agl ready` shows only unblocked work.
 - **Priority**: P0=critical, P1=high, P2=medium, P3=low, P4=backlog (use numbers, not words)
 - **Types**: task, bug, feature, epic, question, docs
-- **Blocking**: `br dep add <issue> <depends-on>` to add dependencies
+- **Blocking**: `agl dep add <issue> <depends-on>` to add dependencies
 
 ### Session Protocol
 
@@ -1044,7 +1044,7 @@ br sync --flush-only  # Export to JSONL (NO git operations)
 ```bash
 git status              # Check what changed
 git add <files>         # Stage code changes
-br sync --flush-only    # Export beads to JSONL
+agl sync --flush-only    # Export beads to JSONL
 git add .beads/         # Stage beads changes
 git commit -m "..."     # Commit everything together
 git push                # Push to remote
@@ -1053,21 +1053,21 @@ git push                # Push to remote
 ### GitHub issues must cite a bead
 
 A GitHub issue closed as fixed must cite a bead ID in its closing comment.
-If no bead exists, create one first (`br create "..." --external-ref gh-NNN`)
-and close it with the landing commit in the reason. This keeps `br list` able
+If no bead exists, create one first (`agl create "..." --external-ref gh-NNN`)
+and close it with the landing commit in the reason. This keeps `agl list` able
 to answer "what shipped" — in August 2026, six user-reported fixes and a full
 engine emergency landed with no bead, and the tracker stopped reflecting the
 work. `scripts/stale-claims.sh` (run on a schedule by the Doctor workflow)
-prints every in-progress claim that `br coordination status` classifies as
+prints every in-progress claim that `agl coordination status` classifies as
 stale or abandoned and exits non-zero so hidden work is surfaced.
 
 ### Best Practices
 
-- Check `br ready` at session start to find available work
+- Check `agl ready` at session start to find available work
 - Update status as you work (in_progress → closed)
-- Create new issues with `br create` when you discover tasks
+- Create new issues with `agl create` when you discover tasks
 - Use descriptive titles and set appropriate priority/type
-- Always `br sync --flush-only && git add .beads/` before ending session
+- Always `agl sync --flush-only && git add .beads/` before ending session
 
 <!-- end-bv-agent-instructions -->
 
@@ -1080,7 +1080,7 @@ stale or abandoned and exits non-zero so hidden work is surfaced.
 1. **File issues for remaining work** - Create issues for anything that needs follow-up; any GitHub issue you closed as fixed must cite a bead ID
 2. **Run quality gates** (if code changed) - Tests, linters, builds
 3. **Update issue status** - Close finished work, update in-progress items
-4. **Sync beads** - `br sync --flush-only` to export to JSONL
+4. **Sync beads** - `agl sync --flush-only` to export to JSONL
 5. **Hand off** - Provide context for next session
 
 

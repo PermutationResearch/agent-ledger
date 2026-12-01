@@ -531,7 +531,7 @@ impl PromptHandler for PlanNextWorkPrompt {
             description: Some(
                 "Graph-aware work planning: identifies bottlenecks, quick wins, \
                  and the optimal next action based on dependency analysis. \
-                 Inspired by bv's PageRank-based prioritization."
+                 Inspired by aglv's PageRank-based prioritization."
                     .into(),
             ),
             arguments: vec![PromptArgument {
@@ -597,7 +597,7 @@ impl PromptHandler for PlanNextWorkPrompt {
         let instruction = match goal {
             "unblock" => {
                 "Based on the bottleneck analysis above, recommend what to work on next.\n\n\
-                 Decision framework (from bv graph analysis):\n\
+                 Decision framework (from aglv graph analysis):\n\
                  - High blocks_count = high impact — resolve these first to unblock the most work\n\
                  - If a bottleneck is blocked itself, trace the chain to find the root blocker\n\
                  - Consider removing unnecessary dependencies (manage_dependencies action 'remove')\n\n\
@@ -619,7 +619,7 @@ impl PromptHandler for PlanNextWorkPrompt {
             }
             _ => {
                 "Based on the analysis above, recommend what to work on next.\n\n\
-                 Decision framework (from bv graph analysis):\n\
+                 Decision framework (from aglv graph analysis):\n\
                  - FIRST: Check bottlenecks — high blocks_count issues should be resolved first\n\
                  - THEN: Quick wins — high-priority, low-effort, ready items for fast progress\n\
                  - WATCH: Blocked items — trace dependency chains to find root blockers\n\n\

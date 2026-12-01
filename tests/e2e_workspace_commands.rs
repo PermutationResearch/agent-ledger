@@ -5,7 +5,7 @@
 
 mod common;
 
-use beads_rust::franken_sync::Connection;
+use agent_ledger::franken_sync::Connection;
 use common::cli::{
     BrRun, BrWorkspace, extract_json_payload, parse_created_id, parse_list_issues, run_br,
     run_br_with_env,
@@ -54,12 +54,12 @@ fn e2e_init_json_modes_emit_one_truthful_receipt() {
     let _log = common::test_log("e2e_init_json_modes_emit_one_truthful_receipt");
     let cases = [
         ("explicit", vec!["--json"], vec![]),
-        ("environment", vec![], vec![("BR_OUTPUT_FORMAT", "json")]),
+        ("environment", vec![], vec![("AGL_OUTPUT_FORMAT", "json")]),
         (
             "explicit_over_quiet_and_toon",
             vec!["--json", "--quiet", "--no-color"],
             vec![
-                ("BR_OUTPUT_FORMAT", "toon"),
+                ("AGL_OUTPUT_FORMAT", "toon"),
                 ("TOON_DEFAULT_FORMAT", "toon"),
             ],
         ),
@@ -106,12 +106,12 @@ fn e2e_init_toon_matches_json_receipt_and_honors_environment_precedence() {
     let _log =
         common::test_log("e2e_init_toon_matches_json_receipt_and_honors_environment_precedence");
     for (label, environment) in [
-        ("toon_env", vec![("BR_OUTPUT_FORMAT", "toon")]),
+        ("toon_env", vec![("AGL_OUTPUT_FORMAT", "toon")]),
         ("toon_fallback", vec![("TOON_DEFAULT_FORMAT", "toon")]),
         (
             "toon_env_over_fallback",
             vec![
-                ("BR_OUTPUT_FORMAT", "toon"),
+                ("AGL_OUTPUT_FORMAT", "toon"),
                 ("TOON_DEFAULT_FORMAT", "json"),
             ],
         ),
@@ -140,7 +140,7 @@ fn e2e_init_quiet_suppresses_success_even_with_environment_format() {
     let init = run_br_with_env(
         &workspace,
         ["init", "--quiet"],
-        [("BR_OUTPUT_FORMAT", "json")],
+        [("AGL_OUTPUT_FORMAT", "json")],
         "quiet_init",
     );
     assert!(init.status.success(), "quiet init failed: {init:?}");
@@ -554,7 +554,7 @@ fn e2e_config_edit_creates_user_config() {
 
     let contents = fs::read_to_string(&config_path).expect("read user config");
     assert!(
-        contents.contains("br configuration"),
+        contents.contains("agl configuration"),
         "config edit should create default template content"
     );
 }
@@ -1031,7 +1031,7 @@ fn e2e_startup_auto_recovery_preserves_unflushed_tombstones() {
     // showed the issue as open and the rebuild only imports what's in the
     // JSONL. The fix snapshots tombstones from the anomalous-but-queryable
     // storage before dropping it and restores them after the rebuild, the
-    // same way the explicit `br sync --import-only --rebuild` delegation path does.
+    // same way the explicit `agl sync --import-only --rebuild` delegation path does.
     let _log = common::test_log("e2e_startup_auto_recovery_preserves_unflushed_tombstones");
     let workspace = BrWorkspace::new();
 
@@ -1080,7 +1080,7 @@ fn e2e_startup_auto_recovery_preserves_unflushed_tombstones() {
     // Inject duplicate config rows directly into the DB so the next open
     // trips `detect_recoverable_open_anomaly`, firing the startup rebuild
     // path. Scope the connection in its own block so it is closed before
-    // the next `br` invocation tries to reopen the DB.
+    // the next `agl` invocation tries to reopen the DB.
     let db_path = workspace.root.join(".beads").join("beads.db");
     {
         let conn = Connection::open(db_path.to_string_lossy().into_owned())
@@ -1092,7 +1092,7 @@ fn e2e_startup_auto_recovery_preserves_unflushed_tombstones() {
     }
 
     // Any read command that opens storage will now trip startup
-    // auto-recovery. Use `br show` on the tombstoned ID so the assertion
+    // auto-recovery. Use `agl show` on the tombstoned ID so the assertion
     // below tests the exact question we care about.
     let show = run_br(
         &workspace,
@@ -1284,7 +1284,7 @@ fn e2e_doctor_repair_preserves_history_tables() {
             .expect("count events");
         let count = rows[0]
             .get(0)
-            .and_then(beads_rust::franken_sync::SqliteValue::as_integer)
+            .and_then(agent_ledger::franken_sync::SqliteValue::as_integer)
             .unwrap_or(0);
         // Inject the recoverable anomaly that forces the JSONL rebuild path.
         conn.execute("INSERT INTO config (key, value) VALUES ('issue_prefix', 'dup-a')")
@@ -1321,7 +1321,7 @@ fn e2e_doctor_repair_preserves_history_tables() {
             .expect("count events after repair");
         rows[0]
             .get(0)
-            .and_then(beads_rust::franken_sync::SqliteValue::as_integer)
+            .and_then(agent_ledger::franken_sync::SqliteValue::as_integer)
             .unwrap_or(0)
     };
     assert!(
@@ -1817,7 +1817,7 @@ fn e2e_info_json_output() {
     let payload = extract_json_payload(&info.stdout);
     let json: Value = serde_json::from_str(&payload).expect("info should output valid JSON");
 
-    // Should have workspace path (br uses "database_path")
+    // Should have workspace path (agl uses "database_path")
     assert!(
         json.get("workspace_path").is_some()
             || json.get("db_path").is_some()
@@ -1889,8 +1889,8 @@ fn e2e_where_uninitialized() {
     // Error output should tell the user to initialize
     let combined = format!("{}{}", whr.stdout, whr.stderr);
     assert!(
-        combined.contains("br init") || combined.contains("not initialized"),
-        "where without init should tell user to run br init, got: {combined}"
+        combined.contains("agl init") || combined.contains("not initialized"),
+        "where without init should tell user to run agl init, got: {combined}"
     );
 }
 
@@ -2215,7 +2215,7 @@ fn locked_fsqlite_version() -> String {
     panic!("fsqlite is not pinned in Cargo.lock");
 }
 
-/// `br info --json` and `br doctor --json` carry the same `engine` block:
+/// `agl info --json` and `agl doctor --json` carry the same `engine` block:
 /// the FrankenSQLite version this binary was built with (checked against
 /// Cargo.lock), the sidecar inventory, the opener lease, and recovery
 /// artifacts; the text renderers print a one-line summary.
@@ -2285,7 +2285,7 @@ fn e2e_info_and_doctor_report_engine_block() {
     );
 }
 
-/// `br info --schema` reports the schema version and the real table list in
+/// `agl info --schema` reports the schema version and the real table list in
 /// JSON and text; without the flag the block is absent.
 #[test]
 fn e2e_info_schema_lists_tables_and_schema_version() {
@@ -2349,10 +2349,10 @@ fn e2e_info_schema_lists_tables_and_schema_version() {
     );
 }
 
-/// `br delete --cascade` removes the whole dependent subtree: the plain
+/// `agl delete --cascade` removes the whole dependent subtree: the plain
 /// delete is refused while dependents exist, `--dry-run` previews the
 /// subtree without changing anything, and the real cascade tombstones every
-/// issue in it (gone from `br list`, tombstoned in `issues.jsonl`).
+/// issue in it (gone from `agl list`, tombstoned in `issues.jsonl`).
 #[test]
 #[allow(clippy::too_many_lines)]
 fn e2e_delete_cascade_removes_dependents_and_dry_run_previews() {
@@ -2505,7 +2505,7 @@ fn first_record(payload: Value) -> Value {
         .unwrap_or(payload)
 }
 
-/// `br show --json` exposes the acceptance-criteria checklist as structured
+/// `agl show --json` exposes the acceptance-criteria checklist as structured
 /// `acceptance_items` (the same parse `--check-acceptance` edits by), and
 /// omits the field when the issue has no checklist (GitHub #477).
 #[test]
@@ -2645,7 +2645,7 @@ fn e2e_engine_sidecar_refusal_is_explained_on_every_open_lane() {
             "{label}: {run:?}"
         );
         assert!(
-            text.contains("while no br process is using the workspace"),
+            text.contains("while no agl process is using the workspace"),
             "{label}: sidecar repairs require an idle workspace: {run:?}"
         );
         assert!(

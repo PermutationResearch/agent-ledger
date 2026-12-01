@@ -1,12 +1,12 @@
 # E2E Sync Safety Tests
 
-This document explains how to run the sync safety end-to-end tests and interpret their output. These tests verify that `br sync` operations adhere to strict safety invariants.
+This document explains how to run the sync safety end-to-end tests and interpret their output. These tests verify that `agl sync` operations adhere to strict safety invariants.
 
 ## Overview
 
 The e2e sync test suite verifies several critical safety properties:
 
-1. **No Git Operations** - `br sync` never executes git commands, creates commits, or modifies `.git/`
+1. **No Git Operations** - `agl sync` never executes git commands, creates commits, or modifies `.git/`
 2. **Path Confinement** - Sync only touches files within `.beads/` (with a strict allowlist)
 3. **Atomic Writes** - Export uses write-to-temp + atomic rename; failures preserve original files
 4. **Preflight Validation** - Import validates JSONL before any database changes
@@ -19,7 +19,7 @@ The e2e sync test suite verifies several critical safety properties:
 | File | Purpose |
 |------|---------|
 | `tests/e2e_sync_git_safety.rs` | Verifies every sync mode has zero Git authority and preserves the complete `.git/` tree |
-| `tests/e2e_vcs_status.rs` | Verifies the separately requested, bounded `br vcs-status` diagnostic |
+| `tests/e2e_vcs_status.rs` | Verifies the separately requested, bounded `agl vcs-status` diagnostic |
 | `tests/e2e_sync_artifacts.rs` | Tests with detailed logging and artifact preservation |
 | `tests/e2e_sync_fuzz_edge_cases.rs` | Malformed JSONL, path traversal, conflict markers |
 | `tests/e2e_sync_failure_injection.rs` | Read-only dirs, permission errors, atomic guarantees |
@@ -64,12 +64,12 @@ cargo test --test e2e_sync_failure_injection --release
 # Preflight integration tests
 cargo test --test e2e_sync_preflight_integration --release
 
-# Additive reconcile tests (br sync --reconcile / --dry-run)
+# Additive reconcile tests (agl sync --reconcile / --dry-run)
 cargo test --test e2e_sync_reconcile --release
 # Export-anchor and deterministic merge regressions
 cargo test --test repro_3way_merge_bug --test repro_mergereport_determinism --release
 # Additive recovery with command-level logs retained by BrWorkspace
-RUST_LOG=beads_rust=debug cargo test --test e2e_basic_lifecycle \
+RUST_LOG=agent_ledger=debug cargo test --test e2e_basic_lifecycle \
   e2e_sync_additive_reconciliation_is_read_only_then_lossless_and_idempotent \
   --release -- --nocapture
 ```
@@ -111,9 +111,9 @@ Each test creates a temporary workspace:
 │   ├── issues.jsonl      # JSONL export
 │   └── .manifest.json    # Optional manifest
 ├── logs/                 # Test logs (BrWorkspace.log_dir)
-│   ├── init.log          # br init output
-│   ├── create1.log       # br create output
-│   ├── sync_export.log   # br sync --flush-only output
+│   ├── init.log          # agl init output
+│   ├── create1.log       # agl create output
+│   ├── sync_export.log   # agl sync --flush-only output
 │   └── artifacts/        # Detailed artifact captures
 │       ├── *_snapshots.txt
 │       ├── *_commands.log
@@ -180,8 +180,8 @@ stdout:
 Exported 3 issues to .beads/issues.jsonl
 
 stderr:
-[DEBUG beads_rust::sync] Starting export...
-[INFO beads_rust::sync] Export complete: 3 issues
+[DEBUG agent_ledger::sync] Starting export...
+[INFO agent_ledger::sync] Export complete: 3 issues
 ```
 
 ### Understanding Snapshot Diffs
@@ -336,7 +336,7 @@ Tests early validation:
 
 ### 6. Reconcile Tests (`e2e_sync_reconcile.rs`)
 
-Tests the additive `br sync --reconcile` mode (beads_rust-3r45):
+Tests the additive `agl sync --reconcile` mode (beads_rust-3r45):
 
 - False-equal cached-hash repair: `--import-only` skips, reconcile recovers
 - The CASS-shaped fixture: 1,732 DB issues + 1,915-row JSONL → created=183,
@@ -395,9 +395,9 @@ If tests pass/fail intermittently:
    cargo test --release --test e2e_sync_git_safety --test e2e_sync_status_health --test e2e_vcs_status -- --test-threads=1
    ```
 
-### "Command not found: br"
+### "Command not found: agl"
 
-Tests require the `br` binary to be built:
+Tests require the `agl` binary to be built:
 
 ```bash
 # Ensure binary is built
@@ -453,11 +453,11 @@ For CI pipelines:
 
 ## Shell harnesses
 
-`tests/e2e_scripts/sync_safety_witness.sh` — runs `br sync --flush-only` and `br sync --import-only --force` against a fresh workspace, captures every filesystem mutation (via `strace` on Linux when available, polling-snapshot fallback otherwise), and asserts each mutation is in the PC-1 / PC-RECOVERY allowlist. Emits a structured JSONL event log to `/tmp/sync_safety_witness_<UTC-ts>.jsonl` with one event per filesystem op (`{ts, op, path, allowed, reason_if_blocked}`).
+`tests/e2e_scripts/sync_safety_witness.sh` — runs `agl sync --flush-only` and `agl sync --import-only --force` against a fresh workspace, captures every filesystem mutation (via `strace` on Linux when available, polling-snapshot fallback otherwise), and asserts each mutation is in the PC-1 / PC-RECOVERY allowlist. Emits a structured JSONL event log to `/tmp/sync_safety_witness_<UTC-ts>.jsonl` with one event per filesystem op (`{ts, op, path, allowed, reason_if_blocked}`).
 
 ```bash
-# Run locally (needs cargo build --release first, or set BR_BIN=path/to/br)
-BR_BIN=$CARGO_TARGET_DIR/release/br tests/e2e_scripts/sync_safety_witness.sh
+# Run locally (needs cargo build --release first, or set AGL_BIN=path/to/br)
+AGL_BIN=$CARGO_TARGET_DIR/release/br tests/e2e_scripts/sync_safety_witness.sh
 echo "exit: $?"   # 0 = PASS, 1 = allowlist violation, 2/3 = prerequisite issue
 ls -1t /tmp/sync_safety_witness_*.jsonl | head -1
 ```
@@ -465,7 +465,7 @@ ls -1t /tmp/sync_safety_witness_*.jsonl | head -1
 Exit codes:
 - `0` — all mutations within allowlist (PASS)
 - `1` — one or more mutations outside allowlist (FAIL — full details in event log)
-- `2` — prerequisite missing (br binary, tmpdir)
+- `2` — prerequisite missing (agl binary, tmpdir)
 - `3` — tracing tool unavailable (strace/inotifywait/dtrace; harness falls back to polling)
 
 ## Related Documentation

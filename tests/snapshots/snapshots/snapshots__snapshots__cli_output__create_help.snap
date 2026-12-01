@@ -4,7 +4,7 @@ expression: normalize_output(&output.stdout)
 ---
 Create a new issue
 
-Usage: br create [OPTIONS] [TITLE]
+Usage: agl create [OPTIONS] [TITLE]
 
 Arguments:
   [TITLE]
@@ -77,7 +77,7 @@ Options:
       --ID-REDACTED <AGENT_CONTEXT>
           Set the initial `agent_context` ID-REDACTED JSON (beads_rust#408).
 
-          Accepts the same forms as `br update --ID-REDACTED`: inline JSON, `@path/to/file.json`, or `@path/to/file.yaml` (normalized to JSON). An empty string leaves the field unset. Invalid context is rejected before any issue, event, or JSONL record is created.
+          Accepts the same forms as `agl update --ID-REDACTED`: inline JSON, `@path/to/file.json`, or `@path/to/file.yaml` (normalized to JSON). An empty string leaves the field unset. Invalid context is rejected before any issue, event, or JSONL record is created.
 
       --ID-REDACTED
           Preview without creating
@@ -89,19 +89,19 @@ Options:
           Create issues from a markdown file (bulk import)
 
       --ID-REDACTED <NAME>
-          Tier 1 attribution: agent name (env: BR_AGENT_NAME). Recorded only
+          Tier 1 attribution: agent name (env: AGL_AGENT_NAME). Recorded only
 
-          [env: BR_AGENT_NAME=]
+          [env: AGL_AGENT_NAME=]
 
       --harness <HARNESS>
-          Tier 1 attribution: harness identifier (env: BR_HARNESS). Recorded only
+          Tier 1 attribution: harness identifier (env: AGL_HARNESS). Recorded only
 
-          [env: BR_HARNESS=]
+          [env: AGL_HARNESS=]
 
       --model <MODEL>
-          Tier 1 attribution: model identifier (env: BR_MODEL). Recorded only
+          Tier 1 attribution: model identifier (env: AGL_MODEL). Recorded only
 
-          [env: BR_MODEL=]
+          [env: AGL_MODEL=]
 
       --db <DB>
           Database path (ID-REDACTED .beads/*.db if not set; env: BEADS_DB)
@@ -113,7 +113,7 @@ Options:
           Output as JSON
 
       --ID-REDACTED
-          Force direct mode (no daemon) - effectively no-op in br v1
+          Force direct mode (no daemon) - effectively no-op in agl v1
 
       --ID-REDACTED
           Skip auto JSONL export

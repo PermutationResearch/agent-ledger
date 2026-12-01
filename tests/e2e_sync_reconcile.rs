@@ -1,4 +1,4 @@
-//! End-to-end tests for `br sync --reconcile` (additive JSONL reconciliation).
+//! End-to-end tests for `agl sync --reconcile` (additive JSONL reconciliation).
 //!
 //! Covers the beads_rust-3r45 acceptance bar: the false-equal cached-hash
 //! state, the CASS-shaped recovery fixture (183 creates / 5 updates / all
@@ -25,9 +25,9 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use beads_rust::model::{Issue, Status};
-use beads_rust::storage::SqliteStorage;
-use beads_rust::sync::{
+use agent_ledger::model::{Issue, Status};
+use agent_ledger::storage::SqliteStorage;
+use agent_ledger::sync::{
     ImportConfig, METADATA_JSONL_CONTENT_HASH, METADATA_JSONL_MTIME, METADATA_JSONL_SIZE,
     METADATA_LAST_IMPORT_TIME, apply_sync_reconcile, compute_jsonl_hash, plan_sync_reconcile,
 };
@@ -100,7 +100,7 @@ fn hash_files_under(dir: &Path) -> BTreeMap<String, String> {
                         }
                         let mut digest = Sha256::new();
                         digest.update(&contents);
-                        map.insert(rel, beads_rust::util::hex_encode(&digest.finalize()));
+                        map.insert(rel, agent_ledger::util::hex_encode(&digest.finalize()));
                     }
                 } else if path.is_dir() {
                     visit(&path, base, map);
@@ -612,7 +612,7 @@ fn additive_real_cycles_refuse_planning_and_apply_without_mutation() {
         assert_eq!(witnesses.len(), ids.len());
         let mut expected_member_hashes = ids
             .iter()
-            .map(|id| beads_rust::util::hex_encode(&Sha256::digest(id.as_bytes())))
+            .map(|id| agent_ledger::util::hex_encode(&Sha256::digest(id.as_bytes())))
             .collect::<Vec<_>>();
         expected_member_hashes.sort();
         for (witness, id) in witnesses.iter().zip(ids) {
@@ -1264,7 +1264,7 @@ fn pulled_path_free_rows_keep_the_local_source_repo_path() {
 
 #[test]
 fn legacy_peer_edit_does_not_replace_the_local_source_repo_path() {
-    // An older br on another machine still exports its own absolute path.
+    // An older agl on another machine still exports its own absolute path.
     // Importing that peer's edit applies the edit but keeps this machine's
     // path; the foreign path never names this workspace.
     for mode in ["import-only", "reconcile", "reconcile-additive"] {
@@ -1339,7 +1339,7 @@ fn legacy_jsonl_with_absolute_source_repo_path_still_imports() {
     let flush = run_br(&ws, ["sync", "--flush-only", "--json"], "legacypath_flush");
     assert!(flush.status.success(), "flush failed: {}", flush.stderr);
 
-    // Older br versions exported the creating machine's absolute path.
+    // Older agl versions exported the creating machine's absolute path.
     let mut lines = read_jsonl_lines(&ws);
     let legacy = clone_row(
         &lines[0],
@@ -3355,7 +3355,7 @@ fn clean_explicit_flush_applies_retention_contraction_and_expansion() {
             .unwrap()
             .record_close_metadata(
                 &live_id,
-                &beads_rust::close_policy::AttributionValues::default(),
+                &agent_ledger::close_policy::AttributionValues::default(),
                 true,
                 Some("Retained audit evidence"),
                 &["retention-proof".to_string()],
@@ -4068,15 +4068,15 @@ fn restored_export_no_op_import_does_not_starve_concurrent_commands() {
     let log_path = ws.root.join("skip_import.log");
     let log = fs::File::create(&log_path).unwrap();
     let started = Instant::now();
-    let mut command = Command::new(assert_cmd::cargo::cargo_bin!("br"));
+    let mut command = Command::new(assert_cmd::cargo::cargo_bin!("agl"));
     for (key, _) in std::env::vars_os() {
         let name = key.to_string_lossy();
         if name.starts_with("BD_")
             || name.starts_with("BEADS_")
             || matches!(
                 name.as_ref(),
-                "BR_DISABLE_READ_ONLY_FAST_OPEN"
-                    | "BR_OUTPUT_FORMAT"
+                "AGL_DISABLE_READ_ONLY_FAST_OPEN"
+                    | "AGL_OUTPUT_FORMAT"
                     | "TOON_DEFAULT_FORMAT"
                     | "TOON_STATS"
             )
@@ -4087,10 +4087,10 @@ fn restored_export_no_op_import_does_not_starve_concurrent_commands() {
     let mut importer = command
         .current_dir(&ws.root)
         .env("HOME", &ws.root)
-        .env("RUST_LOG", "error,beads_rust::sync=debug")
+        .env("RUST_LOG", "error,agent_ledger::sync=debug")
         .env("NO_COLOR", "1")
         .env("PATH", common::cli::deduplicated_br_path())
-        .env("BR_HISTORY_MIN_INTERVAL_SECS", "0")
+        .env("AGL_HISTORY_MIN_INTERVAL_SECS", "0")
         .args(["--no-auto-flush", "-v", "show", &seed, "--json"])
         .stdout(Stdio::null())
         .stderr(Stdio::from(log))

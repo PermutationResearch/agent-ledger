@@ -114,8 +114,8 @@ fn e2e_queries_ready_stale_count_search() {
         defer_issue.stderr
     );
 
-    // beads_rust#301: `br update --status closed` is rejected; use the
-    // dedicated `br close` command so close-policy is enforced uniformly.
+    // beads_rust#301: `agl update --status closed` is rejected; use the
+    // dedicated `agl close` command so close-policy is enforced uniformly.
     let close_issue = run_br(
         &workspace,
         [
@@ -442,12 +442,12 @@ fn e2e_query_run_inherits_env_json_output() {
     let run = run_br_with_env(
         &workspace,
         ["query", "run", "env-open"],
-        [("BR_OUTPUT_FORMAT", "json")],
+        [("AGL_OUTPUT_FORMAT", "json")],
         "query_run_env_json",
     );
     assert!(
         run.status.success(),
-        "query run with BR_OUTPUT_FORMAT=json failed: {}",
+        "query run with AGL_OUTPUT_FORMAT=json failed: {}",
         run.stderr
     );
 
@@ -694,7 +694,7 @@ fn e2e_reopen_command() {
     let show_closed_json: Value =
         serde_json::from_str(&show_closed_payload).expect("show closed json");
 
-    // br show returns a list, so we access the first element
+    // agl show returns a list, so we access the first element
     if show_closed_json.is_array() {
         assert_eq!(show_closed_json[0]["status"], "closed");
     } else {
@@ -789,7 +789,7 @@ fn e2e_reopen_honors_env_json_mode() {
     let reopen = run_br_with_env(
         &workspace,
         ["reopen", issue_id],
-        [("BR_OUTPUT_FORMAT", "json")],
+        [("AGL_OUTPUT_FORMAT", "json")],
         "reopen_env_json",
     );
     assert!(

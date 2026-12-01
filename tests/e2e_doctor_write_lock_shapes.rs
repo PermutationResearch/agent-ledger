@@ -6,7 +6,7 @@
 //! symlink, doctor runs, and the `write_lock` check fails closed with a
 //! typed diagnostic. The **directory** shape cannot reach that check —
 //! startup lock acquisition fails first — so this e2e pins the fail-closed
-//! behavior at the CLI boundary instead: `br doctor` (and any mutating
+//! behavior at the CLI boundary instead: `agl doctor` (and any mutating
 //! command) must exit non-zero and must never remove or replace the node.
 
 mod common;
@@ -20,10 +20,10 @@ fn isolated_tempdir() -> TempDir {
     TempDir::new_in(common::cli::isolated_temp_root()).expect("create isolated tempdir")
 }
 
-/// Hermetic `br` invocation rooted at `cwd` (same shape as the doctor
+/// Hermetic `agl` invocation rooted at `cwd` (same shape as the doctor
 /// chokepoint e2e).
 fn br_cmd(cwd: &Path) -> Command {
-    let mut cmd = Command::cargo_bin("br").expect("locate br binary");
+    let mut cmd = Command::cargo_bin("agl").expect("locate agl binary");
     cmd.current_dir(cwd);
     cmd.env("NO_COLOR", "1");
     cmd.env("RUST_LOG", "warn");
@@ -42,8 +42,8 @@ fn br_cmd(cwd: &Path) -> Command {
 fn doctor_fails_loudly_when_write_lock_is_a_directory() {
     let tmp = isolated_tempdir();
     let ws = tmp.path();
-    let out = br_cmd(ws).arg("init").output().expect("br init spawned");
-    assert!(out.status.success(), "br init failed: {out:?}");
+    let out = br_cmd(ws).arg("init").output().expect("agl init spawned");
+    assert!(out.status.success(), "agl init failed: {out:?}");
 
     let lock = ws.join(".beads/.write.lock");
     if lock.exists() {
@@ -54,7 +54,7 @@ fn doctor_fails_loudly_when_write_lock_is_a_directory() {
     let out = br_cmd(ws)
         .arg("doctor")
         .output()
-        .expect("br doctor spawned");
+        .expect("agl doctor spawned");
     assert!(
         !out.status.success(),
         "doctor must fail closed on a directory .write.lock; stdout={} stderr={}",
@@ -73,8 +73,8 @@ fn doctor_fails_loudly_when_write_lock_is_a_directory() {
 fn mutating_command_fails_loudly_when_write_lock_is_a_directory() {
     let tmp = isolated_tempdir();
     let ws = tmp.path();
-    let out = br_cmd(ws).arg("init").output().expect("br init spawned");
-    assert!(out.status.success(), "br init failed: {out:?}");
+    let out = br_cmd(ws).arg("init").output().expect("agl init spawned");
+    assert!(out.status.success(), "agl init failed: {out:?}");
 
     let lock = ws.join(".beads/.write.lock");
     if lock.exists() {
@@ -92,7 +92,7 @@ fn mutating_command_fails_loudly_when_write_lock_is_a_directory() {
             "2",
         ])
         .output()
-        .expect("br create spawned");
+        .expect("agl create spawned");
     assert!(
         !out.status.success(),
         "create must fail when the lock node is a directory; stdout={} stderr={}",

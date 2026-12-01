@@ -10,7 +10,7 @@
 
 mod common;
 
-use beads_rust::franken_sync::{Connection, SqliteValue};
+use agent_ledger::franken_sync::{Connection, SqliteValue};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -44,7 +44,7 @@ impl SchemaWorkspace {
         let br_root = root.join("br_workspace");
         let bd_root = root.join("bd_workspace");
 
-        fs::create_dir_all(&br_root).expect("create br workspace");
+        fs::create_dir_all(&br_root).expect("create agl workspace");
         fs::create_dir_all(&bd_root).expect("create bd workspace");
 
         Self {
@@ -57,13 +57,13 @@ impl SchemaWorkspace {
     /// Initialize both workspaces
     pub fn init_both(&self) {
         let br_out = self.run_br(&["init"]);
-        assert!(br_out.success, "br init failed: {}", br_out.stderr);
+        assert!(br_out.success, "agl init failed: {}", br_out.stderr);
 
         let bd_out = self.run_bd(&["init"]);
         assert!(bd_out.success, "bd init failed: {}", bd_out.stderr);
     }
 
-    /// Run br command
+    /// Run agl command
     pub fn run_br(&self, args: &[&str]) -> CmdOutput {
         run_binary("br", &self.br_root, args)
     }
@@ -73,7 +73,7 @@ impl SchemaWorkspace {
         run_binary(&common::bd_binary_name(), &self.bd_root, args)
     }
 
-    /// Get path to br database
+    /// Get path to agl database
     pub fn br_db_path(&self) -> PathBuf {
         self.br_root.join(".beads").join("beads.db")
     }
@@ -83,7 +83,7 @@ impl SchemaWorkspace {
         self.bd_root.join(".beads").join("beads.db")
     }
 
-    /// Get path to br metadata.json
+    /// Get path to agl metadata.json
     pub fn br_metadata_path(&self) -> PathBuf {
         self.br_root.join(".beads").join("metadata.json")
     }
@@ -108,7 +108,7 @@ impl SchemaWorkspace {
     /// CLI's list mode does: one row per line, cells joined by `|`.
     ///
     /// Both databases are plain SQLite files (bd's from the Go toolchain,
-    /// br's from FrankenSQLite), so the crate's own engine reads either and
+    /// agl's from FrankenSQLite), so the crate's own engine reads either and
     /// the host needs no `sqlite3` binary.
     pub fn run_sqlite_pragma(&self, db_path: &PathBuf, pragma: &str) -> String {
         let conn = Connection::open(db_path.to_string_lossy().into_owned())
@@ -142,16 +142,16 @@ fn render_cell(value: &SqliteValue) -> String {
 
 /// Why schema comparison cannot run, if it cannot.
 ///
-/// Schema conformance additionally needs the cargo-built `br`, because it opens
-/// the database `br init` produced.
+/// Schema conformance additionally needs the cargo-built `agl`, because it opens
+/// the database `agl init` produced.
 fn schema_comparison_skip_reason() -> Option<String> {
-    if !assert_cmd::cargo::cargo_bin!("br").exists() {
+    if !assert_cmd::cargo::cargo_bin!("agl").exists() {
         return Some("cargo-built 'br' binary not found; run `cargo build` first.".to_string());
     }
     common::bd_skip_reason()
 }
 
-/// Skip test if br release binary or a classic bd is not available.
+/// Skip test if agl release binary or a classic bd is not available.
 macro_rules! skip_if_no_binaries {
     () => {
         if let Some(reason) = schema_comparison_skip_reason() {
@@ -164,7 +164,7 @@ macro_rules! skip_if_no_binaries {
 fn run_binary(binary: &str, cwd: &PathBuf, args: &[&str]) -> CmdOutput {
     let cmd_path: PathBuf = if binary == "br" {
         // Use cargo-built binary
-        assert_cmd::cargo::cargo_bin!("br").to_path_buf()
+        assert_cmd::cargo::cargo_bin!("agl").to_path_buf()
     } else {
         // Use system bd
         PathBuf::from(binary)
@@ -260,15 +260,15 @@ pub struct IndexDiff {
 
 impl SchemaComparison {
     pub fn is_compatible(&self) -> bool {
-        // Allow br to have additional tables (internal use)
-        // but bd should not have tables br lacks (feature parity)
+        // Allow agl to have additional tables (internal use)
+        // but bd should not have tables agl lacks (feature parity)
         self.tables_bd_only.is_empty() && self.column_diffs.is_empty()
     }
 
     pub fn summary(&self) -> String {
         let mut lines = Vec::new();
         if !self.tables_br_only.is_empty() {
-            lines.push(format!("Tables in br only: {:?}", self.tables_br_only));
+            lines.push(format!("Tables in agl only: {:?}", self.tables_br_only));
         }
         if !self.tables_bd_only.is_empty() {
             lines.push(format!("Tables in bd only: {:?}", self.tables_bd_only));
@@ -360,7 +360,7 @@ fn get_table_indexes(
     indexes
 }
 
-/// Compare schemas between br and bd databases
+/// Compare schemas between agl and bd databases
 fn compare_schemas(workspace: &SchemaWorkspace) -> SchemaComparison {
     let br_db = workspace.br_db_path();
     let bd_db = workspace.bd_db_path();
@@ -397,7 +397,7 @@ fn compare_schemas(workspace: &SchemaWorkspace) -> SchemaComparison {
         let br_names: BTreeSet<String> = br_col_map.keys().cloned().collect();
         let bd_names: BTreeSet<String> = bd_col_map.keys().cloned().collect();
 
-        // Columns only in br
+        // Columns only in agl
         for name in br_names.difference(&bd_names) {
             result.column_diffs.push(ColumnDiff {
                 table: table.clone(),
@@ -519,18 +519,18 @@ fn normalize_sqlite_type(t: &str) -> String {
     }
 }
 
-/// Compare metadata.json between br and bd
+/// Compare metadata.json between agl and bd
 fn compare_metadata(workspace: &SchemaWorkspace) -> Result<(), String> {
     let br_meta = workspace.br_metadata_path();
     let bd_meta = workspace.bd_metadata_path();
 
     let br_content = fs::read_to_string(&br_meta)
-        .map_err(|e| format!("Failed to read br metadata.json: {e}"))?;
+        .map_err(|e| format!("Failed to read agl metadata.json: {e}"))?;
     let bd_content = fs::read_to_string(&bd_meta)
         .map_err(|e| format!("Failed to read bd metadata.json: {e}"))?;
 
     let br_json: Value =
-        serde_json::from_str(&br_content).map_err(|e| format!("br metadata.json invalid: {e}"))?;
+        serde_json::from_str(&br_content).map_err(|e| format!("agl metadata.json invalid: {e}"))?;
     let bd_json: Value =
         serde_json::from_str(&bd_content).map_err(|e| format!("bd metadata.json invalid: {e}"))?;
 
@@ -542,12 +542,12 @@ fn compare_metadata(workspace: &SchemaWorkspace) -> Result<(), String> {
 
         if br_val.is_none() && bd_val.is_some() {
             return Err(format!(
-                "metadata.json field '{}' missing in br but present in bd",
+                "metadata.json field '{}' missing in agl but present in bd",
                 field
             ));
         }
         if br_val.is_some() && bd_val.is_none() {
-            // br may have additional fields, that's acceptable
+            // agl may have additional fields, that's acceptable
             continue;
         }
         if br_val != bd_val {
@@ -558,7 +558,7 @@ fn compare_metadata(workspace: &SchemaWorkspace) -> Result<(), String> {
         }
     }
 
-    // Check that bd has no fields br doesn't know about
+    // Check that bd has no fields agl doesn't know about
     if let (Value::Object(br_obj), Value::Object(bd_obj)) = (&br_json, &bd_json) {
         let br_keys: HashSet<&String> = br_obj.keys().collect();
         let bd_keys: HashSet<&String> = bd_obj.keys().collect();
@@ -575,10 +575,10 @@ fn compare_metadata(workspace: &SchemaWorkspace) -> Result<(), String> {
     Ok(())
 }
 
-/// JSONL fields that bd always serializes but br skips when empty.
-/// This is acceptable - br uses skip_serializing_if = "is_empty" for these.
+/// JSONL fields that bd always serializes but agl skips when empty.
+/// This is acceptable - agl uses skip_serializing_if = "is_empty" for these.
 const KNOWN_JSONL_BD_ONLY_FIELDS: &[&str] = &[
-    "created_by", // br skips when empty, bd always includes
+    "created_by", // agl skips when empty, bd always includes
                   // Add more fields here as needed
 ];
 
@@ -589,14 +589,14 @@ fn compare_jsonl_fields(workspace: &SchemaWorkspace) -> Result<(), String> {
 
     // Read first line from each (they should have at least one issue after creation)
     let br_content = fs::read_to_string(&br_jsonl)
-        .map_err(|e| format!("Failed to read br issues.jsonl: {e}"))?;
+        .map_err(|e| format!("Failed to read agl issues.jsonl: {e}"))?;
     let bd_content = fs::read_to_string(&bd_jsonl)
         .map_err(|e| format!("Failed to read bd issues.jsonl: {e}"))?;
 
     let br_line = br_content
         .lines()
         .next()
-        .ok_or("br issues.jsonl is empty")?;
+        .ok_or("agl issues.jsonl is empty")?;
     let bd_line = bd_content
         .lines()
         .next()
@@ -615,7 +615,7 @@ fn compare_jsonl_fields(workspace: &SchemaWorkspace) -> Result<(), String> {
         // Fields only in br (acceptable - we may add fields)
         let br_only: Vec<&&String> = br_keys.difference(&bd_keys).collect();
         if !br_only.is_empty() {
-            info!("JSONL fields in br but not bd: {:?}", br_only);
+            info!("JSONL fields in agl but not bd: {:?}", br_only);
         }
 
         // Fields only in bd (filter out known differences)
@@ -690,20 +690,20 @@ fn value_type_name(v: &Value) -> &'static str {
 // TESTS
 // ============================================================================
 
-/// Tables that bd has but br intentionally doesn't implement (yet)
+/// Tables that bd has but agl intentionally doesn't implement (yet)
 /// These are tracked as known differences for documentation purposes.
-/// When br implements these, remove them from this list.
+/// When agl implements these, remove them from this list.
 const KNOWN_BD_ONLY_TABLES: &[&str] = &[
     "compaction_snapshots", // Used for compaction history tracking
     "issue_snapshots",      // Used for issue history/versioning
     "repo_mtimes",          // Used for repo modification time tracking
 ];
 
-/// Columns in the issues table that bd has but br intentionally doesn't implement.
-/// These are Gastown/advanced features excluded from the br port per AGENTS.md.
-/// When br implements these, remove them from this list.
+/// Columns in the issues table that bd has but agl intentionally doesn't implement.
+/// These are Gastown/advanced features excluded from the agl port per AGENTS.md.
+/// When agl implements these, remove them from this list.
 const KNOWN_BD_ONLY_COLUMNS: &[&str] = &[
-    // Gastown/agent features in bd that br hasn't ported
+    // Gastown/agent features in bd that agl hasn't ported
     "actor",           // Actor reference for agent coordination
     "crystallizes",    // Crystallization flag
     "event_kind",      // Event kind classification
@@ -732,26 +732,26 @@ const KNOWN_BD_ONLY_COLUMNS: &[&str] = &[
     "work_type",       // Work type classification (mutex, etc.)
 ];
 
-/// Columns in the issues table that br has but bd doesn't have.
+/// Columns in the issues table that agl has but bd doesn't have.
 /// Keep this list minimal; unexpected extras should fail conformance.
 const KNOWN_BR_ONLY_COLUMNS: &[&str] = &[
-    // source_repo: br has this for multi-repo tracking
+    // source_repo: agl has this for multi-repo tracking
     "source_repo",
-    // source_repo_path: br tracks the absolute canonical workspace path
+    // source_repo_path: agl tracks the absolute canonical workspace path
     "source_repo_path",
-    // Dropped by bd 0.46 (compared 2026-09-03 against v0.46.0); br keeps them
+    // Dropped by bd 0.46 (compared 2026-09-03 against v0.46.0); agl keeps them
     // for JSONL compatibility with older bd exports and for inherited context.
     "owner",
     "source_system",
     "agent_context",
-    // Separate prerequisite checklist introduced in br schema 18.
+    // Separate prerequisite checklist introduced in agl schema 18.
     "prerequisites",
 ];
 
-/// Known type differences between br and bd that are acceptable.
+/// Known type differences between agl and bd that are acceptable.
 /// SQLite is flexible with types; these differences don't affect functionality.
 const KNOWN_TYPE_DIFFERENCES: &[&str] = &[
-    // br uses TEXT for timestamps (ISO8601 strings), bd uses DATETIME (still TEXT internally)
+    // agl uses TEXT for timestamps (ISO8601 strings), bd uses DATETIME (still TEXT internally)
     "closed_at",
     "compacted_at",
     "created_at",
@@ -762,7 +762,7 @@ const KNOWN_TYPE_DIFFERENCES: &[&str] = &[
 ];
 
 /// Known NOT NULL differences that are acceptable.
-/// br is stricter with NOT NULL (empty string default), bd allows NULL.
+/// agl is stricter with NOT NULL (empty string default), bd allows NULL.
 const KNOWN_NOTNULL_DIFFERENCES: &[&str] = &[
     "close_reason",
     "closed_by_session",
@@ -773,7 +773,7 @@ const KNOWN_NOTNULL_DIFFERENCES: &[&str] = &[
     "owner",
     "sender",
     "source_system",
-    // bd 0.46.0 relaxed these to nullable; br keeps NOT NULL with defaults.
+    // bd 0.46.0 relaxed these to nullable; agl keeps NOT NULL with defaults.
     "ephemeral",
     "is_template",
     "pinned",
@@ -793,7 +793,7 @@ fn conformance_schema_tables_present() {
 
     // Log findings
     info!("Schema comparison: {}", comparison.summary());
-    info!("Tables in br only: {:?}", comparison.tables_br_only);
+    info!("Tables in agl only: {:?}", comparison.tables_br_only);
     info!("Tables in bd only: {:?}", comparison.tables_bd_only);
 
     // Check for unexpected bd-only tables (not in our known list)
@@ -834,7 +834,7 @@ fn conformance_schema_tables_present() {
     for table in required_tables {
         assert!(
             comparison.tables_common.contains(&table.to_string()),
-            "Required table '{}' not in both br and bd",
+            "Required table '{}' not in both agl and bd",
             table
         );
     }
@@ -876,7 +876,7 @@ fn conformance_schema_issues_columns() {
     for col in core_columns {
         assert!(
             br_names.contains(col),
-            "Core column '{}' missing in br issues table",
+            "Core column '{}' missing in agl issues table",
             col
         );
         assert!(
@@ -889,14 +889,14 @@ fn conformance_schema_issues_columns() {
     let prerequisites = br_cols
         .iter()
         .find(|column| column.name == "prerequisites")
-        .expect("br must store its separate prerequisite checklist");
+        .expect("agl must store its separate prerequisite checklist");
     assert_eq!(prerequisites.col_type, "TEXT");
     assert!(prerequisites.notnull);
     assert_eq!(prerequisites.dflt_value.as_deref(), Some("''"));
     assert!(!prerequisites.pk);
     assert!(!bd_names.contains("prerequisites"));
 
-    // bd should not have unexpected columns br doesn't have (feature parity)
+    // bd should not have unexpected columns agl doesn't have (feature parity)
     // Filter out known bd-only columns (Gastown features intentionally not ported)
     let bd_only: Vec<&String> = bd_names.difference(&br_names).collect();
     let unexpected_bd_cols: Vec<&&String> = bd_only
@@ -946,7 +946,7 @@ fn conformance_schema_dependencies_structure() {
     for col in required {
         assert!(
             br_names.contains(col),
-            "Column '{}' missing in br dependencies table",
+            "Column '{}' missing in agl dependencies table",
             col
         );
         assert!(
@@ -1062,7 +1062,7 @@ fn conformance_schema_indexes() {
     // Both should have a status index for ready/blocked queries
     assert!(
         br_has_status_idx,
-        "br should have an index on issues.status"
+        "agl should have an index on issues.status"
     );
     assert!(
         bd_has_status_idx,
@@ -1098,7 +1098,7 @@ fn conformance_jsonl_field_parity() {
 
     // Create an issue to have something in JSONL
     let br_create = workspace.run_br(&["create", "Test issue for JSONL parity", "--json"]);
-    assert!(br_create.success, "br create failed: {}", br_create.stderr);
+    assert!(br_create.success, "agl create failed: {}", br_create.stderr);
 
     let bd_create = workspace.run_bd(&["create", "Test issue for JSONL parity", "--json"]);
     assert!(bd_create.success, "bd create failed: {}", bd_create.stderr);
@@ -1126,7 +1126,7 @@ fn conformance_jsonl_compaction_level_serialization() {
 
     // Create and close an issue to test compaction_level
     let br_create = workspace.run_br(&["create", "Test compaction", "--json"]);
-    assert!(br_create.success, "br create failed: {}", br_create.stderr);
+    assert!(br_create.success, "agl create failed: {}", br_create.stderr);
 
     let br_json: Value = serde_json::from_str(&br_create.stdout).unwrap_or_default();
     let br_id = br_json
@@ -1140,7 +1140,7 @@ fn conformance_jsonl_compaction_level_serialization() {
 
     // Read JSONL and check compaction_level serialization
     let br_jsonl = workspace.br_jsonl_path();
-    let content = fs::read_to_string(&br_jsonl).expect("read br jsonl");
+    let content = fs::read_to_string(&br_jsonl).expect("read agl jsonl");
 
     for line in content.lines() {
         if let Ok(issue) = serde_json::from_str::<Value>(line) {
@@ -1157,23 +1157,23 @@ fn conformance_jsonl_compaction_level_serialization() {
 }
 
 /// Known schema differences in tables other than issues.
-/// These are implementation differences between br and bd that are acceptable.
+/// These are implementation differences between agl and bd that are acceptable.
 /// Format: (table, column, diff_type)
 const KNOWN_OTHER_TABLE_DIFFS: &[(&str, &str, &str)] = &[
-    // blocked_issues_cache: br uses different column names than bd
+    // blocked_issues_cache: agl uses different column names than bd
     ("blocked_issues_cache", "blocked_at", "missing_in_bd"),
     ("blocked_issues_cache", "blocked_by", "missing_in_bd"),
     ("blocked_issues_cache", "blocked_by_json", "missing_in_br"),
-    // child_counters: br uses last_child, bd uses next_child_number
+    // child_counters: agl uses last_child, bd uses next_child_number
     ("child_counters", "last_child", "missing_in_bd"),
     ("child_counters", "next_child_number", "missing_in_br"),
-    // Type mismatches: br uses DATETIME, bd uses TEXT (both work the same in SQLite)
+    // Type mismatches: agl uses DATETIME, bd uses TEXT (both work the same in SQLite)
     ("comments", "created_at", "type_mismatch"),
     ("dependencies", "created_at", "type_mismatch"),
     ("dirty_issues", "marked_at", "type_mismatch"),
     ("events", "created_at", "type_mismatch"),
     ("export_hashes", "exported_at", "type_mismatch"),
-    // bd 0.46.0 (compared 2026-09-03): audit columns only br records, the
+    // bd 0.46.0 (compared 2026-09-03): audit columns only agl records, the
     // dirty-marker content hash only bd records, and constraint drift on the
     // shared tables. See docs/TEST_HARNESS.md, "Known divergences".
     ("events", "agent_name", "missing_in_bd"),
@@ -1186,7 +1186,7 @@ const KNOWN_OTHER_TABLE_DIFFS: &[(&str, &str, &str)] = &[
     ("metadata", "key", "notnull_mismatch"),
     ("metadata", "key", "pk_mismatch"),
     ("dependencies", "created_at", "notnull_mismatch"),
-    // NOT NULL differences: br is stricter than bd
+    // NOT NULL differences: agl is stricter than bd
     ("dependencies", "created_by", "notnull_mismatch"),
 ];
 
@@ -1225,7 +1225,7 @@ fn conformance_schema_full_comparison() {
     // Print detailed summary for debugging
     println!("Schema Comparison Summary:");
     println!("  Common tables: {:?}", comparison.tables_common);
-    println!("  Tables in br only: {:?}", comparison.tables_br_only);
+    println!("  Tables in agl only: {:?}", comparison.tables_br_only);
     println!("  Tables in bd only: {:?}", comparison.tables_bd_only);
     println!("  Column diffs: {}", comparison.column_diffs.len());
     for diff in &comparison.column_diffs {

@@ -1,8 +1,8 @@
 #![no_main]
 
-use beads_rust::model::{Issue, IssueType, Priority, Status};
-use beads_rust::storage::{ListFilters, SqliteStorage};
-use beads_rust::validation::IssueValidator;
+use agent_ledger::model::{Issue, IssueType, Priority, Status};
+use agent_ledger::storage::{ListFilters, SqliteStorage};
+use agent_ledger::validation::IssueValidator;
 use chrono::{DateTime, Utc};
 use libfuzzer_sys::fuzz_target;
 use std::cell::OnceCell;

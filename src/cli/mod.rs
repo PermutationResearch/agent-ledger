@@ -19,7 +19,7 @@ use crate::model::{IssueType, Status};
 
 pub mod commands;
 
-/// Default cap for work-surface listings (`br list`).
+/// Default cap for work-surface listings (`agl list`).
 ///
 /// #349: work-surface listings are COMPLETE by default — `0` means "no cap".
 /// Silently truncating an agent's view of its work surface hides issues and
@@ -30,7 +30,7 @@ pub mod commands;
 pub(crate) const DEFAULT_LIST_LIMIT: usize = 0;
 pub(crate) const DEFAULT_LIST_OFFSET: usize = 0;
 
-/// Default cap for full-text SEARCH results (`br search`).
+/// Default cap for full-text SEARCH results (`agl search`).
 ///
 /// #349: unlike list/ready (which are complete by default), search results
 /// stay capped — a broad text query can match a huge fraction of the corpus,
@@ -689,7 +689,7 @@ fn csv_fields_completer(current: &OsStr) -> Vec<CompletionCandidate> {
 
 /// Agent-first issue tracker (`SQLite` + JSONL)
 #[derive(Parser, Debug)]
-#[command(name = "br", author, version, about, long_about = None)]
+#[command(name = "agl", author, version, about, long_about = None)]
 #[allow(clippy::struct_excessive_bools)]
 pub struct Cli {
     #[command(subcommand)]
@@ -707,7 +707,7 @@ pub struct Cli {
     #[arg(long, global = true)]
     pub json: bool,
 
-    /// Force direct mode (no daemon) - effectively no-op in br v1
+    /// Force direct mode (no daemon) - effectively no-op in agl v1
     #[arg(long, global = true)]
     pub no_daemon: bool,
 
@@ -758,7 +758,7 @@ pub enum Commands {
     /// List blocked issues
     Blocked(BlockedArgs),
 
-    /// Describe br's machine-readable contracts and safety guarantees
+    /// Describe agl's machine-readable contracts and safety guarantees
     Capabilities(CapabilitiesArgs),
 
     /// Workflow capacity management: audited issue-specific exemptions (GitHub #384)
@@ -894,7 +894,7 @@ pub enum Commands {
 
     /// Emit JSON Schemas and per-command output envelope shapes (for agent/tooling integration)
     ///
-    /// IMPORTANT: br schema is not a stable API and is subject to change.
+    /// IMPORTANT: agl schema is not a stable API and is subject to change.
     /// Use at your own risk.
     Schema(SchemaArgs),
 
@@ -915,14 +915,14 @@ pub enum Commands {
 
     /// Sync database with JSONL file (export or import)
     ///
-    /// IMPORTANT: br sync NEVER executes git commands or auto-commits.
+    /// IMPORTANT: agl sync NEVER executes git commands or auto-commits.
     /// All file operations are confined to .beads/ by default.
     /// Use -v for detailed safety logging, -vv for debug output.
     #[command(long_about = "Sync database with JSONL file (export or import).
 
 SAFETY GUARANTEES:
-  • br sync NEVER executes git commands or auto-commits
-  • br sync NEVER modifies files outside .beads/ (unless --allow-external-jsonl)
+  • agl sync NEVER executes git commands or auto-commits
+  • agl sync NEVER modifies files outside .beads/ (unless --allow-external-jsonl)
   • All writes use atomic temp-file-then-rename pattern
   • Safety guards prevent accidental data loss
 
@@ -959,16 +959,16 @@ VERBOSE LOGGING:
   -vv    Show DEBUG-level file operations
 
 EXAMPLES:
-  br sync --flush-only           Export database to .beads/issues.jsonl
-  br sync --flush-only -v        Export with safety logging
-  br sync --import-only          Import from JSONL (validates first)
-  br sync --merge                Merge DB and JSONL changes
-  br sync --merge --force-db     Keep local DB conflicts
-  br sync --merge --force-jsonl  Keep JSONL conflicts
-  br sync --import-only --rebuild Import + remove DB entries not in JSONL
-  br sync --status               Show current sync status
-  br sync --witness --json       Emit JSONL chunk witness
-  br vcs-status --json           Explicitly inspect JSONL Git visibility")]
+  agl sync --flush-only           Export database to .beads/issues.jsonl
+  agl sync --flush-only -v        Export with safety logging
+  agl sync --import-only          Import from JSONL (validates first)
+  agl sync --merge                Merge DB and JSONL changes
+  agl sync --merge --force-db     Keep local DB conflicts
+  agl sync --merge --force-jsonl  Keep JSONL conflicts
+  agl sync --import-only --rebuild Import + remove DB entries not in JSONL
+  agl sync --status               Show current sync status
+  agl sync --witness --json       Emit JSONL chunk witness
+  agl vcs-status --json           Explicitly inspect JSONL Git visibility")]
     Sync(SyncArgs),
 
     /// Undefer issues (make ready again)
@@ -983,7 +983,7 @@ EXAMPLES:
 
     /// Explicitly inspect Git visibility for JSONL or local runtime files
     ///
-    /// This diagnostic is intentionally separate from `br sync`: sync never
+    /// This diagnostic is intentionally separate from `agl sync`: sync never
     /// executes Git. The command applies a shared probe budget, bounded output,
     /// literal path handling, and no-prompt/no-optional-lock safeguards.
     #[command(name = "vcs-status")]
@@ -996,7 +996,7 @@ EXAMPLES:
     #[cfg(feature = "mcp")]
     Serve(crate::mcp::ServeArgs),
 
-    /// Upgrade br to the latest version
+    /// Upgrade agl to the latest version
     #[cfg(feature = "self_update")]
     Upgrade(UpgradeArgs),
 
@@ -1136,7 +1136,7 @@ pub struct CreateArgs {
     /// Set the initial `agent_context` governing-instructions JSON
     /// (beads_rust#408).
     ///
-    /// Accepts the same forms as `br update --agent-context`: inline JSON,
+    /// Accepts the same forms as `agl update --agent-context`: inline JSON,
     /// `@path/to/file.json`, or `@path/to/file.yaml` (normalized to JSON).
     /// An empty string leaves the field unset. Invalid context is rejected
     /// before any issue, event, or JSONL record is created.
@@ -1157,17 +1157,17 @@ pub struct CreateArgs {
 
     // Tier 1 attribution (issue #312, Layer 3 — capture-only). Recorded on the
     // creation audit event as a trail; NEVER gated or enforced on. Match the
-    // flag/env names used by `br close`.
-    /// Tier 1 attribution: agent name (env: BR_AGENT_NAME). Recorded only.
-    #[arg(long, value_name = "NAME", env = "BR_AGENT_NAME")]
+    // flag/env names used by `agl close`.
+    /// Tier 1 attribution: agent name (env: AGL_AGENT_NAME). Recorded only.
+    #[arg(long, value_name = "NAME", env = "AGL_AGENT_NAME")]
     pub agent_name: Option<String>,
 
-    /// Tier 1 attribution: harness identifier (env: BR_HARNESS). Recorded only.
-    #[arg(long, value_name = "HARNESS", env = "BR_HARNESS")]
+    /// Tier 1 attribution: harness identifier (env: AGL_HARNESS). Recorded only.
+    #[arg(long, value_name = "HARNESS", env = "AGL_HARNESS")]
     pub harness: Option<String>,
 
-    /// Tier 1 attribution: model identifier (env: BR_MODEL). Recorded only.
-    #[arg(long, value_name = "MODEL", env = "BR_MODEL")]
+    /// Tier 1 attribution: model identifier (env: AGL_MODEL). Recorded only.
+    #[arg(long, value_name = "MODEL", env = "AGL_MODEL")]
     pub model: Option<String>,
 }
 
@@ -1301,7 +1301,7 @@ pub struct UpdateArgs {
     pub transition_comment: Option<String>,
 
     /// Change status. Terminal states (`closed`, `tombstone`) are refused —
-    /// use the dedicated `br close` / `br delete` commands so close-policy
+    /// use the dedicated `agl close` / `agl delete` commands so close-policy
     /// and dependency-rewiring are enforced (beads_rust#301).
     #[arg(long, short = 's', add = ArgValueCompleter::new(status_completer))]
     pub status: Option<String>,
@@ -1329,7 +1329,7 @@ pub struct UpdateArgs {
     /// Only apply this update if the issue has not changed since you read it
     /// (GitHub #500).
     ///
-    /// Pass the `updated_at` that `br show <id> --json` reported. If the
+    /// Pass the `updated_at` that `agl show <id> --json` reported. If the
     /// record has moved since, nothing is written and the command exits 6
     /// naming both timestamps, so a caller can re-read and retry instead of
     /// silently discarding the other writer's revision. Omitting the flag
@@ -1395,7 +1395,7 @@ pub struct UpdateArgs {
     /// Accepts inline JSON or a `@path` to a JSON or YAML file (extension
     /// determines parser; YAML is normalized to JSON before storage).
     /// Pass `--agent-context ""` (empty string) to clear the field back
-    /// to NULL. Emitted on descendant `br show` / `br update --status
+    /// to NULL. Emitted on descendant `agl show` / `agl update --status
     /// in_progress` / `--claim` when `inherited_context.enabled` is set
     /// in `.beads/config.yaml`.
     #[arg(long = "agent-context")]
@@ -1407,17 +1407,17 @@ pub struct UpdateArgs {
 
     // Tier 1 attribution (issue #312, Layer 3 — capture-only). Recorded on the
     // update/status-change audit event as a trail; NEVER gated or enforced on.
-    // Match the flag/env names used by `br close`.
-    /// Tier 1 attribution: agent name (env: BR_AGENT_NAME). Recorded only.
-    #[arg(long, value_name = "NAME", env = "BR_AGENT_NAME")]
+    // Match the flag/env names used by `agl close`.
+    /// Tier 1 attribution: agent name (env: AGL_AGENT_NAME). Recorded only.
+    #[arg(long, value_name = "NAME", env = "AGL_AGENT_NAME")]
     pub agent_name: Option<String>,
 
-    /// Tier 1 attribution: harness identifier (env: BR_HARNESS). Recorded only.
-    #[arg(long, value_name = "HARNESS", env = "BR_HARNESS")]
+    /// Tier 1 attribution: harness identifier (env: AGL_HARNESS). Recorded only.
+    #[arg(long, value_name = "HARNESS", env = "AGL_HARNESS")]
     pub harness: Option<String>,
 
-    /// Tier 1 attribution: model identifier (env: BR_MODEL). Recorded only.
-    #[arg(long, value_name = "MODEL", env = "BR_MODEL")]
+    /// Tier 1 attribution: model identifier (env: AGL_MODEL). Recorded only.
+    #[arg(long, value_name = "MODEL", env = "AGL_MODEL")]
     pub model: Option<String>,
 }
 
@@ -1522,7 +1522,7 @@ pub struct SchemaArgs {
     #[arg(value_enum, default_value_t)]
     pub target: SchemaTarget,
 
-    /// Output format (text, json, toon). Env: BR_OUTPUT_FORMAT, TOON_DEFAULT_FORMAT.
+    /// Output format (text, json, toon). Env: AGL_OUTPUT_FORMAT, TOON_DEFAULT_FORMAT.
     #[arg(long, value_enum)]
     pub format: Option<OutputFormatBasic>,
 
@@ -1538,7 +1538,7 @@ pub enum CoordinationCommands {
     Status(CoordinationStatusArgs),
 }
 
-/// Arguments for `br coordination status`.
+/// Arguments for `agl coordination status`.
 #[derive(Args, Debug, Clone, Default)]
 pub struct CoordinationStatusArgs {
     /// Assumed owner kind for current claims when no snapshot supplies owner metadata
@@ -1557,7 +1557,7 @@ pub struct CoordinationStatusArgs {
     #[arg(long)]
     pub agents: Option<PathBuf>,
 
-    /// Output format (text, json, toon). Env: BR_OUTPUT_FORMAT, TOON_DEFAULT_FORMAT.
+    /// Output format (text, json, toon). Env: AGL_OUTPUT_FORMAT, TOON_DEFAULT_FORMAT.
     #[arg(long, value_enum)]
     pub format: Option<OutputFormatBasic>,
 
@@ -1582,7 +1582,7 @@ pub enum CoordinationOwnerKindArg {
     Unknown,
 }
 
-/// Schema targets for `br schema`.
+/// Schema targets for `agl schema`.
 #[derive(ValueEnum, Debug, Clone, Copy, Default, Eq, PartialEq)]
 pub enum SchemaTarget {
     /// Emit a bundle containing all schemas and the per-command shape map
@@ -1623,7 +1623,7 @@ pub struct CapabilitiesArgs {
     #[arg(long, visible_alias = "for", value_name = "COMMAND_PATH")]
     pub command: Option<String>,
 
-    /// Output format (text, json, toon). Env: BR_OUTPUT_FORMAT, TOON_DEFAULT_FORMAT.
+    /// Output format (text, json, toon). Env: AGL_OUTPUT_FORMAT, TOON_DEFAULT_FORMAT.
     #[arg(long, value_enum)]
     pub format: Option<OutputFormatBasic>,
 
@@ -1639,10 +1639,10 @@ pub enum RobotDocsCommands {
     Guide(RobotDocsGuideArgs),
 }
 
-/// Arguments for `br robot-docs guide`.
+/// Arguments for `agl robot-docs guide`.
 #[derive(Args, Debug, Default, Clone)]
 pub struct RobotDocsGuideArgs {
-    /// Output format (text, json, toon). Env: BR_OUTPUT_FORMAT, TOON_DEFAULT_FORMAT.
+    /// Output format (text, json, toon). Env: AGL_OUTPUT_FORMAT, TOON_DEFAULT_FORMAT.
     #[arg(long, value_enum)]
     pub format: Option<OutputFormatBasic>,
 
@@ -1668,10 +1668,10 @@ pub enum OutputFormat {
 impl OutputFormat {
     /// Resolve output format from environment variables.
     ///
-    /// Precedence: BR_OUTPUT_FORMAT > TOON_DEFAULT_FORMAT.
+    /// Precedence: AGL_OUTPUT_FORMAT > TOON_DEFAULT_FORMAT.
     #[must_use]
     pub fn from_env() -> Option<Self> {
-        if let Ok(value) = std::env::var("BR_OUTPUT_FORMAT")
+        if let Ok(value) = std::env::var("AGL_OUTPUT_FORMAT")
             && let Some(format) = Self::parse_env_value(&value)
         {
             return Some(format);
@@ -1951,7 +1951,7 @@ pub struct ListArgs {
     #[arg(long)]
     pub wrap: bool,
 
-    /// Output format (text, json, csv, toon). Env: BR_OUTPUT_FORMAT, TOON_DEFAULT_FORMAT.
+    /// Output format (text, json, csv, toon). Env: AGL_OUTPUT_FORMAT, TOON_DEFAULT_FORMAT.
     #[arg(long, value_enum)]
     pub format: Option<OutputFormat>,
 
@@ -1987,7 +1987,7 @@ pub struct ShowArgs {
     #[arg(add = ArgValueCompleter::new(issue_id_completer))]
     pub ids: Vec<String>,
 
-    /// Output format (text, json, toon). Env: BR_OUTPUT_FORMAT, TOON_DEFAULT_FORMAT.
+    /// Output format (text, json, toon). Env: AGL_OUTPUT_FORMAT, TOON_DEFAULT_FORMAT.
     #[arg(long, value_enum)]
     pub format: Option<OutputFormatBasic>,
 
@@ -2071,7 +2071,7 @@ pub enum GateStatus {
     Fail,
 }
 
-/// Arguments for `br gate report`.
+/// Arguments for `agl gate report`.
 #[derive(Args, Debug, Clone)]
 pub struct GateReportArgs {
     /// Issue ID to record the gate result against
@@ -2105,7 +2105,7 @@ pub struct GateReportArgs {
     pub robot: bool,
 }
 
-/// Arguments for `br gate list`.
+/// Arguments for `agl gate list`.
 #[derive(Args, Debug, Clone)]
 pub struct GateListArgs {
     /// Issue ID whose gate results to show
@@ -2130,7 +2130,7 @@ pub enum CapacityCommands {
     Exemptions(CapacityExemptionsArgs),
 }
 
-/// Arguments for `br capacity exempt`.
+/// Arguments for `agl capacity exempt`.
 #[derive(Args, Debug, Clone)]
 pub struct CapacityExemptArgs {
     /// Issue the exemption applies to (one issue, one named capacity)
@@ -2163,7 +2163,7 @@ pub struct CapacityExemptArgs {
     pub robot: bool,
 }
 
-/// Arguments for `br capacity renew`.
+/// Arguments for `agl capacity renew`.
 #[derive(Args, Debug, Clone)]
 pub struct CapacityRenewArgs {
     /// Issue whose exemption to renew
@@ -2195,7 +2195,7 @@ pub struct CapacityRenewArgs {
     pub robot: bool,
 }
 
-/// Arguments for `br capacity revoke`.
+/// Arguments for `agl capacity revoke`.
 #[derive(Args, Debug, Clone)]
 pub struct CapacityRevokeArgs {
     /// Issue whose exemption to revoke
@@ -2223,7 +2223,7 @@ pub struct CapacityRevokeArgs {
     pub robot: bool,
 }
 
-/// Arguments for `br capacity exemptions`.
+/// Arguments for `agl capacity exemptions`.
 #[derive(Args, Debug, Clone)]
 pub struct CapacityExemptionsArgs {
     /// Restrict to one issue (all exemptions when omitted)
@@ -2297,7 +2297,7 @@ pub struct DepListArgs {
     #[arg(long = "type", short = 't', add = ArgValueCompleter::new(dep_type_completer))]
     pub dep_type: Option<String>,
 
-    /// Output format (text, json, toon). Env: BR_OUTPUT_FORMAT, TOON_DEFAULT_FORMAT.
+    /// Output format (text, json, toon). Env: AGL_OUTPUT_FORMAT, TOON_DEFAULT_FORMAT.
     #[arg(long, value_enum)]
     pub format: Option<OutputFormatBasic>,
 
@@ -2519,7 +2519,7 @@ pub struct AuditCoordinationArgs {
     pub stdin: bool,
 
     /// Command that produced the coordination snapshot
-    #[arg(long, default_value = "br coordination status")]
+    #[arg(long, default_value = "agl coordination status")]
     pub command: String,
 }
 
@@ -2671,16 +2671,16 @@ pub struct DeferArgs {
 
     // Tier 1 attribution (issue #312, Layer 3 — capture-only). Recorded on the
     // defer status-change audit event; NEVER gated or enforced on.
-    /// Tier 1 attribution: agent name (env: BR_AGENT_NAME). Recorded only.
-    #[arg(long, value_name = "NAME", env = "BR_AGENT_NAME")]
+    /// Tier 1 attribution: agent name (env: AGL_AGENT_NAME). Recorded only.
+    #[arg(long, value_name = "NAME", env = "AGL_AGENT_NAME")]
     pub agent_name: Option<String>,
 
-    /// Tier 1 attribution: harness identifier (env: BR_HARNESS). Recorded only.
-    #[arg(long, value_name = "HARNESS", env = "BR_HARNESS")]
+    /// Tier 1 attribution: harness identifier (env: AGL_HARNESS). Recorded only.
+    #[arg(long, value_name = "HARNESS", env = "AGL_HARNESS")]
     pub harness: Option<String>,
 
-    /// Tier 1 attribution: model identifier (env: BR_MODEL). Recorded only.
-    #[arg(long, value_name = "MODEL", env = "BR_MODEL")]
+    /// Tier 1 attribution: model identifier (env: AGL_MODEL). Recorded only.
+    #[arg(long, value_name = "MODEL", env = "AGL_MODEL")]
     pub model: Option<String>,
 }
 
@@ -2701,16 +2701,16 @@ pub struct UndeferArgs {
 
     // Tier 1 attribution (issue #312, Layer 3 — capture-only). Recorded on the
     // undefer status-change audit event; NEVER gated or enforced on.
-    /// Tier 1 attribution: agent name (env: BR_AGENT_NAME). Recorded only.
-    #[arg(long, value_name = "NAME", env = "BR_AGENT_NAME")]
+    /// Tier 1 attribution: agent name (env: AGL_AGENT_NAME). Recorded only.
+    #[arg(long, value_name = "NAME", env = "AGL_AGENT_NAME")]
     pub agent_name: Option<String>,
 
-    /// Tier 1 attribution: harness identifier (env: BR_HARNESS). Recorded only.
-    #[arg(long, value_name = "HARNESS", env = "BR_HARNESS")]
+    /// Tier 1 attribution: harness identifier (env: AGL_HARNESS). Recorded only.
+    #[arg(long, value_name = "HARNESS", env = "AGL_HARNESS")]
     pub harness: Option<String>,
 
-    /// Tier 1 attribution: model identifier (env: BR_MODEL). Recorded only.
-    #[arg(long, value_name = "MODEL", env = "BR_MODEL")]
+    /// Tier 1 attribution: model identifier (env: AGL_MODEL). Recorded only.
+    #[arg(long, value_name = "MODEL", env = "AGL_MODEL")]
     pub model: Option<String>,
 }
 
@@ -2782,7 +2782,7 @@ pub struct ReadyArgs {
     #[arg(long)]
     pub wrap: bool,
 
-    /// Output format (text, json, toon). Env: BR_OUTPUT_FORMAT, TOON_DEFAULT_FORMAT.
+    /// Output format (text, json, toon). Env: AGL_OUTPUT_FORMAT, TOON_DEFAULT_FORMAT.
     #[arg(long, value_enum)]
     pub format: Option<OutputFormatBasic>,
 
@@ -2794,7 +2794,7 @@ pub struct ReadyArgs {
     /// needed to choose work (id, title, status, priority, type, timestamps).
     /// On a 10k-issue tracker this takes `ready --json` from ~1.2 MB to ~110 KB,
     /// because descriptions alone are ~89% of the default payload. Fetch detail
-    /// for the one issue you pick with `br show <id>`.
+    /// for the one issue you pick with `agl show <id>`.
     #[arg(long)]
     pub brief: bool,
 
@@ -2818,7 +2818,7 @@ pub struct SchedulerArgs {
     #[arg(long, default_value_t = 2)]
     pub stale_claim_hours: i64,
 
-    /// Output format (text, json, toon). Env: BR_OUTPUT_FORMAT, TOON_DEFAULT_FORMAT.
+    /// Output format (text, json, toon). Env: AGL_OUTPUT_FORMAT, TOON_DEFAULT_FORMAT.
     #[arg(long, value_enum)]
     pub format: Option<OutputFormatBasic>,
 
@@ -2859,7 +2859,7 @@ pub struct BlockedArgs {
     #[arg(long, short = 'l', add = ArgValueCompleter::new(label_completer))]
     pub label: Vec<String>,
 
-    /// Output format (text, json, toon). Env: BR_OUTPUT_FORMAT, TOON_DEFAULT_FORMAT.
+    /// Output format (text, json, toon). Env: AGL_OUTPUT_FORMAT, TOON_DEFAULT_FORMAT.
     #[arg(long, value_enum)]
     pub format: Option<OutputFormatBasic>,
 
@@ -2910,16 +2910,16 @@ pub struct CloseArgs {
     // file. Solo-dev workflows see no behavior change; only opt-in repos
     // observe gating or attribution capture.
     //
-    /// Tier 1 attribution: agent name (env: BR_AGENT_NAME).
-    #[arg(long, value_name = "NAME", env = "BR_AGENT_NAME")]
+    /// Tier 1 attribution: agent name (env: AGL_AGENT_NAME).
+    #[arg(long, value_name = "NAME", env = "AGL_AGENT_NAME")]
     pub agent_name: Option<String>,
 
-    /// Tier 1 attribution: harness identifier (env: BR_HARNESS).
-    #[arg(long, value_name = "HARNESS", env = "BR_HARNESS")]
+    /// Tier 1 attribution: harness identifier (env: AGL_HARNESS).
+    #[arg(long, value_name = "HARNESS", env = "AGL_HARNESS")]
     pub harness: Option<String>,
 
-    /// Tier 1 attribution: model identifier (env: BR_MODEL).
-    #[arg(long, value_name = "MODEL", env = "BR_MODEL")]
+    /// Tier 1 attribution: model identifier (env: AGL_MODEL).
+    #[arg(long, value_name = "MODEL", env = "AGL_MODEL")]
     pub model: Option<String>,
 
     /// Bypass closure-time policy gates. Requires `--bypass-reason`.
@@ -2950,16 +2950,16 @@ pub struct ReopenArgs {
 
     // Tier 1 attribution (issue #312, Layer 3 — capture-only). Recorded on the
     // reopen status-change audit event; NEVER gated or enforced on.
-    /// Tier 1 attribution: agent name (env: BR_AGENT_NAME). Recorded only.
-    #[arg(long, value_name = "NAME", env = "BR_AGENT_NAME")]
+    /// Tier 1 attribution: agent name (env: AGL_AGENT_NAME). Recorded only.
+    #[arg(long, value_name = "NAME", env = "AGL_AGENT_NAME")]
     pub agent_name: Option<String>,
 
-    /// Tier 1 attribution: harness identifier (env: BR_HARNESS). Recorded only.
-    #[arg(long, value_name = "HARNESS", env = "BR_HARNESS")]
+    /// Tier 1 attribution: harness identifier (env: AGL_HARNESS). Recorded only.
+    #[arg(long, value_name = "HARNESS", env = "AGL_HARNESS")]
     pub harness: Option<String>,
 
-    /// Tier 1 attribution: model identifier (env: BR_MODEL). Recorded only.
-    #[arg(long, value_name = "MODEL", env = "BR_MODEL")]
+    /// Tier 1 attribution: model identifier (env: AGL_MODEL). Recorded only.
+    #[arg(long, value_name = "MODEL", env = "AGL_MODEL")]
     pub model: Option<String>,
 }
 
@@ -2997,7 +2997,7 @@ pub struct SyncArgs {
 
     /// Recover an import by removing invalid JSONL records
     ///
-    /// Only valid with --import-only. Before replacing issues.jsonl, br keeps
+    /// Only valid with --import-only. Before replacing issues.jsonl, agl keeps
     /// an exact non-rotating backup under .beads/.br_history, reports every
     /// rejected line, and validates the remaining generation. Merge-conflict
     /// markers are never skipped.
@@ -3039,9 +3039,9 @@ pub struct SyncArgs {
     /// Displays hash comparison and freshness info without modifications.
     /// With --json the payload also carries `workspace_health` plus a
     /// `reliability_audit` anomaly record (same write-gate vocabulary as
-    /// `br doctor --json`). Its compatibility `git_export` block is always
+    /// `agl doctor --json`). Its compatibility `git_export` block is always
     /// `{available:false, reason:"not_probed"}` and points to the explicit
-    /// `br vcs-status --json` diagnostic; sync never probes VCS.
+    /// `agl vcs-status --json` diagnostic; sync never probes VCS.
     #[arg(long)]
     pub status: bool,
 
@@ -3113,7 +3113,7 @@ pub struct SyncArgs {
 
     /// Parallel worker cap for read-only JSONL witness hashing and work planning
     ///
-    /// Only used with --witness. When omitted, br uses a deterministic
+    /// Only used with --witness. When omitted, agl uses a deterministic
     /// 64-worker cap rather than host-dependent CPU detection so robot output
     /// remains stable across machines.
     #[arg(
@@ -3125,7 +3125,7 @@ pub struct SyncArgs {
 
     /// Parallel worker cap for JSONL export line preparation
     ///
-    /// Used by --flush-only and merge export writeback. When omitted, br uses
+    /// Used by --flush-only and merge export writeback. When omitted, agl uses
     /// up to 64 workers capped by host parallelism. Use 1 for the serial
     /// fallback.
     #[arg(long = "export-parallelism", value_name = "WORKERS")]
@@ -3182,7 +3182,7 @@ pub struct SyncArgs {
     ///
     /// Notes: without --force the import (and therefore the rename) is
     /// skipped when the JSONL content hash is unchanged since the last
-    /// import, and a following `br sync --flush-only` needs `--force` to
+    /// import, and a following `agl sync --flush-only` needs `--force` to
     /// write the renamed ids back to the JSONL.
     #[arg(long)]
     pub rename_prefix: bool,
@@ -3220,7 +3220,7 @@ pub enum ConfigCommands {
         key: String,
     },
 
-    /// List every config key br honors, with aliases, types, and defaults
+    /// List every config key agl honors, with aliases, types, and defaults
     Schema {
         /// Output format: `text` (default) or `json`
         #[arg(long, value_enum, default_value_t = OutputFormatBasic::Text)]
@@ -3285,7 +3285,7 @@ pub struct StatsArgs {
     #[arg(long, default_value_t = 24)]
     pub activity_hours: u32,
 
-    /// Output format (text, json, toon). Env: BR_OUTPUT_FORMAT, TOON_DEFAULT_FORMAT.
+    /// Output format (text, json, toon). Env: AGL_OUTPUT_FORMAT, TOON_DEFAULT_FORMAT.
     #[arg(long, value_enum)]
     pub format: Option<OutputFormatBasic>,
 
@@ -3352,7 +3352,7 @@ pub struct VersionArgs {
 
 /// Arguments for the doctor command.
 ///
-/// `br doctor` is dual-shaped: when no `subcommand` is supplied, the
+/// `agl doctor` is dual-shaped: when no `subcommand` is supplied, the
 /// flat command runs the legacy diagnostic+repair flow honoring
 /// `--repair`, `--dry-run`, `--allow-repeated-repair`, and `--robot-triage`.
 /// When a `subcommand` is supplied, dispatch is routed to the WP6
@@ -3371,7 +3371,7 @@ pub struct DoctorArgs {
     /// every user-defined index, runs `REINDEX "<name>"`
     /// inside a single transaction with a verbatim pre-snapshot
     /// backup, and never touches issue rows. Use when
-    /// `PRAGMA integrity_check` returns `ok` but `br doctor` reports
+    /// `PRAGMA integrity_check` returns `ok` but `agl doctor` reports
     /// `index <name> contains rowid N for a table row that does not
     /// satisfy the partial index predicate` — that's older SQLite
     /// not validating partial predicates on `integrity_check`.
@@ -3524,7 +3524,7 @@ pub enum DoctorSubcommand {
     /// Print the machine-readable `br.doctor.capabilities.v1` envelope
     /// (exit codes, write scopes, env vars, fixers, detectors).
     Capabilities(DoctorCapabilitiesArgs),
-    /// Print the paste-ready agent handbook for `br doctor`.
+    /// Print the paste-ready agent handbook for `agl doctor`.
     #[command(name = "robot-docs", alias = "robot_docs")]
     RobotDocs(DoctorRobotDocsArgs),
     /// Cheap (<200 ms) one-line liveness summary; exit-code = liveness.
@@ -3541,7 +3541,7 @@ pub enum DoctorSubcommand {
     Explain(DoctorExplainArgs),
 }
 
-/// Arguments for `br doctor capabilities`.
+/// Arguments for `agl doctor capabilities`.
 #[derive(Args, Debug, Clone, Default)]
 pub struct DoctorCapabilitiesArgs {
     /// Output format: `json` (default for machine readers) or `text`.
@@ -3555,7 +3555,7 @@ pub struct DoctorCapabilitiesArgs {
     pub command: Option<String>,
 }
 
-/// Arguments for `br doctor robot-docs`.
+/// Arguments for `agl doctor robot-docs`.
 #[derive(Args, Debug, Clone, Default)]
 pub struct DoctorRobotDocsArgs {
     /// Output format: `text` (Markdown) is default; `json` wraps the
@@ -3564,7 +3564,7 @@ pub struct DoctorRobotDocsArgs {
     pub format: OutputFormatBasic,
 }
 
-/// Arguments for `br doctor health`.
+/// Arguments for `agl doctor health`.
 #[derive(Args, Debug, Clone, Default)]
 pub struct DoctorHealthArgs {
     /// Emit JSON instead of the one-line text summary.
@@ -3572,7 +3572,7 @@ pub struct DoctorHealthArgs {
     pub json: bool,
 }
 
-/// Arguments for `br doctor ls`.
+/// Arguments for `agl doctor ls`.
 #[derive(Args, Debug, Clone, Default)]
 pub struct DoctorLsArgs {
     /// Emit a JSON array (`br.doctor.runs_list.v1`) instead of a text
@@ -3581,7 +3581,7 @@ pub struct DoctorLsArgs {
     pub json: bool,
 }
 
-/// Arguments for `br doctor undo`.
+/// Arguments for `agl doctor undo`.
 #[derive(Args, Debug, Clone)]
 pub struct DoctorUndoArgs {
     /// Run identifier to restore. Use the literal `latest` to resolve to
@@ -3597,7 +3597,7 @@ pub struct DoctorUndoArgs {
     pub json: bool,
 }
 
-/// Arguments for `br doctor migrate-schema`.
+/// Arguments for `agl doctor migrate-schema`.
 #[derive(Args, Debug, Clone)]
 pub struct DoctorMigrateSchemaArgs {
     /// Reviewed migration operation.
@@ -3617,7 +3617,7 @@ pub enum DoctorMigrateSchemaCommand {
     /// Restore the exact pre-migration database family from a completed run.
     Undo(DoctorMigrateSchemaUndoArgs),
     /// Upgrade a database left on an older schema (any version, including the
-    /// unversioned schema 0 of early br and Go bd), keeping a backup.
+    /// unversioned schema 0 of early agl and Go bd), keeping a backup.
     ///
     /// Schemas 13-18 use the reviewed in-place migration. Older schemas are
     /// rebuilt from issues.jsonl; issues that exist only in the database are
@@ -3627,7 +3627,7 @@ pub enum DoctorMigrateSchemaCommand {
     Heal(DoctorMigrateSchemaHealArgs),
 }
 
-/// Arguments for `br doctor migrate-schema heal`.
+/// Arguments for `agl doctor migrate-schema heal`.
 #[derive(Args, Debug, Clone, Default)]
 pub struct DoctorMigrateSchemaHealArgs {
     /// Print the audit (database-only issues and the planned action) without
@@ -3645,7 +3645,7 @@ pub struct DoctorMigrateSchemaHealArgs {
     pub json: bool,
 }
 
-/// Arguments for `br doctor migrate-schema recover`.
+/// Arguments for `agl doctor migrate-schema recover`.
 #[derive(Args, Debug, Clone, Default)]
 pub struct DoctorMigrateSchemaRecoverArgs {
     /// Emit the machine-readable recovery receipt.
@@ -3653,7 +3653,7 @@ pub struct DoctorMigrateSchemaRecoverArgs {
     pub json: bool,
 }
 
-/// Arguments for `br doctor migrate-schema plan`.
+/// Arguments for `agl doctor migrate-schema plan`.
 #[derive(Args, Debug, Clone, Default)]
 pub struct DoctorMigrateSchemaPlanArgs {
     /// Emit the machine-readable receipt.
@@ -3661,7 +3661,7 @@ pub struct DoctorMigrateSchemaPlanArgs {
     pub json: bool,
 }
 
-/// Arguments for `br doctor migrate-schema apply`.
+/// Arguments for `agl doctor migrate-schema apply`.
 #[derive(Args, Debug, Clone)]
 pub struct DoctorMigrateSchemaApplyArgs {
     /// Exact token emitted by `migrate-schema plan`.
@@ -3673,7 +3673,7 @@ pub struct DoctorMigrateSchemaApplyArgs {
     pub json: bool,
 }
 
-/// Arguments for `br doctor migrate-schema undo`.
+/// Arguments for `agl doctor migrate-schema undo`.
 #[derive(Args, Debug, Clone)]
 pub struct DoctorMigrateSchemaUndoArgs {
     /// Migration run identifier emitted by `migrate-schema apply`.
@@ -3688,7 +3688,7 @@ pub struct DoctorMigrateSchemaUndoArgs {
     pub json: bool,
 }
 
-/// Arguments for `br doctor explain`.
+/// Arguments for `agl doctor explain`.
 #[derive(Args, Debug, Clone)]
 pub struct DoctorExplainArgs {
     /// Finding id (e.g. `fm-state_files-base-jsonl-missing-or-stale`) or the
@@ -3813,13 +3813,13 @@ pub struct QueryDeleteArgs {
 /// Arguments for the graph command.
 ///
 /// The traversal follows *dependents* by default — issues blocked by the root —
-/// so `br graph <id>` answers "what does closing this unblock?". An issue that
+/// so `agl graph <id>` answers "what does closing this unblock?". An issue that
 /// is itself blocked and blocks nothing therefore reports no dependents. This
 /// is a deliberate divergence from classic `bd`, whose `graph` walks
 /// dependencies (`beads_rust-mf72`).
 ///
 /// `--dependencies` walks the other way — "what is blocking this?" — so one
-/// command covers both directions. `br dep tree <id>` remains the
+/// command covers both directions. `agl dep tree <id>` remains the
 /// dependency-shaped view for a single issue.
 #[derive(Args, Debug, Clone, Default)]
 pub struct GraphArgs {
@@ -3892,7 +3892,7 @@ mod tests {
 
     /// GitHub #516: clap turns every `///` paragraph on a subcommand variant
     /// into `--help` text, so implementation notes about the `Commands` enum
-    /// layout leaked into `br update --help`. Guard every (sub)command's
+    /// layout leaked into `agl update --help`. Guard every (sub)command's
     /// about/long-about against developer-only notes.
     #[test]
     fn test_help_text_has_no_internal_code_notes() {
@@ -3926,14 +3926,14 @@ mod tests {
             .expect("update subcommand exists");
         assert!(
             update.get_long_about().is_none(),
-            "`br update --help` should have no long description, got {:?}",
+            "`agl update --help` should have no long description, got {:?}",
             update.get_long_about().map(ToString::to_string)
         );
     }
 
     #[test]
     fn test_list_limit_is_none_when_omitted() {
-        let cli = Cli::parse_from(["br", "list"]);
+        let cli = Cli::parse_from(["agl", "list"]);
         assert!(
             matches!(&cli.command, Commands::List(_)),
             "expected list command"
@@ -3946,7 +3946,7 @@ mod tests {
 
     #[test]
     fn test_list_limit_zero_parses_as_unlimited() {
-        let cli = Cli::parse_from(["br", "list", "--limit", "0"]);
+        let cli = Cli::parse_from(["agl", "list", "--limit", "0"]);
         assert!(
             matches!(&cli.command, Commands::List(_)),
             "expected list command"
@@ -3959,7 +3959,7 @@ mod tests {
 
     #[test]
     fn test_ready_assignee_flag_accepts_missing_value() {
-        let cli = Cli::parse_from(["br", "ready", "--assignee"]);
+        let cli = Cli::parse_from(["agl", "ready", "--assignee"]);
         assert!(
             matches!(&cli.command, Commands::Ready(_)),
             "expected ready command"
@@ -3980,7 +3980,7 @@ mod tests {
             "--add-acceptance",
         ] {
             let err = Cli::try_parse_from([
-                "br",
+                "agl",
                 "update",
                 "bd-1",
                 flag,
@@ -3993,7 +3993,7 @@ mod tests {
         }
 
         let cli = Cli::parse_from([
-            "br",
+            "agl",
             "update",
             "bd-1",
             "--check-acceptance",
@@ -4015,7 +4015,7 @@ mod tests {
 
     #[test]
     fn test_ready_assignee_conflicts_with_unassigned() {
-        let err = Cli::try_parse_from(["br", "ready", "--assignee", "alice", "--unassigned"])
+        let err = Cli::try_parse_from(["agl", "ready", "--assignee", "alice", "--unassigned"])
             .expect_err("ready filters should conflict");
         assert_eq!(err.kind(), clap::error::ErrorKind::ArgumentConflict);
     }
@@ -4023,7 +4023,7 @@ mod tests {
     #[test]
     fn test_doctor_fix_alias_parses_as_repair() {
         let cli = Cli::parse_from([
-            "br",
+            "agl",
             "doctor",
             "--fix",
             "--only",
@@ -4039,14 +4039,14 @@ mod tests {
 
     #[test]
     fn test_doctor_fix_alias_conflicts_with_repair_indexes() {
-        let err = Cli::try_parse_from(["br", "doctor", "--fix", "--repair-indexes"])
+        let err = Cli::try_parse_from(["agl", "doctor", "--fix", "--repair-indexes"])
             .expect_err("--fix must share --repair's repair-index conflict");
         assert_eq!(err.kind(), clap::error::ErrorKind::ArgumentConflict);
     }
 
     #[test]
     fn test_doctor_migrate_schema_lifecycle_parses() {
-        let recover = Cli::parse_from(["br", "doctor", "migrate-schema", "recover", "--json"]);
+        let recover = Cli::parse_from(["agl", "doctor", "migrate-schema", "recover", "--json"]);
         let Commands::Doctor(recover_args) = recover.command else {
             panic!("expected doctor command");
         };
@@ -4056,7 +4056,7 @@ mod tests {
                 command: DoctorMigrateSchemaCommand::Recover(recovery)
             })) if recovery.json
         ));
-        let plan = Cli::parse_from(["br", "doctor", "migrate-schema", "plan", "--json"]);
+        let plan = Cli::parse_from(["agl", "doctor", "migrate-schema", "plan", "--json"]);
         let Commands::Doctor(plan_args) = plan.command else {
             panic!("expected doctor command");
         };
@@ -4070,7 +4070,7 @@ mod tests {
         ));
 
         let apply = Cli::parse_from([
-            "br",
+            "agl",
             "doctor",
             "migrate-schema",
             "apply",
@@ -4090,7 +4090,7 @@ mod tests {
         assert!(!apply.json);
 
         let undo = Cli::parse_from([
-            "br",
+            "agl",
             "doctor",
             "migrate-schema",
             "undo",
@@ -4115,7 +4115,7 @@ mod tests {
     #[test]
     fn test_create_positional_title_conflicts_with_title_flag() {
         let err =
-            Cli::try_parse_from(["br", "create", "positional title", "--title", "flag title"])
+            Cli::try_parse_from(["agl", "create", "positional title", "--title", "flag title"])
                 .expect_err("create should reject ambiguous title sources");
         assert_eq!(err.kind(), clap::error::ErrorKind::ArgumentConflict);
     }
@@ -4135,7 +4135,7 @@ mod tests {
 
     #[test]
     fn test_agents_add_conflicts_with_check() {
-        let err = Cli::try_parse_from(["br", "agents", "--add", "--check"])
+        let err = Cli::try_parse_from(["agl", "agents", "--add", "--check"])
             .expect_err("agents actions should conflict");
         assert_eq!(err.kind(), clap::error::ErrorKind::ArgumentConflict);
     }
@@ -4198,7 +4198,7 @@ mod tests {
         "`--cascade` | Delete dependents recursively",
         "`--force` | Bypass dependent checks, orphaning dependents",
         "`--hard` | Prune tombstones from JSONL immediately",
-        "br config <COMMAND>",
+        "agl config <COMMAND>",
         "`set <KEY=VALUE>` or `set <KEY> <VALUE>`",
         "`delete <KEY>` | Delete a config value; `unset` is an alias",
         "`save <NAME> [FILTERS...]`",
@@ -4211,7 +4211,7 @@ mod tests {
         "`--days <N>` | Issues not updated in N days (default: 30)",
         "`--reservations <PATH>` | Offline Agent Mail reservation snapshot",
         "`--agents <PATH>` | Offline Agent Mail agent snapshot",
-        "br coordination status --reservations reservations.json --agents agents.jsonl --json",
+        "agl coordination status --reservations reservations.json --agents agents.jsonl --json",
         "beads://coordination/status",
         "`issue-with-counts`, `issue-details`",
     ];

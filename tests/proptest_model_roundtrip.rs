@@ -7,10 +7,10 @@
 use proptest::prelude::*;
 use serde::de::DeserializeOwned;
 
-use beads_rust::model::{DependencyType, EventType, Issue, IssueType, Priority, Status};
-use beads_rust::storage::SqliteStorage;
-use beads_rust::sync::{ExportConfig, ImportConfig, export_to_jsonl, import_from_jsonl};
-use beads_rust::util::{content_hash, content_hash_from_parts};
+use agent_ledger::model::{DependencyType, EventType, Issue, IssueType, Priority, Status};
+use agent_ledger::storage::SqliteStorage;
+use agent_ledger::sync::{ExportConfig, ImportConfig, export_to_jsonl, import_from_jsonl};
+use agent_ledger::util::{content_hash, content_hash_from_parts};
 use chrono::{TimeZone, Utc};
 use std::fs;
 use tempfile::TempDir;
@@ -293,7 +293,7 @@ proptest! {
     ) {
         let reference_hash = content_hash_from_parts(
             &title, None, None, None, None, None,
-            &expected, &beads_rust::model::Priority::MEDIUM,
+            &expected, &agent_ledger::model::Priority::MEDIUM,
             &IssueType::Task, None, None, None, None, None, false, false,
         );
         for variant in case_variants(canonical) {
@@ -301,7 +301,7 @@ proptest! {
             let status: Status = serde_json::from_str(&json).unwrap();
             let hash = content_hash_from_parts(
                 &title, None, None, None, None, None,
-                &status, &beads_rust::model::Priority::MEDIUM,
+                &status, &agent_ledger::model::Priority::MEDIUM,
                 &IssueType::Task, None, None, None, None, None, false, false,
             );
             prop_assert_eq!(
@@ -319,7 +319,7 @@ proptest! {
     ) {
         let reference_hash = content_hash_from_parts(
             &title, None, None, None, None, None,
-            &Status::Open, &beads_rust::model::Priority::MEDIUM,
+            &Status::Open, &agent_ledger::model::Priority::MEDIUM,
             &expected, None, None, None, None, None, false, false,
         );
         for variant in case_variants(canonical) {
@@ -327,7 +327,7 @@ proptest! {
             let issue_type: IssueType = serde_json::from_str(&json).unwrap();
             let hash = content_hash_from_parts(
                 &title, None, None, None, None, None,
-                &Status::Open, &beads_rust::model::Priority::MEDIUM,
+                &Status::Open, &agent_ledger::model::Priority::MEDIUM,
                 &issue_type, None, None, None, None, None, false, false,
             );
             prop_assert_eq!(

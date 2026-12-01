@@ -245,15 +245,15 @@ pub fn execute_with_storage(
 /// Enforce the project's strict status-workflow policy (issue #311) against a
 /// caller-supplied `--status`. A `None` status (default `open`) is always
 /// permitted: an empty allowed set already forbids enforcement, and a strict
-/// set that omits `open` would otherwise make `br create` unusable. Returns
+/// set that omits `open` would otherwise make `agl create` unusable. Returns
 /// `Ok(())` when the workflow section is absent or non-strict.
 ///
 /// The *effective* starting status is validated — the explicit `--status` when
 /// given, otherwise the create default (`open`, matching the default applied
-/// below). Validating the default too keeps `br create`, `br create --status
-/// open`, and `br update --status open` consistent: if a strict workflow omits
-/// the starting status, `br create` must name a valid one rather than silently
-/// producing a bead whose status `br doctor` will immediately flag.
+/// below). Validating the default too keeps `agl create`, `agl create --status
+/// open`, and `agl update --status open` consistent: if a strict workflow omits
+/// the starting status, `agl create` must name a valid one rather than silently
+/// producing a bead whose status `agl doctor` will immediately flag.
 ///
 /// # Errors
 ///
@@ -398,8 +398,8 @@ fn create_issue_summary_line(id: &str, title: &str) -> String {
 /// Read a description body verbatim from a file, or from stdin when `path`
 /// is `-`. The full content is returned unchanged from disk (no paragraph
 /// truncation, no trimming), so callers get exactly the bytes on disk as a
-/// UTF-8 string. Shared by `br create --description-file` and
-/// `br update --description-file`.
+/// UTF-8 string. Shared by `agl create --description-file` and
+/// `agl update --description-file`.
 pub(crate) fn read_description_file(path: &Path) -> Result<String> {
     if path.as_os_str() == "-" {
         let mut buffer = String::new();
@@ -422,7 +422,7 @@ pub(crate) fn read_description_file(path: &Path) -> Result<String> {
     })
 }
 
-/// Resolve the effective description for `br create`, preferring
+/// Resolve the effective description for `agl create`, preferring
 /// `--description-file` (read verbatim) over inline `-d/--description`.
 /// The two are mutually exclusive; clap enforces this at parse time, and
 /// this guard re-checks it so programmatic callers cannot smuggle both.

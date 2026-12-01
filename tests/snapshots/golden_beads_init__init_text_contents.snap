@@ -11,7 +11,7 @@ expression: contents
 *.db-wal*
 # fsqlite multi-process namespace sidecars (-fsqlite-ns-gate / -fsqlite-ns-use),
 # including the `.<db>.schema-migration-<run>.vacuum-*` copies left by
-# `br doctor migrate-schema` (#427)
+# `agl doctor migrate-schema` (#427)
 *-fsqlite-ns-gate
 *-fsqlite-ns-use
 *.vacuum-wal-cert*
@@ -32,7 +32,7 @@ last-touched
 
 # DB-family recovery artifacts (truncated WAL/SHM, quarantined sidecars)
 # — same lifecycle as .br_history/, written by recovery paths and
-# `br doctor --repair`. Recovery artifacts live under their own directory
+# `agl doctor --repair`. Recovery artifacts live under their own directory
 # rather than relying on the database globs above (#271).
 .br_recovery/
 # WAL-index quarantine evidence retained beside the database

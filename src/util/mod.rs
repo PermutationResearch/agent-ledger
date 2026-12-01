@@ -1,4 +1,4 @@
-//! Shared utilities for `beads_rust`.
+//! Shared utilities for `agent_ledger`.
 //!
 //! Common functionality used across modules:
 //! - Content hashing (SHA256)
@@ -152,14 +152,14 @@ pub fn get_last_touched(beads_dir: &Path) -> (String, Option<String>) {
     (id, actor)
 }
 
-/// Resolve the implicit target of an id-less mutation (`br close`,
-/// `br update`, `br reopen` with no ids) from the last-touched file.
+/// Resolve the implicit target of an id-less mutation (`agl close`,
+/// `agl update`, `agl reopen` with no ids) from the last-touched file.
 ///
 /// The file is shared by every actor in the workspace, so the fallback is
 /// refused when it would act on another actor's last touch, and always in
 /// structured (`--json`/robot) mode, where the caller is automation and must
 /// name its target (GitHub #518). A file with no recorded actor (written by an
-/// older br) keeps the historical single-user behavior.
+/// older agl) keeps the historical single-user behavior.
 ///
 /// # Errors
 ///
@@ -390,7 +390,7 @@ pub mod test_helpers {
     pub static TEST_DIR_LOCK: LazyLock<Mutex<()>> = LazyLock::new(|| Mutex::new(()));
 
     /// Whether `start` or any ancestor already contains a beads workspace or a
-    /// git checkout. Both matter: `br` resolves its workspace by walking
+    /// git checkout. Both matter: `agl` resolves its workspace by walking
     /// ancestors for `.beads/`, and the sync status helpers shell out to git,
     /// so a temp directory inside either tree is not the isolated environment
     /// these tests intend.

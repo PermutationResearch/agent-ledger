@@ -93,7 +93,7 @@ pub fn gate_schema_version_downgrade(db_path: &Path) -> GateOutcome {
             code: DoctorExitCode::RefusedUnsafe.as_i32(),
             reason: format!(
                 "doctor: database schema_version={on_disk} > binary schema_version={binary} \
-                 (running an older br against a newer db is unsafe; upgrade br first)"
+                 (running an older agl against a newer db is unsafe; upgrade agl first)"
             ),
             evidence: serde_json::json!({
                 "gate": "schema_version_downgrade",

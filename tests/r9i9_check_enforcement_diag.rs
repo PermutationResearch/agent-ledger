@@ -2,7 +2,7 @@
 //! `CHECK` constraint, including consecutive constraints in comment-prefixed
 //! DDL.
 
-use beads_rust::franken_sync::Connection;
+use agent_ledger::franken_sync::Connection;
 use std::path::PathBuf;
 use tempfile::TempDir;
 

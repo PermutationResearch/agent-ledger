@@ -242,7 +242,7 @@ fn preserve_unowned_malformed_primary_wal(fixture: &FixtureWorkspace) {
     // These fixtures intentionally present a plain-text primary database with
     // valid JSONL available for recovery. Their historical captures also
     // retained a committed legacy-schema WAL, which creates a different,
-    // deliberately fail-closed boundary: br must not discard committed frames
+    // deliberately fail-closed boundary: agl must not discard committed frames
     // when the main header cannot establish their authority. Keep that source
     // artifact byte-for-byte in each isolated replay, but move it out of the
     // active database family so the cases exercise the malformed-primary and
@@ -307,7 +307,7 @@ fn prepare_current_duplicate_config_rows(fixture: &FixtureWorkspace) {
     import_current_database(fixture, "duplicate_config_rows_current_schema_import");
 
     let db_path = fixture.beads_dir.join("beads.db");
-    let connection = beads_rust::franken_sync::Connection::open(db_path.display().to_string())
+    let connection = agent_ledger::franken_sync::Connection::open(db_path.display().to_string())
         .expect("open current duplicate-config fixture database");
     connection
         .execute("DELETE FROM config WHERE key = 'issue_prefix'")
@@ -579,7 +579,7 @@ fn sorted_directory_entry_names(path: &Path, context: &str) -> Vec<std::ffi::OsS
 }
 
 fn mark_database_needs_flush(db_path: &Path) {
-    let connection = beads_rust::franken_sync::Connection::open(db_path.display().to_string())
+    let connection = agent_ledger::franken_sync::Connection::open(db_path.display().to_string())
         .expect("open current fixture database for DB-newer witness");
     connection
         .execute("DELETE FROM metadata WHERE key = 'needs_flush'")
@@ -755,7 +755,7 @@ fn assert_unflushed_preservation_refusal(fixture: &FixtureWorkspace, run: &BrRun
         "unflushed-state preservation",
         "not replaced",
         ".br_recovery",
-        "br doctor --repair",
+        "agl doctor --repair",
     ] {
         assert!(
             message.contains(detail),

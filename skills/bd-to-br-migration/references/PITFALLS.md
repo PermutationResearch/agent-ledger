@@ -15,19 +15,19 @@
 
 **Symptom:** Work appears lost after session end.
 
-**Cause:** Agent followed migrated docs but docs didn't include git steps after `br sync --flush-only`.
+**Cause:** Agent followed migrated docs but docs didn't include git steps after `agl sync --flush-only`.
 
 **Detection:**
 ```bash
 # Find files with sync but no git add
 for f in /data/projects/*/AGENTS.md; do
-  if grep -q 'br sync --flush-only' "$f" && ! grep -q 'git add .beads/' "$f"; then
+  if grep -q 'agl sync --flush-only' "$f" && ! grep -q 'git add .beads/' "$f"; then
     echo "MISSING GIT STEPS: $f"
   fi
 done
 ```
 
-**Fix:** After EVERY `br sync --flush-only`, add:
+**Fix:** After EVERY `agl sync --flush-only`, add:
 ```bash
 git add .beads/
 git commit -m "sync beads"
@@ -37,17 +37,17 @@ git commit -m "sync beads"
 
 ### 2. Incomplete Sync Transform
 
-**Symptom:** `br sync` fails or behaves unexpectedly.
+**Symptom:** `agl sync` fails or behaves unexpectedly.
 
-**Cause:** Transformed `bd sync` to `br sync` but forgot `--flush-only` flag.
+**Cause:** Transformed `bd sync` to `agl sync` but forgot `--flush-only` flag.
 
 **Detection:**
 ```bash
-grep -n 'br sync[^-]' file.md
-grep -n 'br sync$' file.md
+grep -n 'agl sync[^-]' file.md
+grep -n 'agl sync$' file.md
 ```
 
-**Fix:** `br sync` → `br sync --flush-only`
+**Fix:** `agl sync` → `agl sync --flush-only`
 
 ---
 
@@ -77,28 +77,28 @@ grep -n 'bd-[0-9]' file.md
 
 ### 4. Missing Non-Invasive Note
 
-**Symptom:** Readers follow br commands but expect auto-commit behavior.
+**Symptom:** Readers follow agl commands but expect auto-commit behavior.
 
 **Cause:** Forgot to add the critical behavioral note.
 
 **Detection:**
 ```bash
-# Files with br commands but no note
-if grep -q '`br ' file.md && ! grep -q 'non-invasive' file.md; then
+# Files with agl commands but no note
+if grep -q '`agl ' file.md && ! grep -q 'non-invasive' file.md; then
   echo "MISSING NOTE: $f"
 fi
 ```
 
 **Fix:** Add after section header:
 ```markdown
-**Note:** `br` is non-invasive and never executes git commands. After `br sync --flush-only`, you must manually run `git add .beads/ && git commit`.
+**Note:** `agl` is non-invasive and never executes git commands. After `agl sync --flush-only`, you must manually run `git add .beads/ && git commit`.
 ```
 
 ---
 
 ### 5. Daemon/Hook References Left Behind
 
-**Symptom:** Docs mention "daemon" or "hooks" that don't exist in br.
+**Symptom:** Docs mention "daemon" or "hooks" that don't exist in agl.
 
 **Cause:** Failed to remove bd-specific content.
 
@@ -147,7 +147,7 @@ The bd tool is deprecated    # Prose reference, not caught
 
 **Fix:** Add prose check:
 ```bash
-grep -i '\bbd\b' file.md | grep -v '`bd' | grep -v 'br'
+grep -i '\bbd\b' file.md | grep -v '`bd' | grep -v 'agl'
 ```
 
 ---
@@ -156,12 +156,12 @@ grep -i '\bbd\b' file.md | grep -v '`bd' | grep -v 'br'
 
 **Symptom:** Verification fails but file is actually correct.
 
-**Cause:** File legitimately has no beads section (verification expects br patterns).
+**Cause:** File legitimately has no beads section (verification expects agl patterns).
 
 **Detection:**
 ```bash
 # Check if file actually has beads content
-grep -q 'beads\|\.beads\|br ' file.md && echo "Has beads"
+grep -q 'beads\|\.beads\|agl ' file.md && echo "Has beads"
 ```
 
 **Fix:** Skip verification for files without beads sections.
@@ -232,8 +232,8 @@ echo -n "bd-### IDs: "
 grep -c 'bd-[0-9]' "$file" 2>/dev/null || echo "0"
 
 # Should be > 0 if file has beads sections
-echo -n "br sync --flush-only: "
-grep -c 'br sync --flush-only' "$file" 2>/dev/null || echo "0"
+echo -n "agl sync --flush-only: "
+grep -c 'agl sync --flush-only' "$file" 2>/dev/null || echo "0"
 
 echo -n "git add .beads/: "
 grep -c 'git add .beads/' "$file" 2>/dev/null || echo "0"

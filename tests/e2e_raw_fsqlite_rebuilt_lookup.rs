@@ -1,7 +1,7 @@
 mod common;
 
-use beads_rust::franken_sync::Connection;
-use beads_rust::storage::SqliteStorage;
+use agent_ledger::franken_sync::Connection;
+use agent_ledger::storage::SqliteStorage;
 use common::cli::{BrWorkspace, run_br};
 use fsqlite_error::FrankenError;
 use fsqlite_types::SqliteValue;

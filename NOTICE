@@ -1,0 +1,27 @@
+Agent Ledger (agl)
+
+This software is a fork of beads_rust
+(https://github.com/Dicklesworthstone/beads_rust),
+Copyright (c) 2026 Jeffrey Emanuel.
+
+It is distributed under the same licence as upstream: the MIT License with
+the OpenAI/Anthropic Rider. The full text, including the rider, is in the
+LICENSE file and is unchanged from upstream. The rider applies to this fork
+and to every copy or derivative of it.
+
+Forked from upstream release v0.7.6 (2026-10-14).
+
+Changes made in this fork are limited to naming:
+  - the `br` command is `agl`; `br-wal-recover` is `agl-wal-recover`
+  - the `beads_rust` crate is `agent_ledger`
+  - `BR_*` environment variables are `AGL_*`
+  - repository, installer and self-update URLs point at this fork
+
+The on-disk format is not changed: the `.beads/` directory, its file names,
+schema identifiers and issue-id prefixes are the same as upstream's.
+
+scripts/rebrand-agent-ledger.pl applies these changes and lists exactly what
+it rewrites and what it leaves alone.
+
+beads_rust is itself a Rust port of beads by Steve Yegge
+(https://github.com/steveyegge/beads), MIT License.

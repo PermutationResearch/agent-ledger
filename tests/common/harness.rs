@@ -20,7 +20,7 @@ use tempfile::TempDir;
 use walkdir::WalkDir;
 
 fn br_binary_path() -> PathBuf {
-    assert_cmd::cargo::cargo_bin!("br").to_path_buf()
+    assert_cmd::cargo::cargo_bin!("agl").to_path_buf()
 }
 
 fn should_clear_inherited_br_env(key: &OsStr) -> bool {
@@ -29,7 +29,7 @@ fn should_clear_inherited_br_env(key: &OsStr) -> bool {
         || key.starts_with("BEADS_")
         || matches!(
             key.as_ref(),
-            "BR_OUTPUT_FORMAT" | "TOON_DEFAULT_FORMAT" | "TOON_STATS"
+            "AGL_OUTPUT_FORMAT" | "TOON_DEFAULT_FORMAT" | "TOON_STATS"
         )
 }
 
@@ -676,12 +676,12 @@ impl TestWorkspace {
         self
     }
 
-    /// Initialize br in the workspace
+    /// Initialize agl in the workspace
     pub fn init_br(&mut self) -> CommandResult {
         self.run_br(["init"], "init")
     }
 
-    /// Run br command
+    /// Run agl command
     pub fn run_br<I, S>(&mut self, args: I, label: &str) -> CommandResult
     where
         I: IntoIterator<Item = S>,
@@ -690,7 +690,7 @@ impl TestWorkspace {
         self.run_binary("br", args, label)
     }
 
-    /// Run br command with environment variables
+    /// Run agl command with environment variables
     pub fn run_br_env<I, S, E, K, V>(&mut self, args: I, env_vars: E, label: &str) -> CommandResult
     where
         I: IntoIterator<Item = S>,
@@ -702,7 +702,7 @@ impl TestWorkspace {
         self.run_binary_env("br", args, env_vars, label)
     }
 
-    /// Run br command with stdin input
+    /// Run agl command with stdin input
     pub fn run_br_stdin<I, S>(&mut self, args: I, input: &str, label: &str) -> CommandResult
     where
         I: IntoIterator<Item = S>,
@@ -711,7 +711,7 @@ impl TestWorkspace {
         self.run_binary_stdin("br", args, input, label)
     }
 
-    /// Run br command with environment variables and stdin input
+    /// Run agl command with environment variables and stdin input
     pub fn run_br_env_stdin<I, S, E, K, V>(
         &mut self,
         args: I,
@@ -819,7 +819,7 @@ impl TestWorkspace {
         clear_inherited_br_env(&mut cmd);
         cmd.envs(env_vars);
         cmd.env("NO_COLOR", "1");
-        // See tests/common/cli.rs: debug tracing on stderr trips `br doctor`'s
+        // See tests/common/cli.rs: debug tracing on stderr trips `agl doctor`'s
         // own `rust_log` check and corrupts stderr-matching assertions.
         cmd.env("RUST_LOG", "error");
         cmd.env("RUST_BACKTRACE", "1");
@@ -996,7 +996,7 @@ impl ConformanceWorkspace {
         let log_dir = root.join("logs");
         let logger = ArtifactLogger::new(suite, test);
 
-        fs::create_dir_all(&br_workspace).expect("create br workspace");
+        fs::create_dir_all(&br_workspace).expect("create agl workspace");
         fs::create_dir_all(&bd_workspace).expect("create bd workspace");
         fs::create_dir_all(&log_dir).expect("create log dir");
 
@@ -1016,7 +1016,7 @@ impl ConformanceWorkspace {
         (br_result, bd_result)
     }
 
-    /// Run br command
+    /// Run agl command
     pub fn run_br<I, S>(&mut self, args: I, label: &str) -> CommandResult
     where
         I: IntoIterator<Item = S>,
@@ -1045,7 +1045,7 @@ impl ConformanceWorkspace {
         )
     }
 
-    /// Run br command with environment variables
+    /// Run agl command with environment variables
     pub fn run_br_env<I, S, E, K, V>(&mut self, args: I, env_vars: E, label: &str) -> CommandResult
     where
         I: IntoIterator<Item = S>,
@@ -1064,7 +1064,7 @@ impl ConformanceWorkspace {
         )
     }
 
-    /// Run br command with stdin input
+    /// Run agl command with stdin input
     pub fn run_br_stdin<I, S>(&mut self, args: I, input: &str, label: &str) -> CommandResult
     where
         I: IntoIterator<Item = S>,
@@ -1080,7 +1080,7 @@ impl ConformanceWorkspace {
         )
     }
 
-    /// Run br command with env vars and stdin
+    /// Run agl command with env vars and stdin
     pub fn run_br_env_stdin<I, S, E, K, V>(
         &mut self,
         args: I,
@@ -1192,7 +1192,7 @@ impl ConformanceWorkspace {
 
         clear_inherited_br_env(&mut cmd);
         cmd.env("NO_COLOR", "1");
-        // See tests/common/cli.rs: debug tracing on stderr trips `br doctor`'s
+        // See tests/common/cli.rs: debug tracing on stderr trips `agl doctor`'s
         // own `rust_log` check and corrupts stderr-matching assertions.
         cmd.env("RUST_LOG", "error");
         cmd.env("RUST_BACKTRACE", "1");
@@ -1269,7 +1269,7 @@ impl ConformanceWorkspace {
         clear_inherited_br_env(&mut cmd);
         cmd.envs(env_vars);
         cmd.env("NO_COLOR", "1");
-        // See tests/common/cli.rs: debug tracing on stderr trips `br doctor`'s
+        // See tests/common/cli.rs: debug tracing on stderr trips `agl doctor`'s
         // own `rust_log` check and corrupts stderr-matching assertions.
         cmd.env("RUST_LOG", "error");
         cmd.env("RUST_BACKTRACE", "1");
@@ -1493,7 +1493,7 @@ pub fn extract_json_payload(stdout: &str) -> String {
     stdout.trim().to_string()
 }
 
-/// Parse the created ID from br create output
+/// Parse the created ID from agl create output
 pub fn parse_created_id(stdout: &str) -> String {
     let line = stdout.lines().next().unwrap_or("");
     // Handle both formats: "Created bd-xxx: title" and "✓ Created bd-xxx: title"

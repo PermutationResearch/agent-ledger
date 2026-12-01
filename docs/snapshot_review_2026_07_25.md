@@ -1,7 +1,7 @@
 # Snapshot Review Log — 2026-07-25
 
 **Operator:** RubyHorse (claude-code)
-**Bead:** `beads_rust-kmev` (insta snapshot golden refresh: list-limit default, clap help layout, doctor checks, bv 0.18 envelope)
+**Bead:** `beads_rust-kmev` (insta snapshot golden refresh: list-limit default, clap help layout, doctor checks, aglv 0.18 envelope)
 **Trigger:** `cargo test --test snapshots` reported 12 failing goldens during a full-suite repair pass.
 
 ## Environment note (read this before reproducing)
@@ -31,16 +31,16 @@ Note also that `INSTA_UPDATE=no` suppresses `.snap.new` entirely — use `new`.
 | 7 | `cli_output::snapshot_doctor_output` | B + D | ✓ | Three changes, each accounted for — see below. |
 | 8 | `cli_output::snapshot_create_help` | A + B | ✓ | clap's long-form help layout (dependency modernization, `fb6ed30a`) plus the genuinely new `--description-file` flag. |
 | 9 | `cli_output::snapshot_help_output_no_mcp` | C | ✓ | **New snapshot.** `gate` subcommand added by #388; `serve` absent because `mcp` is off. See the feature-split note below. |
-| 10 | `robot_output::robot_golden_bv_next_output` | A | ✓ | bv 0.18 added `actionable`, `phase2_ready`, `status`, `usage_hints` to the `--robot-next` envelope. |
-| 11 | `robot_output::robot_golden_bv_triage_output` | A | ✓ | bv 0.18 inserted the nine-algorithm `triage.status` block. |
+| 10 | `robot_output::robot_golden_bv_next_output` | A | ✓ | aglv 0.18 added `actionable`, `phase2_ready`, `status`, `usage_hints` to the `--robot-next` envelope. |
+| 11 | `robot_output::robot_golden_bv_triage_output` | A | ✓ | aglv 0.18 inserted the nine-algorithm `triage.status` block. |
 | 12 | `robot_output::robot_golden_bv_plan_output` | B | ✓ | Only `data_hash` changed; now masked (below), so the accepted golden is stable. |
 
 ### Delta 7 in detail — `snapshot_doctor_output`
 
 | Line | Before | After | Class | Verdict |
 |---|---|---|---|---|
-| `rust_log` | `WARN … RUST_LOG=beads_rust=debug would dump verbose tracing…` | `OK rust_log: RUST_LOG=error (quiet)` | D | Test-fixture change. The harness now sets `RUST_LOG=error` (`tests/common/cli.rs`), which is exactly what this doctor check asks for. The old golden had captured the harness tripping the product's own check. |
-| `binary_version` | `Running br 0.2.15; …` | `Running br X.Y.Z; …` | E | Now masked — see normalization fixes. |
+| `rust_log` | `WARN … RUST_LOG=agent_ledger=debug would dump verbose tracing…` | `OK rust_log: RUST_LOG=error (quiet)` | D | Test-fixture change. The harness now sets `RUST_LOG=error` (`tests/common/cli.rs`), which is exactly what this doctor check asks for. The old golden had captured the harness tripping the product's own check. |
+| `binary_version` | `Running agl 0.2.15; …` | `Running agl X.Y.Z; …` | E | Now masked — see normalization fixes. |
 | `db.sidecars` | `OK db.sidecars: WAL sidecar exists without a matching SHM sidecar … (expected for frankensqlite)` | `OK db.sidecars` | B | fsqlite 0.1.18 retains `-shm` after a clean exit, so the WAL-without-SHM branch (`src/cli/commands/doctor.rs:1868`) no longer fires. Status is unchanged (`ok`); only the informational message is gone. Not a regression. |
 
 ## Normalization fixes made while reviewing
@@ -49,21 +49,21 @@ Two goldens were drifting for reasons unrelated to any product change. Both were
 fixed rather than re-accepted, so they stop churning:
 
 1. **`tests/snapshots/mod.rs` — `VERSION_NUM_RE`.** The mask only covered the
-   `version 0.1.7` form, so `br doctor`'s `binary_version` check (`Running br 0.2.19`)
+   `version 0.1.7` form, so `agl doctor`'s `binary_version` check (`Running agl 0.2.19`)
    carried the crate version verbatim into the golden and broke it on **every
    release**. The regex now covers both forms and preserves which one matched.
    Covered by `test_mask_bare_br_version` and `test_mask_prerelease_version`.
 
-2. **`tests/snapshots/robot_output.rs` — `DATA_HASH_RE`.** `data_hash` is bv's
+2. **`tests/snapshots/robot_output.rs` — `DATA_HASH_RE`.** `data_hash` is aglv's
    content fingerprint of the data it read — the same volatility class as
-   `generated_at`, elapsed times, scores, and the bv version, all of which were
+   `generated_at`, elapsed times, scores, and the aglv version, all of which were
    already masked. It was simply missed. Freezing it adds no shape coverage and
    guarantees churn on any fixture edit. Covered by
    `normalize_bv_robot_output_masks_data_hash`.
 
 ## Feature-split note (delta 9)
 
-`br --help` lists `serve` only when the optional `mcp` feature is compiled in, so
+`agl --help` lists `serve` only when the optional `mcp` feature is compiled in, so
 the top-level command list is feature-set dependent. CI runs
 `cargo test --all-features` (`.github/workflows/ci.yml:88`) while the default
 developer build leaves `mcp` off — a single golden cannot satisfy both, and

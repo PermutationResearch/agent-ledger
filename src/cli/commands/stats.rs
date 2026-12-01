@@ -1291,7 +1291,7 @@ fn print_text_output(output: &Statistics) {
     print_capacity_table(&output.capacity);
 
     // Match bd footer
-    println!("\nFor more details, use 'br list' to see individual issues.");
+    println!("\nFor more details, use 'agl list' to see individual issues.");
 }
 
 /// Capacity occupancy for the stats payload (GitHub #384 phase 6), absent

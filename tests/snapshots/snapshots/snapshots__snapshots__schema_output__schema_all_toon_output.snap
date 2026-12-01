@@ -2,7 +2,7 @@
 source: tests/snapshots/schema_output.rs
 expression: normalized_toon
 ---
-tool: br
+tool: agl
 generated_at: "GENERATED_AT"
 schemas:
   AdditiveReconcileReceipt:
@@ -542,7 +542,7 @@ schemas:
   BlockedPage:
     "$schema": "https://json-schema.org/draft/2020-12/schema"
     title: BlockedPage
-    description: "Paginated machine-readable output from `br blocked`.\n\n`total` is the complete filtered blocked set before `limit` is applied.\nThis prevents a bounded page from being mistaken for the complete\ndependency-graph result (GitHub #452)."
+    description: "Paginated machine-readable output from `agl blocked`.\n\n`total` is the complete filtered blocked set before `limit` is applied.\nThis prevents a bounded page from being mistaken for the complete\ndependency-graph result (GitHub #452)."
     type: object
     properties:
       issues:
@@ -1251,7 +1251,7 @@ schemas:
   CountGroup:
     "$schema": "https://json-schema.org/draft/2020-12/schema"
     title: CountGroup
-    description: "Row emitted inside `br count --by <field> --json` under `groups[]`.\n\nKeep this in sync with `cli::commands::count::CountGroup`."
+    description: "Row emitted inside `agl count --by <field> --json` under `groups[]`.\n\nKeep this in sync with `cli::commands::count::CountGroup`."
     type: object
     properties:
       group:
@@ -1430,7 +1430,7 @@ schemas:
         description: "Absolute canonical path of the source repository. Distinct from\n`source_repo`: this field uniquely identifies the workspace on\nthe machine that produced the issue, which is what multi-repo\nfleet automation needs to route beads back to the right\ndirectory (see beads_rust#289). Two clones of the same repo\nunder `~/Developer/foo` vs `~/Developer/scratch/foo` collide on\n`source_repo` but disagree here. Optional — older databases and\nhand-edited JSONL records without this field are valid.\n\nMachine-local (beads_rust#528): it lives in the database and in\ncommand JSON output, but the JSONL export never carries it, so the\ncommitted file does not leak local paths or churn between machines.\nA legacy JSONL row that still carries a value imports it into a new\nrow or a row without a path, but never replaces this machine's own\nvalue. Because it is not part of the synced payload, `sync_equals`\nignores it."
         type[2]: string,"null"
       agent_context:
-        description: "Canonical-JSON governing instructions inherited by descendant\nbeads (beads_rust#297). When set on an ancestor and the project\nhas `inherited_context.enabled = true` in `.beads/config.yaml`,\n`br update --status in_progress` / `--claim` and `br show` emit\nthe ancestor's `agent_context` alongside the child's normal\noutput so the working agent sees the constraints regardless of\ncontext compaction or cold-start lookups.\n\nStorage: TEXT column holding a JSON document (typically an\nobject with `skills`, `constraints`, `references`, `workflow`,\n`metadata` fields, but the schema is intentionally open).\n`None` means \"no inherited context\"; emission for descendants\nsilently skips ancestors with `None` (no error, no noise).\n\nNot displayed in `br list` / `br search` — this is per-bead\ngovernance metadata, not browsable content."
+        description: "Canonical-JSON governing instructions inherited by descendant\nbeads (beads_rust#297). When set on an ancestor and the project\nhas `inherited_context.enabled = true` in `.beads/config.yaml`,\n`agl update --status in_progress` / `--claim` and `agl show` emit\nthe ancestor's `agent_context` alongside the child's normal\noutput so the working agent sees the constraints regardless of\ncontext compaction or cold-start lookups.\n\nStorage: TEXT column holding a JSON document (typically an\nobject with `skills`, `constraints`, `references`, `workflow`,\n`metadata` fields, but the schema is intentionally open).\n`None` means \"no inherited context\"; emission for descendants\nsilently skips ancestors with `None` (no error, no noise).\n\nNot displayed in `agl list` / `agl search` — this is per-bead\ngovernance metadata, not browsable content."
         type[2]: string,"null"
       deleted_at:
         type[2]: string,"null"
@@ -1631,7 +1631,7 @@ schemas:
         description: "Absolute canonical path of the source repository. Distinct from\n`source_repo`: this field uniquely identifies the workspace on\nthe machine that produced the issue, which is what multi-repo\nfleet automation needs to route beads back to the right\ndirectory (see beads_rust#289). Two clones of the same repo\nunder `~/Developer/foo` vs `~/Developer/scratch/foo` collide on\n`source_repo` but disagree here. Optional — older databases and\nhand-edited JSONL records without this field are valid.\n\nMachine-local (beads_rust#528): it lives in the database and in\ncommand JSON output, but the JSONL export never carries it, so the\ncommitted file does not leak local paths or churn between machines.\nA legacy JSONL row that still carries a value imports it into a new\nrow or a row without a path, but never replaces this machine's own\nvalue. Because it is not part of the synced payload, `sync_equals`\nignores it."
         type[2]: string,"null"
       agent_context:
-        description: "Canonical-JSON governing instructions inherited by descendant\nbeads (beads_rust#297). When set on an ancestor and the project\nhas `inherited_context.enabled = true` in `.beads/config.yaml`,\n`br update --status in_progress` / `--claim` and `br show` emit\nthe ancestor's `agent_context` alongside the child's normal\noutput so the working agent sees the constraints regardless of\ncontext compaction or cold-start lookups.\n\nStorage: TEXT column holding a JSON document (typically an\nobject with `skills`, `constraints`, `references`, `workflow`,\n`metadata` fields, but the schema is intentionally open).\n`None` means \"no inherited context\"; emission for descendants\nsilently skips ancestors with `None` (no error, no noise).\n\nNot displayed in `br list` / `br search` — this is per-bead\ngovernance metadata, not browsable content."
+        description: "Canonical-JSON governing instructions inherited by descendant\nbeads (beads_rust#297). When set on an ancestor and the project\nhas `inherited_context.enabled = true` in `.beads/config.yaml`,\n`agl update --status in_progress` / `--claim` and `agl show` emit\nthe ancestor's `agent_context` alongside the child's normal\noutput so the working agent sees the constraints regardless of\ncontext compaction or cold-start lookups.\n\nStorage: TEXT column holding a JSON document (typically an\nobject with `skills`, `constraints`, `references`, `workflow`,\n`metadata` fields, but the schema is intentionally open).\n`None` means \"no inherited context\"; emission for descendants\nsilently skips ancestors with `None` (no error, no noise).\n\nNot displayed in `agl list` / `agl search` — this is per-bead\ngovernance metadata, not browsable content."
         type[2]: string,"null"
       deleted_at:
         type[2]: string,"null"
@@ -1680,7 +1680,7 @@ schemas:
           - "$ref": #/$defs/RollupSummary
           - type: "null"
       acceptance_items:
-        description: "The `acceptance_criteria` checklist as structured items (1-based\n`index`, `text`, `checked`), the same parse `br update\n--check-acceptance` edits by; empty when the field has no checklist\n(GitHub #477)."
+        description: "The `acceptance_criteria` checklist as structured items (1-based\n`index`, `text`, `checked`), the same parse `agl update\n--check-acceptance` edits by; empty when the field has no checklist\n(GitHub #477)."
         type: array
         items:
           "$ref": #/$defs/AcceptanceItem
@@ -1946,7 +1946,7 @@ schemas:
         description: "Absolute canonical path of the source repository. Distinct from\n`source_repo`: this field uniquely identifies the workspace on\nthe machine that produced the issue, which is what multi-repo\nfleet automation needs to route beads back to the right\ndirectory (see beads_rust#289). Two clones of the same repo\nunder `~/Developer/foo` vs `~/Developer/scratch/foo` collide on\n`source_repo` but disagree here. Optional — older databases and\nhand-edited JSONL records without this field are valid.\n\nMachine-local (beads_rust#528): it lives in the database and in\ncommand JSON output, but the JSONL export never carries it, so the\ncommitted file does not leak local paths or churn between machines.\nA legacy JSONL row that still carries a value imports it into a new\nrow or a row without a path, but never replaces this machine's own\nvalue. Because it is not part of the synced payload, `sync_equals`\nignores it."
         type[2]: string,"null"
       agent_context:
-        description: "Canonical-JSON governing instructions inherited by descendant\nbeads (beads_rust#297). When set on an ancestor and the project\nhas `inherited_context.enabled = true` in `.beads/config.yaml`,\n`br update --status in_progress` / `--claim` and `br show` emit\nthe ancestor's `agent_context` alongside the child's normal\noutput so the working agent sees the constraints regardless of\ncontext compaction or cold-start lookups.\n\nStorage: TEXT column holding a JSON document (typically an\nobject with `skills`, `constraints`, `references`, `workflow`,\n`metadata` fields, but the schema is intentionally open).\n`None` means \"no inherited context\"; emission for descendants\nsilently skips ancestors with `None` (no error, no noise).\n\nNot displayed in `br list` / `br search` — this is per-bead\ngovernance metadata, not browsable content."
+        description: "Canonical-JSON governing instructions inherited by descendant\nbeads (beads_rust#297). When set on an ancestor and the project\nhas `inherited_context.enabled = true` in `.beads/config.yaml`,\n`agl update --status in_progress` / `--claim` and `agl show` emit\nthe ancestor's `agent_context` alongside the child's normal\noutput so the working agent sees the constraints regardless of\ncontext compaction or cold-start lookups.\n\nStorage: TEXT column holding a JSON document (typically an\nobject with `skills`, `constraints`, `references`, `workflow`,\n`metadata` fields, but the schema is intentionally open).\n`None` means \"no inherited context\"; emission for descendants\nsilently skips ancestors with `None` (no error, no noise).\n\nNot displayed in `agl list` / `agl search` — this is per-bead\ngovernance metadata, not browsable content."
         type[2]: string,"null"
       deleted_at:
         type[2]: string,"null"
@@ -2057,7 +2057,7 @@ schemas:
   ReadyIssue:
     "$schema": "https://json-schema.org/draft/2020-12/schema"
     title: ReadyIssue
-    description: "Minimal issue output for ready command (bd parity).\n\nContains the ready-work context, including br's per-issue prerequisites.\nDoes NOT include: `compaction_level`, `original_size`, `dependency_count`, `dependent_count`"
+    description: "Minimal issue output for ready command (bd parity).\n\nContains the ready-work context, including agl's per-issue prerequisites.\nDoes NOT include: `compaction_level`, `original_size`, `dependency_count`, `dependent_count`"
     type: object
     properties:
       acceptance_criteria.type[2]: string,"null"
@@ -2075,7 +2075,7 @@ schemas:
       issue_type:
         "$ref": #/$defs/IssueType
       labels:
-        description: "Labels attached to the issue.\n\nAlways emitted (as `[]` when empty) so downstream consumers can filter\n`br ready --json` output on labels the same way they filter\n`br list --json` (#309)."
+        description: "Labels attached to the issue.\n\nAlways emitted (as `[]` when empty) so downstream consumers can filter\n`agl ready --json` output on labels the same way they filter\n`agl list --json` (#309)."
         type: array
         items.type: string
       notes.type[2]: string,"null"
@@ -2434,7 +2434,7 @@ schemas:
   SyncReconcileReceipt:
     "$schema": "https://json-schema.org/draft/2020-12/schema"
     title: SyncReconcileReceipt
-    description: "Versioned receipt for `br sync --reconcile` (`br.sync.reconcile.v1`).\n\nEmitted by both `--dry-run` (plan only, `applied: false`) and apply\n(`applied: true`, with the `apply` block present). Deletion is impossible\nin this mode, so `plan.deleted` is a constant `0`."
+    description: "Versioned receipt for `agl sync --reconcile` (`br.sync.reconcile.v1`).\n\nEmitted by both `--dry-run` (plan only, `applied: false`) and apply\n(`applied: true`, with the `apply` block present). Deletion is impossible\nin this mode, so `plan.deleted` is a constant `0`."
     type: object
     properties:
       schema_version:
@@ -2641,7 +2641,7 @@ schemas:
   TreeNode:
     "$schema": "https://json-schema.org/draft/2020-12/schema"
     title: TreeNode
-    description: "Row emitted by `br dep tree --json`.\n\nKeep this in sync with `cli::commands::dep::TreeNode`. The command emits a\ncompact traversal node, not the older `format::output::TreeNode` shape that\nflattened a full `Issue`."
+    description: "Row emitted by `agl dep tree --json`.\n\nKeep this in sync with `cli::commands::dep::TreeNode`. The command emits a\ncompact traversal node, not the older `format::output::TreeNode` shape that\nflattened a full `Issue`."
     type: object
     properties:
       id:
@@ -2822,14 +2822,14 @@ commands:
     shape: object
     jq_filter: .count
     error_envelope_on_stderr: false
-    notes: Ungrouped `br count --json`; scalar count under `.count`. Grouped variants use the `count --by` entry.
+    notes: Ungrouped `agl count --json`; scalar count under `.count`. Grouped variants use the `count --by` entry.
   "count --by":
     shape: object
     jq_filter: ".groups[]"
     items_at: .groups
     item_schema: CountGroup
     error_envelope_on_stderr: false
-    notes: For `br count --by <status|priority|type|assignee|label> --json`. The wrapper object also includes `total`.
+    notes: For `agl count --by <status|priority|type|assignee|label> --json`. The wrapper object also includes `total`.
   "dep list":
     shape: array
     jq_filter: ".[]"

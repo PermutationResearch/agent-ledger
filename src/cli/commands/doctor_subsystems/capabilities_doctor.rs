@@ -63,7 +63,7 @@ pub struct DoctorCapabilities {
     /// Pass-3 finding-id schema unification (`diagnostic_specificity`).
     /// Maps each emitted `check.name` value to its canonical
     /// `fm-<subsystem>-<slug>` identifier from the Phase-1
-    /// archaeology. Agents tooling around `br doctor --json` can
+    /// archaeology. Agents tooling around `agl doctor --json` can
     /// translate either way:
     ///
     /// ```jq
@@ -149,7 +149,7 @@ impl DoctorCapabilities {
             write_scopes: vec![".beads/".into(), ".doctor/".into()],
             env_vars: vec![
                 super::run_dir::ENV_RUNS_DIR,
-                "BR_NO_AUTOFLUSH",
+                "AGL_NO_AUTOFLUSH",
                 "BD_NO_AUTOFLUSH",
                 "RUST_LOG",
                 "BD_DB",
@@ -235,9 +235,9 @@ impl DoctorCapabilities {
 /// Detector registry — populated from the canonical `check_*` family
 /// in `src/cli/commands/doctor.rs`. Phase 10 cold-prober finding
 /// (`beads_rust-3idn`): a cold agent reading
-/// `br doctor capabilities --format json` previously saw `detectors:
+/// `agl doctor capabilities --format json` previously saw `detectors:
 /// []` and read it as "the contract is half-wired". This list pins
-/// the agent-visible name of every detector the flat `br doctor`
+/// the agent-visible name of every detector the flat `agl doctor`
 /// surface runs, so consumers can build allow-lists, `--only`/`--skip`
 /// selectors (future), and `--quick` parity tables against it.
 ///
@@ -502,7 +502,7 @@ const EARLY_CHOKEPOINT_FIXER_ROWS: &[FixerRow] = &[
     ),
     // Same detector and filter id as the append fixer, but a distinct
     // chokepoint op: the append path adds lines to an operator's file, while
-    // this one writes the canonical `br init` template when the file is gone
+    // this one writes the canonical `agl init` template when the file is gone
     // entirely (GitHub #501).
     (
         "doctor.inner_gitignore_create",
@@ -697,7 +697,7 @@ fn build_fixer_registry() -> Vec<FixerEntry> {
 /// Build the check-name → finding-id map from the canonical table in
 /// `super::super::doctor::CHECK_NAME_TO_FINDING_ID`. Pass-3 gap item
 /// #3 (`diagnostic_specificity`): every agent reading
-/// `br doctor --json` should be able to translate a check.name to
+/// `agl doctor --json` should be able to translate a check.name to
 /// its stable `fm-<subsystem>-<slug>` identifier without
 /// out-of-band knowledge.
 fn build_finding_id_map() -> Vec<FindingIdEntry> {

@@ -1,6 +1,6 @@
-//! Regression test for issue #252: `br show` / `br update` / `br defer` /
-//! `br sync --flush-only` intermittently reported "Issue not found" for
-//! freshly-created beads that `br list` resolved cleanly.
+//! Regression test for issue #252: `agl show` / `agl update` / `agl defer` /
+//! `agl sync --flush-only` intermittently reported "Issue not found" for
+//! freshly-created beads that `agl list` resolved cleanly.
 //!
 //! This test is intentionally phrased in behavioral terms rather than
 //! implementation details. The original failure mode involved freshly-created
@@ -74,14 +74,14 @@ fn e2e_issue_252_show_update_defer_find_all_freshly_created_beads() {
         let show = run_br(&ws, ["show", id], &format!("show_{}", id));
         assert!(
             show.status.success(),
-            "br show {} failed (issue #252): stdout={:?} stderr={:?}",
+            "agl show {} failed (issue #252): stdout={:?} stderr={:?}",
             id,
             show.stdout,
             show.stderr
         );
         assert!(
             !show.stderr.contains("Issue not found") && !show.stdout.contains("Issue not found"),
-            "br show {} reported 'Issue not found' for a freshly-created bead (issue #252): {}",
+            "agl show {} reported 'Issue not found' for a freshly-created bead (issue #252): {}",
             id,
             show.stderr
         );
@@ -95,14 +95,14 @@ fn e2e_issue_252_show_update_defer_find_all_freshly_created_beads() {
         );
         assert!(
             update.status.success(),
-            "br update {} failed (issue #252): stderr={:?}",
+            "agl update {} failed (issue #252): stderr={:?}",
             id,
             update.stderr
         );
         assert!(
             !update.stderr.contains("Issue not found")
                 && !update.stdout.contains("Issue not found"),
-            "br update {} reported 'Issue not found' (issue #252): {}",
+            "agl update {} reported 'Issue not found' (issue #252): {}",
             id,
             update.stderr
         );
@@ -116,13 +116,13 @@ fn e2e_issue_252_show_update_defer_find_all_freshly_created_beads() {
         );
         assert!(
             defer.status.success(),
-            "br defer {} failed (issue #252): stderr={:?}",
+            "agl defer {} failed (issue #252): stderr={:?}",
             id,
             defer.stderr
         );
         assert!(
             !defer.stderr.contains("issue not found") && !defer.stderr.contains("Issue not found"),
-            "br defer {} reported 'Issue not found' (issue #252): {}",
+            "agl defer {} reported 'Issue not found' (issue #252): {}",
             id,
             defer.stderr
         );
@@ -130,7 +130,7 @@ fn e2e_issue_252_show_update_defer_find_all_freshly_created_beads() {
 }
 
 /// Issue #252 flush-path repro: after creating N beads and touching them,
-/// `br sync --flush-only` must export all N to `issues.jsonl`.  The original
+/// `agl sync --flush-only` must export all N to `issues.jsonl`.  The original
 /// report observed freshly-created beads silently dropped from export
 /// because the same single-id lookup backed the export path for individual
 /// dirty-issue reads.

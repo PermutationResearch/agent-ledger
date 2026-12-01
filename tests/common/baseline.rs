@@ -18,7 +18,7 @@
 //! ```ignore
 //! let config = RegressionConfig::from_env();
 //! let baselines = BaselineStore::load_or_default(&config.baseline_file);
-//! let result = baselines.check_regression("list", "beads_rust", &comparison, &config);
+//! let result = baselines.check_regression("list", "agent_ledger", &comparison, &config);
 //! println!("{}", result);
 //! ```
 
@@ -116,7 +116,7 @@ pub struct OperationBaseline {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub rss_ratio: Option<f64>,
 
-    /// Absolute br duration in ms (for reference).
+    /// Absolute agl duration in ms (for reference).
     pub br_duration_ms: u128,
 
     /// Absolute bd duration in ms (for reference).
@@ -1268,7 +1268,7 @@ mod tests {
 
     #[test]
     fn test_regression_check_no_baseline() {
-        let result = RegressionResult::no_baseline("list", "beads_rust", 0.5, None);
+        let result = RegressionResult::no_baseline("list", "agent_ledger", 0.5, None);
         assert!(!result.is_regression);
         assert_eq!(result.status, RegressionStatus::Inconclusive);
         assert!(result.baseline_ratio.is_none());
@@ -1287,7 +1287,7 @@ mod tests {
         };
 
         // Current is 0.4 (better than baseline 0.5)
-        let result = RegressionResult::check("list", "beads_rust", 0.4, None, &baseline, &config);
+        let result = RegressionResult::check("list", "agent_ledger", 0.4, None, &baseline, &config);
         assert!(!result.is_regression);
         assert_eq!(result.status, RegressionStatus::Ok);
         assert!(result.reason.contains("faster"));
@@ -1306,7 +1306,7 @@ mod tests {
         };
 
         // Current is 0.55 (10% worse than baseline 0.5, within 20% threshold)
-        let result = RegressionResult::check("list", "beads_rust", 0.55, None, &baseline, &config);
+        let result = RegressionResult::check("list", "agent_ledger", 0.55, None, &baseline, &config);
         assert!(!result.is_regression);
         assert_eq!(result.status, RegressionStatus::Ok);
     }
@@ -1324,7 +1324,7 @@ mod tests {
         };
 
         // Current is 0.7 (40% worse than baseline 0.5, exceeds 20% threshold)
-        let result = RegressionResult::check("list", "beads_rust", 0.7, None, &baseline, &config);
+        let result = RegressionResult::check("list", "agent_ledger", 0.7, None, &baseline, &config);
         assert!(result.is_regression);
         assert_eq!(result.status, RegressionStatus::Regression);
     }

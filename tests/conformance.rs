@@ -1,7 +1,7 @@
 #![allow(clippy::all, clippy::pedantic, clippy::nursery, dead_code)]
 //! Conformance Tests: Validate br (Rust) produces identical output to bd (Go)
 //!
-//! This harness runs equivalent commands on both br and bd in isolated temp directories,
+//! This harness runs equivalent commands on both agl and bd in isolated temp directories,
 //! then compares outputs using various comparison modes.
 
 mod common;
@@ -33,7 +33,7 @@ fn get_bd_binary() -> String {
 ///
 /// Delegates to the single gate in `common::binary_discovery`, which rejects a
 /// missing binary, a `bd` that is really br, and a post-classic (Dolt-default)
-/// bd that br was never meant to match.
+/// bd that agl was never meant to match.
 pub fn bd_available() -> bool {
     common::bd_available()
 }
@@ -88,7 +88,7 @@ impl ConformanceWorkspace {
 
     pub fn new() -> Self {
         // Never under `$TMPDIR` blindly: on RCH workers it points inside this
-        // repository, and `br` would then discover the repository's own
+        // repository, and `agl` would then discover the repository's own
         // `.beads` workspace instead of the scratch one.
         let temp_dir = TempDir::new_in(common::cli::isolated_temp_root()).expect("create temp dir");
         let root = temp_dir.path().to_path_buf();
@@ -96,7 +96,7 @@ impl ConformanceWorkspace {
         let bd_root = root.join("bd_workspace");
         let log_dir = root.join("logs");
 
-        fs::create_dir_all(&br_root).expect("create br workspace");
+        fs::create_dir_all(&br_root).expect("create agl workspace");
         fs::create_dir_all(&bd_root).expect("create bd workspace");
         fs::create_dir_all(&log_dir).expect("create log dir");
 
@@ -108,7 +108,7 @@ impl ConformanceWorkspace {
         }
     }
 
-    /// Initialize both br and bd workspaces with the same explicit prefix.
+    /// Initialize both agl and bd workspaces with the same explicit prefix.
     ///
     /// The prefix is not optional: see [`CONFORMANCE_PREFIX`] for why letting
     /// each tool derive one from its own directory name makes every id
@@ -119,7 +119,7 @@ impl ConformanceWorkspace {
         (br_out, bd_out)
     }
 
-    /// Run br command in the br workspace
+    /// Run agl command in the agl workspace
     pub fn run_br<I, S>(&self, args: I, label: &str) -> CmdOutput
     where
         I: IntoIterator<Item = S>,
@@ -128,7 +128,7 @@ impl ConformanceWorkspace {
         run_br_cmd(&self.br_root, &self.log_dir, args, &format!("br_{label}"))
     }
 
-    /// Run br command in the bd workspace (to setup state)
+    /// Run agl command in the bd workspace (to setup state)
     pub fn run_br_in_bd_env<I, S>(&self, args: I, label: &str) -> CmdOutput
     where
         I: IntoIterator<Item = S>,
@@ -157,11 +157,11 @@ where
     I: IntoIterator<Item = S>,
     S: AsRef<OsStr>,
 {
-    let mut cmd = Command::new(assert_cmd::cargo::cargo_bin!("br"));
+    let mut cmd = Command::new(assert_cmd::cargo::cargo_bin!("agl"));
     cmd.current_dir(cwd);
     cmd.args(args);
     cmd.env("NO_COLOR", "1");
-    // `error`, not `debug`: `br doctor` warns (and exits 1) when RUST_LOG would
+    // `error`, not `debug`: `agl doctor` warns (and exits 1) when RUST_LOG would
     // spray tracing onto stderr, and debug output buried every failure
     // message under log lines.
     cmd.env("RUST_LOG", "error");
@@ -400,14 +400,14 @@ fn env_flag(name: &str) -> bool {
 fn sha256_hex(input: &str) -> String {
     let mut hasher = Sha256::new();
     hasher.update(input.as_bytes());
-    beads_rust::util::hex_encode(&hasher.finalize())
+    agent_ledger::util::hex_encode(&hasher.finalize())
 }
 
 #[test]
 fn conformance_content_hash_matches_length_prefixed_br_fixture() {
-    use beads_rust::model::{IssueType, Priority, Status};
+    use agent_ledger::model::{IssueType, Priority, Status};
 
-    let hash = beads_rust::util::content_hash_from_parts(
+    let hash = agent_ledger::util::content_hash_from_parts(
         "Fix authentication bug",
         Some("Users are getting logged out unexpectedly"),
         Some("Use token refresh"),
@@ -428,7 +428,7 @@ fn conformance_content_hash_matches_length_prefixed_br_fixture() {
 
     assert_eq!(
         hash, "ef08b448c7b8eb9a3c3b2facdd9fa8e0b2b420c99725629c6811f019a0a9ab87",
-        "content_hash must match the length-prefixed br fixture"
+        "content_hash must match the length-prefixed agl fixture"
     );
 }
 
@@ -744,13 +744,13 @@ where
 
 /// Count the issues in a `--json` payload, tolerating both output shapes.
 ///
-/// `beads_rust-ecr6`: br and bd do not agree on the envelope. `bd list|search
-/// --json` and `br ready --json` return a bare array, while `br list`, `br
-/// blocked`, and `br search` use wrapper objects with `issues`. Paginated
+/// `beads_rust-ecr6`: agl and bd do not agree on the envelope. `bd list|search
+/// --json` and `agl ready --json` return a bare array, while `agl list`, `agl
+/// blocked`, and `agl search` use wrapper objects with `issues`. Paginated
 /// wrappers also include `total`, `limit`, `offset`, and `has_more`. The harness compared
 /// counts with
 /// `value.as_array().map(|a| a.len()).unwrap_or(0)`, which yields **0 for every
-/// `br list --json` payload regardless of content** — so `br` looked empty
+/// `agl list --json` payload regardless of content** — so `agl` looked empty
 /// everywhere.
 ///
 /// That produced two failure modes: real mismatches wherever bd returned rows
@@ -819,7 +819,7 @@ fn normalize_value(value: &mut Value) {
                     // the normalizers in `conformance_workflows.rs` and
                     // `common/scenarios.rs`. Splitting on the first dash
                     // truncated any prefix that itself contains one — a
-                    // directory-derived prefix like `beads-rust` normalized to
+                    // directory-derived prefix like `agent-ledger` normalized to
                     // `beads-NORMALIZED`, silently discarding the rest
                     // (`beads_rust-f175`).
                     if let Some(s) = val.as_str() {
@@ -1155,7 +1155,7 @@ pub fn diff_json(br: &Value, bd: &Value) -> String {
 fn collect_diffs(br: &Value, bd: &Value, path: &str, diffs: &mut Vec<(String, String, String)>) {
     match (br, bd) {
         (Value::Object(br_map), Value::Object(bd_map)) => {
-            // Check for keys only in br
+            // Check for keys only in agl
             for key in br_map.keys() {
                 if !bd_map.contains_key(key) {
                     let key_path = format_path(path, key);
@@ -1201,7 +1201,7 @@ fn collect_diffs(br: &Value, bd: &Value, path: &str, diffs: &mut Vec<(String, St
             if br != bd {
                 diffs.push((
                     path.to_string(),
-                    format_value_short(br),
+                    format_value_short(agl),
                     format_value_short(bd),
                 ));
             }
@@ -1238,7 +1238,7 @@ fn format_value_short(val: &Value) -> String {
 // REUSABLE TEST SCENARIOS
 // ============================================================================
 
-/// A reusable test scenario that can be executed against both br and bd
+/// A reusable test scenario that can be executed against both agl and bd
 #[derive(Debug, Clone)]
 #[allow(dead_code)]
 pub struct TestScenario {
@@ -1248,7 +1248,7 @@ pub struct TestScenario {
     pub description: String,
     /// Commands to run for setup (before the test command)
     pub setup_commands: Vec<Vec<String>>,
-    /// The command to test (will be run on both br and bd)
+    /// The command to test (will be run on both agl and bd)
     pub test_command: Vec<String>,
     /// How to compare the outputs
     pub compare_mode: CompareMode,
@@ -1301,7 +1301,7 @@ impl TestScenario {
             let bd_result = workspace.run_bd(args, &format!("setup_{}", self.name));
 
             if !br_result.status.success() {
-                return Err(format!("br setup failed: {}", br_result.stderr));
+                return Err(format!("agl setup failed: {}", br_result.stderr));
             }
             if !bd_result.status.success() {
                 return Err(format!("bd setup failed: {}", bd_result.stderr));
@@ -1393,13 +1393,13 @@ fn conformance_init() {
     let workspace = ConformanceWorkspace::new();
     let (br_out, bd_out) = workspace.init_both();
 
-    assert!(br_out.status.success(), "br init failed: {}", br_out.stderr);
+    assert!(br_out.status.success(), "agl init failed: {}", br_out.stderr);
     assert!(bd_out.status.success(), "bd init failed: {}", bd_out.stderr);
 
     // Both should create .beads directories
     assert!(
         workspace.br_root.join(".beads").exists(),
-        "br did not create .beads"
+        "agl did not create .beads"
     );
     assert!(
         workspace.bd_root.join(".beads").exists(),
@@ -1424,7 +1424,7 @@ fn conformance_create_basic() {
 
     assert!(
         br_create.status.success(),
-        "br create failed: {}",
+        "agl create failed: {}",
         br_create.stderr
     );
     assert!(
@@ -1475,7 +1475,7 @@ fn conformance_create_with_type_and_priority() {
 
     assert!(
         br_create.status.success(),
-        "br create failed: {}",
+        "agl create failed: {}",
         br_create.stderr
     );
     assert!(
@@ -1488,7 +1488,7 @@ fn conformance_create_with_type_and_priority() {
     let bd_json = extract_json_payload(&bd_create.stdout);
 
     // Parse and verify specific fields
-    let br_val: Value = serde_json::from_str(&br_json).expect("br json");
+    let br_val: Value = serde_json::from_str(&br_json).expect("agl json");
     let bd_val: Value = serde_json::from_str(&bd_json).expect("bd json");
 
     // Handle both object and array outputs
@@ -1532,7 +1532,7 @@ fn conformance_list_empty() {
 
     assert!(
         br_list.status.success(),
-        "br list failed: {}",
+        "agl list failed: {}",
         br_list.stderr
     );
     assert!(
@@ -1563,7 +1563,7 @@ fn conformance_list_empty() {
 }
 
 /// INTENTIONAL DIVERGENCE: bd v0.46.0's `list --json` returns empty array even when issues exist.
-/// br's list command works correctly. This is a known bd behavioral difference.
+/// agl's list command works correctly. This is a known bd behavioral difference.
 #[test]
 #[ignore = "bd v0.46.0 list --json returns empty: known behavioral difference"]
 fn conformance_list_with_issues() {
@@ -1576,11 +1576,11 @@ fn conformance_list_with_issues() {
 
     // Create same issues in both
     workspace.run_br(["create", "Issue one"], "create1");
-    // Use br to create in bd workspace, because bd create is flaky
+    // Use agl to create in bd workspace, because bd create is flaky
     workspace.run_br_in_bd_env(["create", "Issue one"], "create1");
 
     workspace.run_br(["create", "Issue two"], "create2");
-    // Use br to create in bd workspace, because bd create is flaky
+    // Use agl to create in bd workspace, because bd create is flaky
     workspace.run_br_in_bd_env(["create", "Issue two"], "create2");
 
     let br_list = workspace.run_br(["list", "--json"], "list");
@@ -1588,7 +1588,7 @@ fn conformance_list_with_issues() {
 
     assert!(
         br_list.status.success(),
-        "br list failed: {}",
+        "agl list failed: {}",
         br_list.stderr
     );
     assert!(
@@ -1600,7 +1600,7 @@ fn conformance_list_with_issues() {
     let br_json = extract_json_payload(&br_list.stdout);
     let bd_json = extract_json_payload(&bd_list.stdout);
 
-    let br_val: Value = serde_json::from_str(&br_json).expect("br json");
+    let br_val: Value = serde_json::from_str(&br_json).expect("agl json");
     let bd_val: Value = serde_json::from_str(&bd_json).expect("bd json");
 
     let br_len = issue_count(&br_val);
@@ -1630,7 +1630,7 @@ fn conformance_ready_empty() {
 
     assert!(
         br_ready.status.success(),
-        "br ready failed: {}",
+        "agl ready failed: {}",
         br_ready.stderr
     );
     assert!(
@@ -1675,7 +1675,7 @@ fn conformance_ready_with_issues() {
 
     assert!(
         br_ready.status.success(),
-        "br ready failed: {}",
+        "agl ready failed: {}",
         br_ready.stderr
     );
     assert!(
@@ -1687,7 +1687,7 @@ fn conformance_ready_with_issues() {
     let br_json = extract_json_payload(&br_ready.stdout);
     let bd_json = extract_json_payload(&bd_ready.stdout);
 
-    let br_val: Value = serde_json::from_str(&br_json).expect("br json");
+    let br_val: Value = serde_json::from_str(&br_json).expect("agl json");
     let bd_val: Value = serde_json::from_str(&bd_json).expect("bd json");
 
     let br_len = issue_count(&br_val);
@@ -1723,24 +1723,24 @@ fn conformance_ready_with_deps() {
     assert!(bd_blocked.status.success());
 
     let br_blocker_json: Value =
-        serde_json::from_str(&extract_json_payload(&br_blocker.stdout)).expect("br json");
+        serde_json::from_str(&extract_json_payload(&br_blocker.stdout)).expect("agl json");
     let bd_blocker_json: Value =
         serde_json::from_str(&extract_json_payload(&bd_blocker.stdout)).expect("bd json");
     let br_blocked_json: Value =
-        serde_json::from_str(&extract_json_payload(&br_blocked.stdout)).expect("br json");
+        serde_json::from_str(&extract_json_payload(&br_blocked.stdout)).expect("agl json");
     let bd_blocked_json: Value =
         serde_json::from_str(&extract_json_payload(&bd_blocked.stdout)).expect("bd json");
 
-    let br_blocker_id = br_blocker_json["id"].as_str().expect("br blocker id");
+    let br_blocker_id = br_blocker_json["id"].as_str().expect("agl blocker id");
     let bd_blocker_id = bd_blocker_json["id"].as_str().expect("bd blocker id");
-    let br_blocked_id = br_blocked_json["id"].as_str().expect("br blocked id");
+    let br_blocked_id = br_blocked_json["id"].as_str().expect("agl blocked id");
     let bd_blocked_id = bd_blocked_json["id"].as_str().expect("bd blocked id");
 
     let br_dep = workspace.run_br(["dep", "add", br_blocked_id, br_blocker_id], "dep_add");
     let bd_dep = workspace.run_bd(["dep", "add", bd_blocked_id, bd_blocker_id], "dep_add");
     assert!(
         br_dep.status.success(),
-        "br dep add failed: {}",
+        "agl dep add failed: {}",
         br_dep.stderr
     );
     assert!(
@@ -1754,7 +1754,7 @@ fn conformance_ready_with_deps() {
 
     assert!(
         br_ready.status.success(),
-        "br ready failed: {}",
+        "agl ready failed: {}",
         br_ready.stderr
     );
     assert!(
@@ -1780,11 +1780,11 @@ fn conformance_ready_with_deps() {
     assert_eq!(br_ids.len(), bd_ids.len(), "ready lengths differ");
     assert!(
         br_ids.contains(&br_blocker_id),
-        "br ready should include blocker"
+        "agl ready should include blocker"
     );
     assert!(
         !br_ids.contains(&br_blocked_id),
-        "br ready should exclude blocked issue"
+        "agl ready should exclude blocked issue"
     );
     assert!(
         bd_ids.contains(&bd_blocker_id),
@@ -1819,7 +1819,7 @@ fn conformance_ready_limit() {
 
     assert!(
         br_ready.status.success(),
-        "br ready failed: {}",
+        "agl ready failed: {}",
         br_ready.stderr
     );
     assert!(
@@ -1836,7 +1836,7 @@ fn conformance_ready_limit() {
     let br_len = issue_count(&br_val);
     let bd_len = issue_count(&bd_val);
 
-    assert_eq!(br_len, 1, "br ready should honor limit");
+    assert_eq!(br_len, 1, "agl ready should honor limit");
     assert_eq!(bd_len, 1, "bd ready should honor limit");
 
     info!("conformance_ready_limit passed");
@@ -1865,7 +1865,7 @@ fn conformance_ready_filter_type() {
     let br_bug_id = serde_json::from_str::<Value>(&extract_json_payload(&br_bug.stdout))
         .ok()
         .and_then(|v| v.get("id").and_then(|id| id.as_str()).map(str::to_string))
-        .expect("br bug id");
+        .expect("agl bug id");
     let bd_bug_id = serde_json::from_str::<Value>(&extract_json_payload(&bd_bug.stdout))
         .ok()
         .and_then(|v| v.get("id").and_then(|id| id.as_str()).map(str::to_string))
@@ -1876,7 +1876,7 @@ fn conformance_ready_filter_type() {
 
     assert!(
         br_ready.status.success(),
-        "br ready failed: {}",
+        "agl ready failed: {}",
         br_ready.stderr
     );
     assert!(
@@ -1899,7 +1899,7 @@ fn conformance_ready_filter_type() {
         .filter_map(|v| v.get("id").and_then(|id| id.as_str()))
         .collect();
 
-    assert_eq!(br_ids.len(), 1, "br ready should filter to 1 bug");
+    assert_eq!(br_ids.len(), 1, "agl ready should filter to 1 bug");
     assert_eq!(bd_ids.len(), 1, "bd ready should filter to 1 bug");
     assert_eq!(br_ids[0], br_bug_id);
     assert_eq!(bd_ids[0], bd_bug_id);
@@ -1930,7 +1930,7 @@ fn conformance_ready_filter_assignee() {
     let br_assigned_id = serde_json::from_str::<Value>(&extract_json_payload(&br_assigned.stdout))
         .ok()
         .and_then(|v| v.get("id").and_then(|id| id.as_str()).map(str::to_string))
-        .expect("br assigned id");
+        .expect("agl assigned id");
     let bd_assigned_id = serde_json::from_str::<Value>(&extract_json_payload(&bd_assigned.stdout))
         .ok()
         .and_then(|v| v.get("id").and_then(|id| id.as_str()).map(str::to_string))
@@ -1941,7 +1941,7 @@ fn conformance_ready_filter_assignee() {
 
     assert!(
         br_ready.status.success(),
-        "br ready failed: {}",
+        "agl ready failed: {}",
         br_ready.stderr
     );
     assert!(
@@ -1964,7 +1964,7 @@ fn conformance_ready_filter_assignee() {
         .filter_map(|v| v.get("id").and_then(|id| id.as_str()))
         .collect();
 
-    assert_eq!(br_ids.len(), 1, "br ready should filter to 1 assignee");
+    assert_eq!(br_ids.len(), 1, "agl ready should filter to 1 assignee");
     assert_eq!(bd_ids.len(), 1, "bd ready should filter to 1 assignee");
     assert_eq!(br_ids[0], br_assigned_id);
     assert_eq!(bd_ids[0], bd_assigned_id);
@@ -1996,7 +1996,7 @@ fn conformance_ready_priority_order() {
         );
         assert!(
             br_out.status.success(),
-            "br create failed: {}",
+            "agl create failed: {}",
             br_out.stderr
         );
         assert!(
@@ -2017,7 +2017,7 @@ fn conformance_ready_priority_order() {
 
     assert!(
         br_ready.status.success(),
-        "br ready failed: {}",
+        "agl ready failed: {}",
         br_ready.stderr
     );
     assert!(
@@ -2050,19 +2050,19 @@ fn conformance_ready_priority_order() {
         })
         .unwrap_or_default();
 
-    assert_eq!(br_priorities.len(), 3, "br ready should return 3 issues");
+    assert_eq!(br_priorities.len(), 3, "agl ready should return 3 issues");
     assert_eq!(bd_priorities.len(), 3, "bd ready should return 3 issues");
 
     let br_sorted = br_priorities.windows(2).all(|w| w[0] <= w[1]);
     let bd_sorted = bd_priorities.windows(2).all(|w| w[0] <= w[1]);
 
-    assert!(br_sorted, "br priorities not sorted: {:?}", br_priorities);
+    assert!(br_sorted, "agl priorities not sorted: {:?}", br_priorities);
     assert!(bd_sorted, "bd priorities not sorted: {:?}", bd_priorities);
 
     assert_eq!(
         br_priorities,
         vec![0, 1, 2],
-        "br ready priority order mismatch"
+        "agl ready priority order mismatch"
     );
     assert_eq!(
         bd_priorities,
@@ -2090,7 +2090,7 @@ fn conformance_ready_json_shape() {
 
     assert!(
         br_ready.status.success(),
-        "br ready failed: {}",
+        "agl ready failed: {}",
         br_ready.stderr
     );
     assert!(
@@ -2103,11 +2103,11 @@ fn conformance_ready_json_shape() {
     let bd_json = extract_json_payload(&bd_ready.stdout);
 
     // Every other key matches exactly. The sole shape difference is `labels`:
-    // br emits `"labels": []` for an issue with no labels, bd v0.46.0 omits the
+    // agl emits `"labels": []` for an issue with no labels, bd v0.46.0 omits the
     // key entirely. Verified against a real bd on 2026-07-25 (`beads_rust-ecr6`).
     // Excluding just that key keeps the rest of the ready payload shape under
     // live comparison.
-    let br_val: Value = serde_json::from_str(&br_json).expect("br json");
+    let br_val: Value = serde_json::from_str(&br_json).expect("agl json");
     let bd_val: Value = serde_json::from_str(&bd_json).expect("bd json");
     let excluded = vec!["labels".to_string()];
     assert!(
@@ -2135,7 +2135,7 @@ fn conformance_blocked_empty() {
 
     assert!(
         br_blocked.status.success(),
-        "br blocked failed: {}",
+        "agl blocked failed: {}",
         br_blocked.stderr
     );
     assert!(
@@ -2179,24 +2179,24 @@ fn conformance_blocked_with_deps() {
     assert!(bd_blocked.status.success());
 
     let br_blocker_json: Value =
-        serde_json::from_str(&extract_json_payload(&br_blocker.stdout)).expect("br json");
+        serde_json::from_str(&extract_json_payload(&br_blocker.stdout)).expect("agl json");
     let bd_blocker_json: Value =
         serde_json::from_str(&extract_json_payload(&bd_blocker.stdout)).expect("bd json");
     let br_blocked_json: Value =
-        serde_json::from_str(&extract_json_payload(&br_blocked.stdout)).expect("br json");
+        serde_json::from_str(&extract_json_payload(&br_blocked.stdout)).expect("agl json");
     let bd_blocked_json: Value =
         serde_json::from_str(&extract_json_payload(&bd_blocked.stdout)).expect("bd json");
 
-    let br_blocker_id = br_blocker_json["id"].as_str().expect("br blocker id");
+    let br_blocker_id = br_blocker_json["id"].as_str().expect("agl blocker id");
     let bd_blocker_id = bd_blocker_json["id"].as_str().expect("bd blocker id");
-    let br_blocked_id = br_blocked_json["id"].as_str().expect("br blocked id");
+    let br_blocked_id = br_blocked_json["id"].as_str().expect("agl blocked id");
     let bd_blocked_id = bd_blocked_json["id"].as_str().expect("bd blocked id");
 
     let br_dep = workspace.run_br(["dep", "add", br_blocked_id, br_blocker_id], "dep_add");
     let bd_dep = workspace.run_bd(["dep", "add", bd_blocked_id, bd_blocker_id], "dep_add");
     assert!(
         br_dep.status.success(),
-        "br dep add failed: {}",
+        "agl dep add failed: {}",
         br_dep.stderr
     );
     assert!(
@@ -2210,7 +2210,7 @@ fn conformance_blocked_with_deps() {
 
     assert!(
         br_blocked_out.status.success(),
-        "br blocked failed: {}",
+        "agl blocked failed: {}",
         br_blocked_out.stderr
     );
     assert!(
@@ -2236,7 +2236,7 @@ fn conformance_blocked_with_deps() {
     assert_eq!(br_ids.len(), bd_ids.len(), "blocked lengths differ");
     assert!(
         br_ids.contains(&br_blocked_id),
-        "br blocked should include blocked issue"
+        "agl blocked should include blocked issue"
     );
     assert!(
         bd_ids.contains(&bd_blocked_id),
@@ -2263,7 +2263,7 @@ fn conformance_blocked_shows_blockers() {
     let br_blocker_id = serde_json::from_str::<Value>(&extract_json_payload(&br_blocker.stdout))
         .ok()
         .and_then(|v| v.get("id").and_then(|id| id.as_str()).map(str::to_string))
-        .expect("br blocker id");
+        .expect("agl blocker id");
     let bd_blocker_id = serde_json::from_str::<Value>(&extract_json_payload(&bd_blocker.stdout))
         .ok()
         .and_then(|v| v.get("id").and_then(|id| id.as_str()).map(str::to_string))
@@ -2271,7 +2271,7 @@ fn conformance_blocked_shows_blockers() {
     let br_blocked_id = serde_json::from_str::<Value>(&extract_json_payload(&br_blocked.stdout))
         .ok()
         .and_then(|v| v.get("id").and_then(|id| id.as_str()).map(str::to_string))
-        .expect("br blocked id");
+        .expect("agl blocked id");
     let bd_blocked_id = serde_json::from_str::<Value>(&extract_json_payload(&bd_blocked.stdout))
         .ok()
         .and_then(|v| v.get("id").and_then(|id| id.as_str()).map(str::to_string))
@@ -2281,7 +2281,7 @@ fn conformance_blocked_shows_blockers() {
     let bd_dep = workspace.run_bd(["dep", "add", &bd_blocked_id, &bd_blocker_id], "dep_add");
     assert!(
         br_dep.status.success(),
-        "br dep add failed: {}",
+        "agl dep add failed: {}",
         br_dep.stderr
     );
     assert!(
@@ -2295,7 +2295,7 @@ fn conformance_blocked_shows_blockers() {
 
     assert!(
         br_blocked_out.status.success(),
-        "br blocked failed: {}",
+        "agl blocked failed: {}",
         br_blocked_out.stderr
     );
     assert!(
@@ -2328,7 +2328,7 @@ fn conformance_blocked_shows_blockers() {
 
     assert!(
         has_blocker(&br_val, &br_blocked_id, &br_blocker_id),
-        "br blocked should list blocker"
+        "agl blocked should list blocker"
     );
     assert!(
         has_blocker(&bd_val, &bd_blocked_id, &bd_blocker_id),
@@ -2357,7 +2357,7 @@ fn conformance_blocked_multiple_blockers() {
     let br_blocker1_id = serde_json::from_str::<Value>(&extract_json_payload(&br_blocker1.stdout))
         .ok()
         .and_then(|v| v.get("id").and_then(|id| id.as_str()).map(str::to_string))
-        .expect("br blocker1 id");
+        .expect("agl blocker1 id");
     let bd_blocker1_id = serde_json::from_str::<Value>(&extract_json_payload(&bd_blocker1.stdout))
         .ok()
         .and_then(|v| v.get("id").and_then(|id| id.as_str()).map(str::to_string))
@@ -2365,7 +2365,7 @@ fn conformance_blocked_multiple_blockers() {
     let br_blocker2_id = serde_json::from_str::<Value>(&extract_json_payload(&br_blocker2.stdout))
         .ok()
         .and_then(|v| v.get("id").and_then(|id| id.as_str()).map(str::to_string))
-        .expect("br blocker2 id");
+        .expect("agl blocker2 id");
     let bd_blocker2_id = serde_json::from_str::<Value>(&extract_json_payload(&bd_blocker2.stdout))
         .ok()
         .and_then(|v| v.get("id").and_then(|id| id.as_str()).map(str::to_string))
@@ -2373,7 +2373,7 @@ fn conformance_blocked_multiple_blockers() {
     let br_blocked_id = serde_json::from_str::<Value>(&extract_json_payload(&br_blocked.stdout))
         .ok()
         .and_then(|v| v.get("id").and_then(|id| id.as_str()).map(str::to_string))
-        .expect("br blocked id");
+        .expect("agl blocked id");
     let bd_blocked_id = serde_json::from_str::<Value>(&extract_json_payload(&bd_blocked.stdout))
         .ok()
         .and_then(|v| v.get("id").and_then(|id| id.as_str()).map(str::to_string))
@@ -2386,12 +2386,12 @@ fn conformance_blocked_multiple_blockers() {
 
     assert!(
         br_dep1.status.success(),
-        "br dep1 failed: {}",
+        "agl dep1 failed: {}",
         br_dep1.stderr
     );
     assert!(
         br_dep2.status.success(),
-        "br dep2 failed: {}",
+        "agl dep2 failed: {}",
         br_dep2.stderr
     );
     assert!(
@@ -2410,7 +2410,7 @@ fn conformance_blocked_multiple_blockers() {
 
     assert!(
         br_blocked_out.status.success(),
-        "br blocked failed: {}",
+        "agl blocked failed: {}",
         br_blocked_out.stderr
     );
     assert!(
@@ -2443,11 +2443,11 @@ fn conformance_blocked_multiple_blockers() {
 
     assert!(
         has_blocker(&br_val, &br_blocked_id, &br_blocker1_id),
-        "br blocked should include blocker1"
+        "agl blocked should include blocker1"
     );
     assert!(
         has_blocker(&br_val, &br_blocked_id, &br_blocker2_id),
-        "br blocked should include blocker2"
+        "agl blocked should include blocker2"
     );
     assert!(
         has_blocker(&bd_val, &bd_blocked_id, &bd_blocker1_id),
@@ -2480,7 +2480,7 @@ fn conformance_blocked_chain() {
     let br_a_id = serde_json::from_str::<Value>(&extract_json_payload(&br_a.stdout))
         .ok()
         .and_then(|v| v.get("id").and_then(|id| id.as_str()).map(str::to_string))
-        .expect("br a id");
+        .expect("agl a id");
     let bd_a_id = serde_json::from_str::<Value>(&extract_json_payload(&bd_a.stdout))
         .ok()
         .and_then(|v| v.get("id").and_then(|id| id.as_str()).map(str::to_string))
@@ -2488,7 +2488,7 @@ fn conformance_blocked_chain() {
     let br_b_id = serde_json::from_str::<Value>(&extract_json_payload(&br_b.stdout))
         .ok()
         .and_then(|v| v.get("id").and_then(|id| id.as_str()).map(str::to_string))
-        .expect("br b id");
+        .expect("agl b id");
     let bd_b_id = serde_json::from_str::<Value>(&extract_json_payload(&bd_b.stdout))
         .ok()
         .and_then(|v| v.get("id").and_then(|id| id.as_str()).map(str::to_string))
@@ -2496,7 +2496,7 @@ fn conformance_blocked_chain() {
     let br_c_id = serde_json::from_str::<Value>(&extract_json_payload(&br_c.stdout))
         .ok()
         .and_then(|v| v.get("id").and_then(|id| id.as_str()).map(str::to_string))
-        .expect("br c id");
+        .expect("agl c id");
     let bd_c_id = serde_json::from_str::<Value>(&extract_json_payload(&bd_c.stdout))
         .ok()
         .and_then(|v| v.get("id").and_then(|id| id.as_str()).map(str::to_string))
@@ -2509,12 +2509,12 @@ fn conformance_blocked_chain() {
 
     assert!(
         br_dep1.status.success(),
-        "br dep a->b failed: {}",
+        "agl dep a->b failed: {}",
         br_dep1.stderr
     );
     assert!(
         br_dep2.status.success(),
-        "br dep b->c failed: {}",
+        "agl dep b->c failed: {}",
         br_dep2.stderr
     );
     assert!(
@@ -2533,7 +2533,7 @@ fn conformance_blocked_chain() {
 
     assert!(
         br_blocked_out.status.success(),
-        "br blocked failed: {}",
+        "agl blocked failed: {}",
         br_blocked_out.stderr
     );
     assert!(
@@ -2600,7 +2600,7 @@ fn conformance_blocked_json_shape() {
     let br_blocker_id = serde_json::from_str::<Value>(&extract_json_payload(&br_blocker.stdout))
         .ok()
         .and_then(|v| v.get("id").and_then(|id| id.as_str()).map(str::to_string))
-        .expect("br blocker id");
+        .expect("agl blocker id");
     let bd_blocker_id = serde_json::from_str::<Value>(&extract_json_payload(&bd_blocker.stdout))
         .ok()
         .and_then(|v| v.get("id").and_then(|id| id.as_str()).map(str::to_string))
@@ -2608,7 +2608,7 @@ fn conformance_blocked_json_shape() {
     let br_blocked_id = serde_json::from_str::<Value>(&extract_json_payload(&br_blocked.stdout))
         .ok()
         .and_then(|v| v.get("id").and_then(|id| id.as_str()).map(str::to_string))
-        .expect("br blocked id");
+        .expect("agl blocked id");
     let bd_blocked_id = serde_json::from_str::<Value>(&extract_json_payload(&bd_blocked.stdout))
         .ok()
         .and_then(|v| v.get("id").and_then(|id| id.as_str()).map(str::to_string))
@@ -2624,7 +2624,7 @@ fn conformance_blocked_json_shape() {
     );
     assert!(
         br_dep.status.success(),
-        "br dep add failed: {}",
+        "agl dep add failed: {}",
         br_dep.stderr
     );
     assert!(
@@ -2638,7 +2638,7 @@ fn conformance_blocked_json_shape() {
 
     assert!(
         br_blocked_out.status.success(),
-        "br blocked failed: {}",
+        "agl blocked failed: {}",
         br_blocked_out.stderr
     );
     assert!(
@@ -2647,14 +2647,14 @@ fn conformance_blocked_json_shape() {
         bd_blocked_out.stderr
     );
 
-    // br paginates `blocked --json` (`{"issues": [...], "total", "limit",
+    // agl paginates `blocked --json` (`{"issues": [...], "total", "limit",
     // "offset", "has_more"}`) while bd prints a bare array; both carry the
     // same per-issue fields (`blocked_by`, `blocked_by_count`, ...), so the
     // shape comparison is over the unwrapped issue arrays.
     let br_json = serde_json::to_string(&Value::Array(common::cli::extract_issues_array(
         &br_blocked_out.stdout,
     )))
-    .expect("serialize br blocked issues");
+    .expect("serialize agl blocked issues");
     let bd_json = serde_json::to_string(&Value::Array(common::cli::extract_issues_array(
         &bd_blocked_out.stdout,
     )))
@@ -2683,7 +2683,7 @@ fn conformance_stats() {
 
     assert!(
         br_stats.status.success(),
-        "br stats failed: {}",
+        "agl stats failed: {}",
         br_stats.stderr
     );
     assert!(
@@ -2696,7 +2696,7 @@ fn conformance_stats() {
     let br_json = extract_json_payload(&br_stats.stdout);
     let bd_json = extract_json_payload(&bd_stats.stdout);
 
-    let br_val: Value = serde_json::from_str(&br_json).expect("br json");
+    let br_val: Value = serde_json::from_str(&br_json).expect("agl json");
     let bd_val: Value = serde_json::from_str(&bd_json).expect("bd json");
 
     // Both should report same total count
@@ -2735,7 +2735,7 @@ fn conformance_sync_flush_only() {
 
     assert!(
         br_sync.status.success(),
-        "br sync failed: {}",
+        "agl sync failed: {}",
         br_sync.stderr
     );
     assert!(
@@ -2748,14 +2748,14 @@ fn conformance_sync_flush_only() {
     let br_jsonl = workspace.br_root.join(".beads").join("issues.jsonl");
     let bd_jsonl = workspace.bd_root.join(".beads").join("issues.jsonl");
 
-    assert!(br_jsonl.exists(), "br did not create issues.jsonl");
+    assert!(br_jsonl.exists(), "agl did not create issues.jsonl");
     assert!(bd_jsonl.exists(), "bd did not create issues.jsonl");
 
     // Verify JSONL files are non-empty
-    let br_content = fs::read_to_string(&br_jsonl).expect("read br jsonl");
+    let br_content = fs::read_to_string(&br_jsonl).expect("read agl jsonl");
     let bd_content = fs::read_to_string(&bd_jsonl).expect("read bd jsonl");
 
-    assert!(!br_content.trim().is_empty(), "br issues.jsonl is empty");
+    assert!(!br_content.trim().is_empty(), "agl issues.jsonl is empty");
     assert!(!bd_content.trim().is_empty(), "bd issues.jsonl is empty");
 
     // Both should have exactly 1 line (1 issue)
@@ -2821,7 +2821,7 @@ fn conformance_dependency_blocking() {
 
     assert!(
         br_dep.status.success(),
-        "br dep add failed: {}",
+        "agl dep add failed: {}",
         br_dep.stderr
     );
     assert!(
@@ -2834,7 +2834,7 @@ fn conformance_dependency_blocking() {
     let br_blocked_cmd = workspace.run_br(["blocked", "--json"], "blocked");
     let bd_blocked_cmd = workspace.run_bd(["blocked", "--json"], "blocked");
 
-    assert!(br_blocked_cmd.status.success(), "br blocked failed");
+    assert!(br_blocked_cmd.status.success(), "agl blocked failed");
     assert!(bd_blocked_cmd.status.success(), "bd blocked failed");
 
     let br_blocked_json = extract_json_payload(&br_blocked_cmd.stdout);
@@ -2910,7 +2910,7 @@ fn conformance_close_issue() {
 
     assert!(
         br_close.status.success(),
-        "br close failed: {}",
+        "agl close failed: {}",
         br_close.stderr
     );
     assert!(
@@ -2925,7 +2925,7 @@ fn conformance_close_issue() {
 
     assert!(
         br_show.status.success(),
-        "br show failed: {}",
+        "agl show failed: {}",
         br_show.stderr
     );
     assert!(
@@ -2955,7 +2955,7 @@ fn conformance_close_issue() {
     assert_eq!(
         br_issue["status"].as_str(),
         Some("closed"),
-        "br issue not closed: got {:?}",
+        "agl issue not closed: got {:?}",
         br_issue["status"]
     );
     assert_eq!(
@@ -3008,7 +3008,7 @@ fn conformance_update_issue() {
 
     assert!(
         br_update.status.success(),
-        "br update failed: {}",
+        "agl update failed: {}",
         br_update.stderr
     );
     assert!(
@@ -3082,7 +3082,7 @@ fn conformance_reopen_basic() {
 
     assert!(
         br_reopen.status.success(),
-        "br reopen failed: {}",
+        "agl reopen failed: {}",
         br_reopen.stderr
     );
     assert!(
@@ -3119,7 +3119,7 @@ fn conformance_reopen_basic() {
 }
 
 /// INTENTIONAL DIVERGENCE: bd v0.46.0's `list --type` filter returns empty array.
-/// br's type filtering works correctly. This is a known bd behavioral difference.
+/// agl's type filtering works correctly. This is a known bd behavioral difference.
 #[test]
 #[ignore = "bd v0.46.0 list --type filter returns empty: known behavioral difference"]
 fn conformance_list_by_type() {
@@ -3152,7 +3152,7 @@ fn conformance_list_by_type() {
 
     assert!(
         br_list.status.success(),
-        "br list failed: {}",
+        "agl list failed: {}",
         br_list.stderr
     );
     assert!(
@@ -3236,7 +3236,7 @@ fn conformance_show_basic() {
 
     assert!(
         br_show.status.success(),
-        "br show failed: {}",
+        "agl show failed: {}",
         br_show.stderr
     );
     assert!(
@@ -3293,7 +3293,7 @@ fn conformance_search_basic() {
 
     assert!(
         br_search.status.success(),
-        "br search failed: {}",
+        "agl search failed: {}",
         br_search.stderr
     );
     assert!(
@@ -3355,7 +3355,7 @@ fn conformance_label_basic() {
 
     assert!(
         br_add.status.success(),
-        "br label add failed: {}",
+        "agl label add failed: {}",
         br_add.stderr
     );
     assert!(
@@ -3370,7 +3370,7 @@ fn conformance_label_basic() {
 
     assert!(
         br_list.status.success(),
-        "br label list failed: {}",
+        "agl label list failed: {}",
         br_list.stderr
     );
     assert!(
@@ -3385,7 +3385,7 @@ fn conformance_label_basic() {
     // Both should have "urgent" label
     assert!(
         br_label_json.contains("urgent"),
-        "br missing 'urgent' label: {}",
+        "agl missing 'urgent' label: {}",
         br_label_json
     );
     assert!(
@@ -3446,7 +3446,7 @@ fn conformance_dep_list() {
 
     assert!(
         br_dep.status.success(),
-        "br dep add failed: {}",
+        "agl dep add failed: {}",
         br_dep.stderr
     );
     assert!(
@@ -3461,7 +3461,7 @@ fn conformance_dep_list() {
 
     assert!(
         br_list.status.success(),
-        "br dep list failed: {}",
+        "agl dep list failed: {}",
         br_list.stderr
     );
     assert!(
@@ -3533,7 +3533,7 @@ fn conformance_count_basic() {
 
     assert!(
         br_count.status.success(),
-        "br count failed: {}",
+        "agl count failed: {}",
         br_count.stderr
     );
     assert!(
@@ -3593,7 +3593,7 @@ fn conformance_delete_issue() {
         .or_else(|| bd_val[0]["id"].as_str())
         .unwrap();
 
-    // Delete issues (bd requires --force to actually delete, br doesn't)
+    // Delete issues (bd requires --force to actually delete, agl doesn't)
     let br_delete = workspace.run_br(["delete", br_id, "--reason", "test deletion"], "delete");
     let bd_delete = workspace.run_bd(
         ["delete", bd_id, "--reason", "test deletion", "--force"],
@@ -3602,7 +3602,7 @@ fn conformance_delete_issue() {
 
     assert!(
         br_delete.status.success(),
-        "br delete failed: {}",
+        "agl delete failed: {}",
         br_delete.stderr
     );
     assert!(
@@ -3674,7 +3674,7 @@ fn conformance_delete_creates_tombstone() {
     assert_eq!(
         br_show.status.success(),
         bd_show.status.success(),
-        "show tombstone behavior differs: br success={}, bd success={}",
+        "show tombstone behavior differs: agl success={}, bd success={}",
         br_show.status.success(),
         bd_show.status.success()
     );
@@ -3757,7 +3757,7 @@ fn conformance_delete_already_deleted_error() {
     assert_eq!(
         br_delete.status.success(),
         bd_delete.status.success(),
-        "delete already deleted behavior differs: br success={}, bd success={}",
+        "delete already deleted behavior differs: agl success={}, bd success={}",
         br_delete.status.success(),
         bd_delete.status.success()
     );
@@ -3802,7 +3802,7 @@ fn conformance_delete_with_dependents() {
     assert_eq!(
         br_show.status.success(),
         bd_show.status.success(),
-        "child visibility differs after parent delete: br success={}, bd success={}",
+        "child visibility differs after parent delete: agl success={}, bd success={}",
         br_show.status.success(),
         bd_show.status.success()
     );
@@ -3895,7 +3895,7 @@ fn conformance_dep_remove() {
 
     assert!(
         br_rm.status.success(),
-        "br dep remove failed: {}",
+        "agl dep remove failed: {}",
         br_rm.stderr
     );
     assert!(
@@ -3957,7 +3957,7 @@ fn conformance_sync_import() {
     let br_dst_jsonl = import_workspace.br_root.join(".beads").join("issues.jsonl");
     let bd_dst_jsonl = import_workspace.bd_root.join(".beads").join("issues.jsonl");
 
-    fs::copy(&br_src_jsonl, &br_dst_jsonl).expect("copy br jsonl");
+    fs::copy(&br_src_jsonl, &br_dst_jsonl).expect("copy agl jsonl");
     fs::copy(&bd_src_jsonl, &bd_dst_jsonl).expect("copy bd jsonl");
 
     // Import
@@ -3966,7 +3966,7 @@ fn conformance_sync_import() {
 
     assert!(
         br_import.status.success(),
-        "br import failed: {}",
+        "agl import failed: {}",
         br_import.stderr
     );
     assert!(
@@ -4062,7 +4062,7 @@ fn conformance_sync_roundtrip() {
     let br_jsonl_path = workspace.br_root.join(".beads").join("issues.jsonl");
     let bd_jsonl_path = workspace.bd_root.join(".beads").join("issues.jsonl");
 
-    let br_jsonl = fs::read_to_string(&br_jsonl_path).expect("read br jsonl");
+    let br_jsonl = fs::read_to_string(&br_jsonl_path).expect("read agl jsonl");
     let bd_jsonl = fs::read_to_string(&bd_jsonl_path).expect("read bd jsonl");
 
     // Verify same number of lines (issues)
@@ -4076,11 +4076,11 @@ fn conformance_sync_roundtrip() {
     );
     assert_eq!(br_lines, 2, "expected 2 lines in JSONL");
 
-    // Parse JSONL and collect titles (order may differ between br and bd)
+    // Parse JSONL and collect titles (order may differ between agl and bd)
     let br_titles: HashSet<String> = br_jsonl
         .lines()
         .map(|line| {
-            let val: Value = serde_json::from_str(line).expect("parse br line");
+            let val: Value = serde_json::from_str(line).expect("parse agl line");
             val["title"].as_str().unwrap_or("").to_string()
         })
         .collect();
@@ -4105,7 +4105,7 @@ fn conformance_sync_roundtrip() {
     let br_dst_jsonl = import_workspace.br_root.join(".beads").join("issues.jsonl");
     let bd_dst_jsonl = import_workspace.bd_root.join(".beads").join("issues.jsonl");
 
-    fs::copy(&br_jsonl_path, &br_dst_jsonl).expect("copy br jsonl");
+    fs::copy(&br_jsonl_path, &br_dst_jsonl).expect("copy agl jsonl");
     fs::copy(&bd_jsonl_path, &bd_dst_jsonl).expect("copy bd jsonl");
 
     import_workspace.run_br(["sync", "--import-only"], "import");
@@ -4203,25 +4203,25 @@ fn conformance_sync_flush_single_issue() {
     let br_sync = workspace.run_br(["sync", "--flush-only"], "flush");
     let bd_sync = workspace.run_bd(["sync", "--flush-only"], "flush");
 
-    assert!(br_sync.status.success(), "br flush failed");
+    assert!(br_sync.status.success(), "agl flush failed");
     assert!(bd_sync.status.success(), "bd flush failed");
 
     // Read JSONL files
     let br_jsonl = workspace.br_root.join(".beads").join("issues.jsonl");
     let bd_jsonl = workspace.bd_root.join(".beads").join("issues.jsonl");
 
-    let br_content = fs::read_to_string(&br_jsonl).expect("read br jsonl");
+    let br_content = fs::read_to_string(&br_jsonl).expect("read agl jsonl");
     let bd_content = fs::read_to_string(&bd_jsonl).expect("read bd jsonl");
 
     // Both should have exactly 1 non-empty line
     let br_lines: Vec<&str> = br_content.lines().filter(|l| !l.is_empty()).collect();
     let bd_lines: Vec<&str> = bd_content.lines().filter(|l| !l.is_empty()).collect();
 
-    assert_eq!(br_lines.len(), 1, "br should have 1 line");
+    assert_eq!(br_lines.len(), 1, "agl should have 1 line");
     assert_eq!(bd_lines.len(), 1, "bd should have 1 line");
 
     // Parse and verify titles match
-    let br_val: Value = serde_json::from_str(br_lines[0]).expect("parse br jsonl");
+    let br_val: Value = serde_json::from_str(br_lines[0]).expect("parse agl jsonl");
     let bd_val: Value = serde_json::from_str(bd_lines[0]).expect("parse bd jsonl");
 
     assert_eq!(
@@ -4258,14 +4258,14 @@ fn conformance_sync_flush_many_issues() {
     let br_sync = workspace.run_br(["sync", "--flush-only"], "flush");
     let bd_sync = workspace.run_bd(["sync", "--flush-only"], "flush");
 
-    assert!(br_sync.status.success(), "br flush failed");
+    assert!(br_sync.status.success(), "agl flush failed");
     assert!(bd_sync.status.success(), "bd flush failed");
 
     // Read and count lines
     let br_jsonl = workspace.br_root.join(".beads").join("issues.jsonl");
     let bd_jsonl = workspace.bd_root.join(".beads").join("issues.jsonl");
 
-    let br_content = fs::read_to_string(&br_jsonl).expect("read br jsonl");
+    let br_content = fs::read_to_string(&br_jsonl).expect("read agl jsonl");
     let bd_content = fs::read_to_string(&bd_jsonl).expect("read bd jsonl");
 
     let br_lines = br_content.lines().filter(|l| !l.is_empty()).count();
@@ -4310,21 +4310,21 @@ fn conformance_sync_flush_with_dependencies() {
     let br_sync = workspace.run_br(["sync", "--flush-only"], "flush");
     let bd_sync = workspace.run_bd(["sync", "--flush-only"], "flush");
 
-    assert!(br_sync.status.success(), "br flush failed");
+    assert!(br_sync.status.success(), "agl flush failed");
     assert!(bd_sync.status.success(), "bd flush failed");
 
     // Read JSONL and verify dependency data exists
     let br_jsonl = workspace.br_root.join(".beads").join("issues.jsonl");
     let bd_jsonl = workspace.bd_root.join(".beads").join("issues.jsonl");
 
-    let br_content = fs::read_to_string(&br_jsonl).expect("read br jsonl");
+    let br_content = fs::read_to_string(&br_jsonl).expect("read agl jsonl");
     let bd_content = fs::read_to_string(&bd_jsonl).expect("read bd jsonl");
 
     // Both should have 2 issues
     let br_lines = br_content.lines().filter(|l| !l.is_empty()).count();
     let bd_lines = bd_content.lines().filter(|l| !l.is_empty()).count();
 
-    assert_eq!(br_lines, 2, "br should have 2 lines");
+    assert_eq!(br_lines, 2, "agl should have 2 lines");
     assert_eq!(bd_lines, 2, "bd should have 2 lines");
 
     // Check if dependencies are exported (implementation varies - just verify structure)
@@ -4361,14 +4361,14 @@ fn conformance_sync_flush_with_labels() {
     let br_sync = workspace.run_br(["sync", "--flush-only"], "flush");
     let bd_sync = workspace.run_bd(["sync", "--flush-only"], "flush");
 
-    assert!(br_sync.status.success(), "br flush failed");
+    assert!(br_sync.status.success(), "agl flush failed");
     assert!(bd_sync.status.success(), "bd flush failed");
 
     // Read and verify JSONL has label data
     let br_jsonl = workspace.br_root.join(".beads").join("issues.jsonl");
     let bd_jsonl = workspace.bd_root.join(".beads").join("issues.jsonl");
 
-    let br_content = fs::read_to_string(&br_jsonl).expect("read br jsonl");
+    let br_content = fs::read_to_string(&br_jsonl).expect("read agl jsonl");
     let bd_content = fs::read_to_string(&bd_jsonl).expect("read bd jsonl");
 
     // Parse and check labels field
@@ -4428,7 +4428,7 @@ fn conformance_sync_flush_jsonl_line_format() {
     let br_jsonl = workspace.br_root.join(".beads").join("issues.jsonl");
     let bd_jsonl = workspace.bd_root.join(".beads").join("issues.jsonl");
 
-    let br_content = fs::read_to_string(&br_jsonl).expect("read br jsonl");
+    let br_content = fs::read_to_string(&br_jsonl).expect("read agl jsonl");
     let bd_content = fs::read_to_string(&bd_jsonl).expect("read bd jsonl");
 
     // Each line should be valid JSON
@@ -4489,14 +4489,14 @@ fn conformance_sync_flush_with_comments() {
     let br_sync = workspace.run_br(["sync", "--flush-only"], "flush");
     let bd_sync = workspace.run_bd(["sync", "--flush-only"], "flush");
 
-    assert!(br_sync.status.success(), "br flush failed");
+    assert!(br_sync.status.success(), "agl flush failed");
     assert!(bd_sync.status.success(), "bd flush failed");
 
     // Read JSONL
     let br_jsonl = workspace.br_root.join(".beads").join("issues.jsonl");
     let bd_jsonl = workspace.bd_root.join(".beads").join("issues.jsonl");
 
-    let br_content = fs::read_to_string(&br_jsonl).expect("read br jsonl");
+    let br_content = fs::read_to_string(&br_jsonl).expect("read agl jsonl");
     let bd_content = fs::read_to_string(&bd_jsonl).expect("read bd jsonl");
 
     // Verify files were created with content
@@ -4521,7 +4521,7 @@ fn conformance_sync_import_empty_jsonl() {
     let br_jsonl = workspace.br_root.join(".beads").join("issues.jsonl");
     let bd_jsonl = workspace.bd_root.join(".beads").join("issues.jsonl");
 
-    fs::write(&br_jsonl, "").expect("write br jsonl");
+    fs::write(&br_jsonl, "").expect("write agl jsonl");
     fs::write(&bd_jsonl, "").expect("write bd jsonl");
 
     // Import empty file
@@ -4584,14 +4584,14 @@ fn conformance_sync_import_single_issue() {
     let br_dst = import_workspace.br_root.join(".beads").join("issues.jsonl");
     let bd_dst = import_workspace.bd_root.join(".beads").join("issues.jsonl");
 
-    fs::copy(&br_src, &br_dst).expect("copy br jsonl");
+    fs::copy(&br_src, &br_dst).expect("copy agl jsonl");
     fs::copy(&bd_src, &bd_dst).expect("copy bd jsonl");
 
     // Import
     let br_import = import_workspace.run_br(["sync", "--import-only"], "import");
     let bd_import = import_workspace.run_bd(["sync", "--import-only"], "import");
 
-    assert!(br_import.status.success(), "br import failed");
+    assert!(br_import.status.success(), "agl import failed");
     assert!(bd_import.status.success(), "bd import failed");
 
     // Verify 1 issue imported
@@ -4645,13 +4645,13 @@ fn conformance_sync_import_many_issues() {
     let br_dst = import_workspace.br_root.join(".beads").join("issues.jsonl");
     let bd_dst = import_workspace.bd_root.join(".beads").join("issues.jsonl");
 
-    fs::copy(&br_src, &br_dst).expect("copy br jsonl");
+    fs::copy(&br_src, &br_dst).expect("copy agl jsonl");
     fs::copy(&bd_src, &bd_dst).expect("copy bd jsonl");
 
     let br_import = import_workspace.run_br(["sync", "--import-only"], "import");
     let bd_import = import_workspace.run_bd(["sync", "--import-only"], "import");
 
-    assert!(br_import.status.success(), "br import failed");
+    assert!(br_import.status.success(), "agl import failed");
     assert!(bd_import.status.success(), "bd import failed");
 
     // Verify 10 issues imported
@@ -4708,7 +4708,7 @@ fn conformance_sync_import_updates_existing() {
     let br_import = workspace.run_br(["sync", "--import-only"], "import");
     let bd_import = workspace.run_bd(["sync", "--import-only"], "import");
 
-    assert!(br_import.status.success(), "br import failed");
+    assert!(br_import.status.success(), "agl import failed");
     assert!(bd_import.status.success(), "bd import failed");
 
     // Should still have 1 issue
@@ -4781,7 +4781,7 @@ fn conformance_sync_roundtrip_preserves_all_fields() {
     let br_dst = import_workspace.br_root.join(".beads").join("issues.jsonl");
     let bd_dst = import_workspace.bd_root.join(".beads").join("issues.jsonl");
 
-    fs::copy(&br_src, &br_dst).expect("copy br jsonl");
+    fs::copy(&br_src, &br_dst).expect("copy agl jsonl");
     fs::copy(&bd_src, &bd_dst).expect("copy bd jsonl");
 
     import_workspace.run_br(["sync", "--import-only"], "import");
@@ -4796,11 +4796,11 @@ fn conformance_sync_roundtrip_preserves_all_fields() {
     let bd_val: Value =
         serde_json::from_str(&extract_json_payload(&bd_list.stdout)).expect("parse bd");
 
-    // Check fields preserved. `br list --json` wraps its rows in a paginated
+    // Check fields preserved. `agl list --json` wraps its rows in a paginated
     // object, so index through `issue_items` rather than `[0]`.
     let br_issues = issue_items(&br_val);
     let bd_issues = issue_items(&bd_val);
-    assert!(!br_issues.is_empty(), "br returned no issues after import");
+    assert!(!br_issues.is_empty(), "agl returned no issues after import");
     assert!(!bd_issues.is_empty(), "bd returned no issues after import");
     let br_issue = &br_issues[0];
     let bd_issue = &bd_issues[0];
@@ -4841,7 +4841,7 @@ fn conformance_sync_roundtrip_unicode() {
     let br_dst = import_workspace.br_root.join(".beads").join("issues.jsonl");
     let bd_dst = import_workspace.bd_root.join(".beads").join("issues.jsonl");
 
-    fs::copy(&br_src, &br_dst).expect("copy br jsonl");
+    fs::copy(&br_src, &br_dst).expect("copy agl jsonl");
     fs::copy(&bd_src, &bd_dst).expect("copy bd jsonl");
 
     import_workspace.run_br(["sync", "--import-only"], "import");
@@ -4859,14 +4859,14 @@ fn conformance_sync_roundtrip_unicode() {
     // Check unicode survived
     let br_issues = issue_items(&br_val);
     let bd_issues = issue_items(&bd_val);
-    assert!(!br_issues.is_empty(), "br returned no issues after import");
+    assert!(!br_issues.is_empty(), "agl returned no issues after import");
     assert!(!bd_issues.is_empty(), "bd returned no issues after import");
     let br_title = br_issues[0]["title"].as_str().unwrap_or("");
     let bd_title = bd_issues[0]["title"].as_str().unwrap_or("");
 
-    assert!(br_title.contains("你好"), "br should preserve Chinese");
+    assert!(br_title.contains("你好"), "agl should preserve Chinese");
     assert!(bd_title.contains("你好"), "bd should preserve Chinese");
-    assert!(br_title.contains("🎉"), "br should preserve emoji");
+    assert!(br_title.contains("🎉"), "agl should preserve emoji");
     assert!(bd_title.contains("🎉"), "bd should preserve emoji");
 
     info!("conformance_sync_roundtrip_unicode passed");
@@ -4894,7 +4894,7 @@ fn conformance_sync_roundtrip_special_chars() {
     let br_jsonl = workspace.br_root.join(".beads").join("issues.jsonl");
     let bd_jsonl = workspace.bd_root.join(".beads").join("issues.jsonl");
 
-    let br_content = fs::read_to_string(&br_jsonl).expect("read br jsonl");
+    let br_content = fs::read_to_string(&br_jsonl).expect("read agl jsonl");
     let bd_content = fs::read_to_string(&bd_jsonl).expect("read bd jsonl");
 
     // Both should be valid JSON
@@ -4907,14 +4907,14 @@ fn conformance_sync_roundtrip_special_chars() {
     let br_title = br_val["title"].as_str().unwrap_or("");
     let bd_title = bd_val["title"].as_str().unwrap_or("");
 
-    assert!(br_title.contains("quotes"), "br should preserve quotes");
+    assert!(br_title.contains("quotes"), "agl should preserve quotes");
     assert!(bd_title.contains("quotes"), "bd should preserve quotes");
 
     info!("conformance_sync_roundtrip_special_chars passed");
 }
 
 // --- sync --status tests ---
-// NOTE: bd does not support `sync --status` flag. These tests verify br behavior only.
+// NOTE: bd does not support `sync --status` flag. These tests verify agl behavior only.
 
 #[test]
 fn conformance_sync_status_clean() {
@@ -4930,13 +4930,13 @@ fn conformance_sync_status_clean() {
 
     workspace.run_br(["sync", "--flush-only"], "flush");
 
-    // Check status - br only (bd doesn't support --status flag)
+    // Check status - agl only (bd doesn't support --status flag)
     let br_status = workspace.run_br(["sync", "--status"], "status");
 
-    assert!(br_status.status.success(), "br status failed");
+    assert!(br_status.status.success(), "agl status failed");
 
     // Log status output
-    info!("br status: {}", br_status.stdout);
+    info!("agl status: {}", br_status.stdout);
 
     // Known difference: bd does not support `sync --status`
     // bd uses different sync architecture without status checking
@@ -4958,18 +4958,18 @@ fn conformance_sync_status_json_output() {
 
     workspace.run_br(["sync", "--flush-only"], "flush");
 
-    // Check status with JSON - br only (bd doesn't support --status flag)
+    // Check status with JSON - agl only (bd doesn't support --status flag)
     let br_status = workspace.run_br(["sync", "--status", "--json"], "status_json");
 
-    assert!(br_status.status.success(), "br status --json failed");
+    assert!(br_status.status.success(), "agl status --json failed");
 
     // Verify JSON output
     let br_json = extract_json_payload(&br_status.stdout);
     let _br_val: Value =
-        serde_json::from_str(&br_json).expect("br status --json should produce valid JSON");
+        serde_json::from_str(&br_json).expect("agl status --json should produce valid JSON");
 
     // Known difference: bd does not support `sync --status`
-    // Only br provides status checking functionality
+    // Only agl provides status checking functionality
 
     info!("conformance_sync_status_json_output passed");
 }
@@ -5000,19 +5000,19 @@ fn conformance_sync_large_description() {
     let br_sync = workspace.run_br(["sync", "--flush-only"], "flush");
     let bd_sync = workspace.run_bd(["sync", "--flush-only"], "flush");
 
-    assert!(br_sync.status.success(), "br flush large desc failed");
+    assert!(br_sync.status.success(), "agl flush large desc failed");
     assert!(bd_sync.status.success(), "bd flush large desc failed");
 
     // Verify JSONL created
     let br_jsonl = workspace.br_root.join(".beads").join("issues.jsonl");
     let bd_jsonl = workspace.bd_root.join(".beads").join("issues.jsonl");
 
-    let br_content = fs::read_to_string(&br_jsonl).expect("read br jsonl");
+    let br_content = fs::read_to_string(&br_jsonl).expect("read agl jsonl");
     let bd_content = fs::read_to_string(&bd_jsonl).expect("read bd jsonl");
 
     // Both should be valid JSON
     let br_val: Value = serde_json::from_str(br_content.lines().next().unwrap())
-        .expect("br large desc should be valid JSON");
+        .expect("agl large desc should be valid JSON");
     let bd_val: Value = serde_json::from_str(bd_content.lines().next().unwrap())
         .expect("bd large desc should be valid JSON");
 
@@ -5022,7 +5022,7 @@ fn conformance_sync_large_description() {
 
     assert!(
         br_desc.len() >= 9000,
-        "br should preserve large description"
+        "agl should preserve large description"
     );
     assert!(
         bd_desc.len() >= 9000,
@@ -5091,7 +5091,7 @@ fn conformance_init_reinit() {
     assert_eq!(
         br_reinit.status.success(),
         bd_reinit.status.success(),
-        "reinit behavior differs: br success={}, bd success={}",
+        "reinit behavior differs: agl success={}, bd success={}",
         br_reinit.status.success(),
         bd_reinit.status.success()
     );
@@ -5158,20 +5158,20 @@ fn conformance_init_creates_beads_dir() {
 
     workspace.init_both();
 
-    // .beads/beads.db should exist for br
+    // .beads/beads.db should exist for agl
     assert!(
         workspace.br_root.join(".beads").join("beads.db").exists(),
-        "br did not create .beads/beads.db"
+        "agl did not create .beads/beads.db"
     );
     // .beads/issues.db should exist for bd (assuming bd uses issues.db, or check what it creates)
     // Actually, checking if *any* .db file exists might be safer if we don't control bd version
     // But let's assume issues.db for now as per previous test code, or update if we know bd uses beads.db too.
     // If bd fails this assertion, we know bd behavior.
-    // The panic was "br did not create .beads/issues.db", so br uses beads.db (as verified by config).
+    // The panic was "agl did not create .beads/issues.db", so agl uses beads.db (as verified by config).
     // I will change it to beads.db for br.
 
     // For bd, let's keep issues.db check if it passes, or maybe it also uses beads.db?
-    // The previous run failed on br check.
+    // The previous run failed on agl check.
     assert!(
         workspace.bd_root.join(".beads").join("issues.db").exists()
             || workspace.bd_root.join(".beads").join("beads.db").exists(),
@@ -5200,7 +5200,7 @@ fn conformance_init_json_output() {
 
     assert!(
         br_init.status.success(),
-        "br init --json failed: {}",
+        "agl init --json failed: {}",
         br_init.stderr
     );
     assert!(
@@ -5209,11 +5209,11 @@ fn conformance_init_json_output() {
         bd_init.stderr
     );
 
-    // Classic bd 0.46.0 emits setup prose even with --json. br's InitResult
+    // Classic bd 0.46.0 emits setup prose even with --json. agl's InitResult
     // is a stricter robot contract; both tools must still initialize usable DBs.
     let br_val: Value = serde_json::from_str(&br_init.stdout).unwrap_or_else(|error| {
         panic!(
-            "br init stdout must be one complete JSON value: {error}\n{}",
+            "agl init stdout must be one complete JSON value: {error}\n{}",
             br_init.stdout
         )
     });
@@ -5276,7 +5276,7 @@ fn conformance_init_config() {
 
     assert!(
         br_config_path.exists(),
-        "br config.yaml missing at {}",
+        "agl config.yaml missing at {}",
         br_config_path.display()
     );
     assert!(
@@ -5285,10 +5285,10 @@ fn conformance_init_config() {
         bd_config_path.display()
     );
 
-    let br_config = fs::read_to_string(&br_config_path).expect("read br config.yaml");
+    let br_config = fs::read_to_string(&br_config_path).expect("read agl config.yaml");
     let bd_config = fs::read_to_string(&bd_config_path).expect("read bd config.yaml");
 
-    assert!(!br_config.trim().is_empty(), "br config.yaml is empty");
+    assert!(!br_config.trim().is_empty(), "agl config.yaml is empty");
     assert!(!bd_config.trim().is_empty(), "bd config.yaml is empty");
 
     let br_yaml: Result<YamlValue, _> = serde_yml::from_str(&br_config);
@@ -5297,7 +5297,7 @@ fn conformance_init_config() {
     assert_eq!(
         br_yaml.is_ok(),
         bd_yaml.is_ok(),
-        "config YAML validity differs: br ok={}, bd ok={}",
+        "config YAML validity differs: agl ok={}, bd ok={}",
         br_yaml.is_ok(),
         bd_yaml.is_ok()
     );
@@ -5323,7 +5323,7 @@ fn conformance_init_metadata() {
 
     assert!(
         br_metadata_path.exists(),
-        "br metadata.json missing at {}",
+        "agl metadata.json missing at {}",
         br_metadata_path.display()
     );
     assert!(
@@ -5332,7 +5332,7 @@ fn conformance_init_metadata() {
         bd_metadata_path.display()
     );
 
-    let br_metadata = fs::read_to_string(&br_metadata_path).expect("read br metadata.json");
+    let br_metadata = fs::read_to_string(&br_metadata_path).expect("read agl metadata.json");
     let bd_metadata = fs::read_to_string(&bd_metadata_path).expect("read bd metadata.json");
 
     let result = compare_json(&br_metadata, &bd_metadata, &CompareMode::ExactJson);
@@ -5352,9 +5352,9 @@ fn conformance_create_all_types() {
     let workspace = ConformanceWorkspace::new();
     workspace.init_both();
 
-    // Only test types supported by both br and bd
+    // Only test types supported by both agl and bd
     // bd supports: bug, feature, task, epic, chore
-    // br supports: bug, feature, task, epic, chore, docs, question
+    // agl supports: bug, feature, task, epic, chore, docs, question
     let types = ["bug", "feature", "task", "epic", "chore"];
 
     for issue_type in types {
@@ -5370,7 +5370,7 @@ fn conformance_create_all_types() {
 
         assert!(
             br_create.status.success(),
-            "br create --type {} failed: {}",
+            "agl create --type {} failed: {}",
             issue_type,
             br_create.stderr
         );
@@ -5423,7 +5423,7 @@ fn conformance_create_all_priorities() {
 
         assert!(
             br_create.status.success(),
-            "br create --priority {} failed: {}",
+            "agl create --priority {} failed: {}",
             priority,
             br_create.stderr
         );
@@ -5477,7 +5477,7 @@ fn conformance_create_with_assignee() {
 
     assert!(
         br_create.status.success(),
-        "br create failed: {}",
+        "agl create failed: {}",
         br_create.stderr
     );
     assert!(
@@ -5529,7 +5529,7 @@ fn conformance_create_with_description() {
 
     assert!(
         br_create.status.success(),
-        "br create failed: {}",
+        "agl create failed: {}",
         br_create.stderr
     );
     assert!(
@@ -5583,7 +5583,7 @@ fn conformance_create_unicode_title() {
 
         assert!(
             br_create.status.success(),
-            "br create unicode failed for '{}': {}",
+            "agl create unicode failed for '{}': {}",
             title,
             br_create.stderr
         );
@@ -5640,7 +5640,7 @@ fn conformance_create_special_chars() {
 
         assert!(
             br_create.status.success(),
-            "br create special failed for '{}': {}",
+            "agl create special failed for '{}': {}",
             title,
             br_create.stderr
         );
@@ -5689,7 +5689,7 @@ fn conformance_create_very_long_title() {
 
     assert!(
         br_create.status.success(),
-        "br create long title failed: {}",
+        "agl create long title failed: {}",
         br_create.stderr
     );
     assert!(
@@ -5738,7 +5738,7 @@ fn conformance_create_empty_title_error() {
     assert_eq!(
         br_create.status.success(),
         bd_create.status.success(),
-        "empty title behavior differs: br success={}, bd success={}",
+        "empty title behavior differs: agl success={}, bd success={}",
         br_create.status.success(),
         bd_create.status.success()
     );
@@ -5782,7 +5782,7 @@ fn conformance_create_with_external_ref() {
 
     assert!(
         br_create.status.success(),
-        "br create failed: {}",
+        "agl create failed: {}",
         br_create.stderr
     );
     assert!(
@@ -5834,7 +5834,7 @@ fn conformance_create_invalid_priority_error() {
     assert_eq!(
         br_create.status.success(),
         bd_create.status.success(),
-        "invalid priority behavior differs: br success={}, bd success={}",
+        "invalid priority behavior differs: agl success={}, bd success={}",
         br_create.status.success(),
         bd_create.status.success()
     );
@@ -5847,7 +5847,7 @@ fn conformance_create_invalid_priority_error() {
 }
 
 /// INTENTIONAL DIVERGENCE: bd v0.46.0's `list --status closed --json` returns invalid JSON.
-/// br's status filtering works correctly. This is a known bd behavioral difference.
+/// agl's status filtering works correctly. This is a known bd behavioral difference.
 #[test]
 #[ignore = "bd v0.46.0 list --status filter returns invalid JSON: known behavioral difference"]
 fn conformance_list_filter_status_closed() {
@@ -5884,7 +5884,7 @@ fn conformance_list_filter_status_closed() {
 
     assert!(
         br_list.status.success(),
-        "br list closed failed: {}",
+        "agl list closed failed: {}",
         br_list.stderr
     );
     assert!(
@@ -5913,7 +5913,7 @@ fn conformance_list_filter_status_closed() {
 }
 
 /// INTENTIONAL DIVERGENCE: bd v0.46.0's `list --assignee` filter returns empty array.
-/// br's assignee filtering works correctly. This is a known bd behavioral difference.
+/// agl's assignee filtering works correctly. This is a known bd behavioral difference.
 #[test]
 #[ignore = "bd v0.46.0 list --assignee filter returns empty: known behavioral difference"]
 fn conformance_list_filter_assignee() {
@@ -5953,7 +5953,7 @@ fn conformance_list_filter_assignee() {
 
     assert!(
         br_list.status.success(),
-        "br list assignee failed: {}",
+        "agl list assignee failed: {}",
         br_list.stderr
     );
     assert!(
@@ -5982,7 +5982,7 @@ fn conformance_list_filter_assignee() {
 }
 
 /// INTENTIONAL DIVERGENCE: bd v0.46.0's `list --limit` returns empty array.
-/// br's limit filtering works correctly. This is a known bd behavioral difference.
+/// agl's limit filtering works correctly. This is a known bd behavioral difference.
 #[test]
 #[ignore = "bd v0.46.0 list --limit returns empty: known behavioral difference"]
 fn conformance_list_limit() {
@@ -6005,7 +6005,7 @@ fn conformance_list_limit() {
 
     assert!(
         br_list.status.success(),
-        "br list limit failed: {}",
+        "agl list limit failed: {}",
         br_list.stderr
     );
     assert!(
@@ -6034,7 +6034,7 @@ fn conformance_list_limit() {
 }
 
 /// INTENTIONAL DIVERGENCE: bd v0.46.0's `list --status open --json` returns invalid JSON.
-/// br's status filtering works correctly. This is a known bd behavioral difference.
+/// agl's status filtering works correctly. This is a known bd behavioral difference.
 #[test]
 #[ignore = "bd v0.46.0 list --status filter returns invalid JSON: known behavioral difference"]
 fn conformance_list_filter_status_open() {
@@ -6074,7 +6074,7 @@ fn conformance_list_filter_status_open() {
 
     assert!(
         br_list.status.success(),
-        "br list open failed: {}",
+        "agl list open failed: {}",
         br_list.stderr
     );
     assert!(
@@ -6103,7 +6103,7 @@ fn conformance_list_filter_status_open() {
 }
 
 /// INTENTIONAL DIVERGENCE: bd v0.46.0's `list --status in_progress --json` returns invalid JSON.
-/// br's status filtering works correctly. This is a known bd behavioral difference.
+/// agl's status filtering works correctly. This is a known bd behavioral difference.
 #[test]
 #[ignore = "bd v0.46.0 list --status filter returns invalid JSON: known behavioral difference"]
 fn conformance_list_filter_status_in_progress() {
@@ -6147,7 +6147,7 @@ fn conformance_list_filter_status_in_progress() {
 
     assert!(
         br_list.status.success(),
-        "br list in_progress failed: {}",
+        "agl list in_progress failed: {}",
         br_list.stderr
     );
     assert!(
@@ -6176,7 +6176,7 @@ fn conformance_list_filter_status_in_progress() {
 }
 
 /// INTENTIONAL DIVERGENCE: bd v0.46.0's `list --priority` range filter returns empty array.
-/// br's priority range filtering works correctly. This is a known bd behavioral difference.
+/// agl's priority range filtering works correctly. This is a known bd behavioral difference.
 #[test]
 #[ignore = "bd v0.46.0 list --priority range returns empty: known behavioral difference"]
 fn conformance_list_filter_priority_range() {
@@ -6219,7 +6219,7 @@ fn conformance_list_filter_priority_range() {
 
     assert!(
         br_list.status.success(),
-        "br list priority range failed: {}",
+        "agl list priority range failed: {}",
         br_list.stderr
     );
     assert!(
@@ -6248,7 +6248,7 @@ fn conformance_list_filter_priority_range() {
 }
 
 /// INTENTIONAL DIVERGENCE: bd v0.46.0's `list --label` filter returns invalid JSON.
-/// br's label filtering works correctly. This is a known bd behavioral difference.
+/// agl's label filtering works correctly. This is a known bd behavioral difference.
 #[test]
 #[ignore = "bd v0.46.0 list --label filter returns invalid JSON: known behavioral difference"]
 fn conformance_list_filter_label() {
@@ -6288,7 +6288,7 @@ fn conformance_list_filter_label() {
 
     assert!(
         br_list.status.success(),
-        "br list label failed: {}",
+        "agl list label failed: {}",
         br_list.stderr
     );
     assert!(
@@ -6317,7 +6317,7 @@ fn conformance_list_filter_label() {
 }
 
 /// INTENTIONAL DIVERGENCE: bd v0.46.0's `list` with multiple filters returns invalid JSON.
-/// br's combined filtering works correctly. This is a known bd behavioral difference.
+/// agl's combined filtering works correctly. This is a known bd behavioral difference.
 #[test]
 #[ignore = "bd v0.46.0 list with multiple filters returns invalid JSON: known behavioral difference"]
 fn conformance_list_filter_multiple() {
@@ -6387,7 +6387,7 @@ fn conformance_list_filter_multiple() {
 
     assert!(
         br_list.status.success(),
-        "br list multi failed: {}",
+        "agl list multi failed: {}",
         br_list.stderr
     );
     assert!(
@@ -6436,7 +6436,7 @@ fn conformance_list_sort_priority() {
 
     assert!(
         br_list.status.success(),
-        "br list sort priority failed: {}",
+        "agl list sort priority failed: {}",
         br_list.stderr
     );
     assert!(
@@ -6469,14 +6469,14 @@ fn conformance_list_sort_priority() {
     let mut bd_sorted = bd_priorities.clone();
     bd_sorted.sort();
 
-    assert_eq!(br_priorities, br_sorted, "br priorities not sorted");
+    assert_eq!(br_priorities, br_sorted, "agl priorities not sorted");
     assert_eq!(bd_priorities, bd_sorted, "bd priorities not sorted");
 
     info!("conformance_list_sort_priority passed");
 }
 
 /// INTENTIONAL DIVERGENCE: bd v0.46.0's `list --sort created` returns empty array.
-/// br's sort by created_at works correctly. This is a known bd behavioral difference.
+/// agl's sort by created_at works correctly. This is a known bd behavioral difference.
 #[test]
 #[ignore = "bd v0.46.0 list --sort created returns empty: known behavioral difference"]
 fn conformance_list_sort_created() {
@@ -6500,7 +6500,7 @@ fn conformance_list_sort_created() {
 
     assert!(
         br_list.status.success(),
-        "br list sort created failed: {}",
+        "agl list sort created failed: {}",
         br_list.stderr
     );
     assert!(
@@ -6557,7 +6557,7 @@ fn conformance_list_json_structure() {
 
     assert!(
         br_list.status.success(),
-        "br list struct failed: {}",
+        "agl list struct failed: {}",
         br_list.stderr
     );
     assert!(
@@ -6625,7 +6625,7 @@ fn conformance_show_partial_id() {
 
     assert!(
         br_show.status.success(),
-        "br show partial failed: {}",
+        "agl show partial failed: {}",
         br_show.stderr
     );
     assert!(
@@ -6668,10 +6668,10 @@ fn conformance_show_nonexistent_error() {
     let br_show = workspace.run_br(["show", "bd-does-not-exist", "--json"], "show_missing");
     let _bd_show = workspace.run_bd(["show", "bd-does-not-exist", "--json"], "show_missing");
 
-    // bd behavior is inconsistent/legacy, but br should definitely fail
+    // bd behavior is inconsistent/legacy, but agl should definitely fail
     assert!(
         !br_show.status.success(),
-        "br expected show missing to fail"
+        "agl expected show missing to fail"
     );
     // Don't compare with bd for this case
 
@@ -6726,7 +6726,7 @@ fn conformance_show_full_details() {
 
     assert!(
         br_create.status.success(),
-        "br create full details failed: {}",
+        "agl create full details failed: {}",
         br_create.stderr
     );
     assert!(
@@ -6758,7 +6758,7 @@ fn conformance_show_full_details() {
 
     assert!(
         br_show.status.success(),
-        "br show full failed: {}",
+        "agl show full failed: {}",
         br_show.stderr
     );
     assert!(
@@ -6857,7 +6857,7 @@ fn conformance_show_with_dependencies() {
 
     assert!(
         br_show.status.success(),
-        "br show deps failed: {}",
+        "agl show deps failed: {}",
         br_show.stderr
     );
     assert!(
@@ -6937,7 +6937,7 @@ fn conformance_show_with_comments() {
 
     assert!(
         br_show.status.success(),
-        "br show comments failed: {}",
+        "agl show comments failed: {}",
         br_show.stderr
     );
     assert!(
@@ -7021,7 +7021,7 @@ fn conformance_show_deleted_issue() {
     assert_eq!(
         br_show.status.success(),
         bd_show.status.success(),
-        "show deleted behavior differs: br success={}, bd success={}",
+        "show deleted behavior differs: agl success={}, bd success={}",
         br_show.status.success(),
         bd_show.status.success()
     );
@@ -7100,7 +7100,7 @@ fn conformance_update_title() {
 
     assert!(
         br_update.status.success(),
-        "br update title failed: {}",
+        "agl update title failed: {}",
         br_update.stderr
     );
     assert!(
@@ -7173,7 +7173,7 @@ fn conformance_update_assignee() {
 
     assert!(
         br_update.status.success(),
-        "br update assignee failed: {}",
+        "agl update assignee failed: {}",
         br_update.stderr
     );
     assert!(
@@ -7246,7 +7246,7 @@ fn conformance_update_status() {
 
     assert!(
         br_update.status.success(),
-        "br update status failed: {}",
+        "agl update status failed: {}",
         br_update.stderr
     );
     assert!(
@@ -7351,7 +7351,7 @@ fn conformance_update_multiple_fields() {
 
     assert!(
         br_update.status.success(),
-        "br update multi failed: {}",
+        "agl update multi failed: {}",
         br_update.stderr
     );
     assert!(
@@ -7430,7 +7430,7 @@ fn conformance_update_clear_assignee() {
 
     assert!(
         br_update.status.success(),
-        "br update clear assignee failed: {}",
+        "agl update clear assignee failed: {}",
         br_update.stderr
     );
     assert!(
@@ -7579,10 +7579,10 @@ fn conformance_update_nonexistent_error() {
         "update_missing",
     );
 
-    // bd behavior is inconsistent/legacy, but br should definitely fail
+    // bd behavior is inconsistent/legacy, but agl should definitely fail
     assert!(
         !br_update.status.success(),
-        "br expected update missing to fail"
+        "agl expected update missing to fail"
     );
     // Don't compare with bd for this case
 
@@ -7627,7 +7627,7 @@ fn conformance_close_with_reason() {
 
     assert!(
         br_close.status.success(),
-        "br close with reason failed: {}",
+        "agl close with reason failed: {}",
         br_close.stderr
     );
     assert!(
@@ -7757,7 +7757,7 @@ fn conformance_dep_add_basic() {
 
     assert!(
         br_add.status.success(),
-        "br dep add failed: {}",
+        "agl dep add failed: {}",
         br_add.stderr
     );
     assert!(
@@ -7779,7 +7779,7 @@ fn conformance_dep_add_basic() {
 
     assert!(
         br_status.is_some() || br_add.status.success(),
-        "br should indicate success"
+        "agl should indicate success"
     );
     assert!(
         bd_status.is_some() || bd_add.status.success(),
@@ -7798,7 +7798,7 @@ fn conformance_dep_add_all_types() {
     let workspace = ConformanceWorkspace::new();
     workspace.init_both();
 
-    // Test dependency types that work in both br and bd
+    // Test dependency types that work in both agl and bd
     // Note: bd has bugs with some types:
     //   - "waits-for": malformed JSON error in bd
     //   - "conditional-blocks": not reliably supported
@@ -7854,7 +7854,7 @@ fn conformance_dep_add_all_types() {
 
         assert!(
             br_add.status.success(),
-            "br dep add failed for type '{}': {}",
+            "agl dep add failed for type '{}': {}",
             dep_type,
             br_add.stderr
         );
@@ -7894,11 +7894,11 @@ fn conformance_dep_add_duplicate() {
     let br_add1 = workspace.run_br(["dep", "add", &br_a_id, &br_b_id], "dep_add_1");
     let bd_add1 = workspace.run_bd(["dep", "add", &bd_a_id, &bd_b_id], "dep_add_1");
 
-    assert!(br_add1.status.success(), "br first dep add failed");
+    assert!(br_add1.status.success(), "agl first dep add failed");
     assert!(bd_add1.status.success(), "bd first dep add failed");
 
     // Add same dependency again
-    // KNOWN DIFFERENCE: br treats duplicate adds as idempotent (succeeds),
+    // KNOWN DIFFERENCE: agl treats duplicate adds as idempotent (succeeds),
     // bd treats them as errors (fails). This test documents the difference.
     let br_add2 = workspace.run_br(["dep", "add", &br_a_id, &br_b_id, "--json"], "dep_add_2");
     let bd_add2 = workspace.run_bd(["dep", "add", &bd_a_id, &bd_b_id, "--json"], "dep_add_2");
@@ -7907,15 +7907,15 @@ fn conformance_dep_add_duplicate() {
     // bd: strict - adding duplicate fails
     // Document this known behavioral difference rather than asserting they match
     info!(
-        "Duplicate dep handling: br={}, bd={} (known difference: br is idempotent)",
+        "Duplicate dep handling: br={}, bd={} (known difference: agl is idempotent)",
         br_add2.status.success(),
         bd_add2.status.success()
     );
 
-    // Verify br's idempotent behavior is consistent
+    // Verify agl's idempotent behavior is consistent
     assert!(
         br_add2.status.success(),
-        "br should succeed on duplicate dep add (idempotent behavior)"
+        "agl should succeed on duplicate dep add (idempotent behavior)"
     );
 
     info!("conformance_dep_add_duplicate passed");
@@ -7944,7 +7944,7 @@ fn conformance_dep_add_self_reference_error() {
     // Both should fail
     assert!(
         !br_add.status.success(),
-        "br should reject self-dependency but it succeeded"
+        "agl should reject self-dependency but it succeeded"
     );
     assert!(
         !bd_add.status.success(),
@@ -7979,7 +7979,7 @@ fn conformance_dep_add_cycle_detection() {
     let br_add1 = workspace.run_br(["dep", "add", &br_a_id, &br_b_id], "add_a_to_b");
     let bd_add1 = workspace.run_bd(["dep", "add", &bd_a_id, &bd_b_id], "add_a_to_b");
 
-    assert!(br_add1.status.success(), "br first dep failed");
+    assert!(br_add1.status.success(), "agl first dep failed");
     assert!(bd_add1.status.success(), "bd first dep failed");
 
     // Try B depends on A - should create cycle, should fail
@@ -7989,7 +7989,7 @@ fn conformance_dep_add_cycle_detection() {
     // Both should fail due to cycle detection
     assert!(
         !br_add2.status.success(),
-        "br should reject cycle A->B->A but succeeded"
+        "agl should reject cycle A->B->A but succeeded"
     );
     assert!(
         !bd_add2.status.success(),
@@ -8043,7 +8043,7 @@ fn conformance_dep_add_transitive_cycle() {
     // Both should fail
     assert!(
         !br_ca.status.success(),
-        "br should reject transitive cycle A->B->C->A"
+        "agl should reject transitive cycle A->B->C->A"
     );
     assert!(
         !bd_ca.status.success(),
@@ -8082,7 +8082,7 @@ fn conformance_dep_add_nonexistent_source_error() {
     // Both should fail
     assert!(
         !br_add.status.success(),
-        "br should reject nonexistent source"
+        "agl should reject nonexistent source"
     );
     assert!(
         !bd_add.status.success(),
@@ -8121,7 +8121,7 @@ fn conformance_dep_add_nonexistent_target_error() {
     // Both should fail
     assert!(
         !br_add.status.success(),
-        "br should reject nonexistent target"
+        "agl should reject nonexistent target"
     );
     assert!(
         !bd_add.status.success(),
@@ -8166,7 +8166,7 @@ fn conformance_dep_remove_basic_expanded() {
 
     assert!(
         br_rm.status.success(),
-        "br dep remove failed: {}",
+        "agl dep remove failed: {}",
         br_rm.stderr
     );
     assert!(
@@ -8188,7 +8188,7 @@ fn conformance_dep_remove_basic_expanded() {
     let br_len = issue_count(&br_deps);
     let bd_len = issue_count(&bd_deps);
 
-    assert_eq!(br_len, 0, "br should have 0 deps after remove");
+    assert_eq!(br_len, 0, "agl should have 0 deps after remove");
     assert_eq!(bd_len, 0, "bd should have 0 deps after remove");
 
     info!("conformance_dep_remove_basic_expanded passed");
@@ -8216,7 +8216,7 @@ fn conformance_dep_remove_nonexistent() {
     let bd_b_id = extract_issue_id(&extract_json_payload(&bd_b.stdout));
 
     // Try to remove non-existent dependency
-    // KNOWN DIFFERENCE: br treats this as idempotent (succeeds),
+    // KNOWN DIFFERENCE: agl treats this as idempotent (succeeds),
     // bd treats it as an error (fails). This test documents the difference.
     let br_rm = workspace.run_br(
         ["dep", "remove", &br_a_id, &br_b_id, "--json"],
@@ -8230,15 +8230,15 @@ fn conformance_dep_remove_nonexistent() {
     // br: idempotent - removing non-existent dep succeeds (no-op)
     // bd: strict - removing non-existent dep fails
     info!(
-        "Remove nonexistent dep: br={}, bd={} (known difference: br is idempotent)",
+        "Remove nonexistent dep: br={}, bd={} (known difference: agl is idempotent)",
         br_rm.status.success(),
         bd_rm.status.success()
     );
 
-    // Verify br's idempotent behavior is consistent
+    // Verify agl's idempotent behavior is consistent
     assert!(
         br_rm.status.success(),
-        "br should succeed on removing nonexistent dep (idempotent behavior)"
+        "agl should succeed on removing nonexistent dep (idempotent behavior)"
     );
 
     info!("conformance_dep_remove_nonexistent passed");
@@ -8278,7 +8278,7 @@ fn conformance_dep_remove_unblocks_issue() {
     let bd_before: Value = serde_json::from_str(&extract_json_payload(&bd_blocked_before.stdout))
         .unwrap_or(Value::Array(vec![]));
 
-    assert_eq!(issue_count(&br_before), 1, "br should have 1 blocked");
+    assert_eq!(issue_count(&br_before), 1, "agl should have 1 blocked");
     assert_eq!(issue_count(&bd_before), 1, "bd should have 1 blocked");
 
     // Remove dependency
@@ -8294,7 +8294,7 @@ fn conformance_dep_remove_unblocks_issue() {
     let bd_after: Value = serde_json::from_str(&extract_json_payload(&bd_blocked_after.stdout))
         .unwrap_or(Value::Array(vec![]));
 
-    assert_eq!(issue_count(&br_after), 0, "br should have 0 blocked");
+    assert_eq!(issue_count(&br_after), 0, "agl should have 0 blocked");
     assert_eq!(issue_count(&bd_after), 0, "bd should have 0 blocked");
 
     // Verify now ready
@@ -8386,7 +8386,7 @@ fn conformance_dep_remove_preserves_other_deps() {
     let bd_after: Value = serde_json::from_str(&extract_json_payload(&bd_list_after.stdout))
         .unwrap_or(Value::Array(vec![]));
 
-    assert_eq!(issue_count(&br_after), 1, "br should have 1 dep left");
+    assert_eq!(issue_count(&br_after), 1, "agl should have 1 dep left");
     assert_eq!(issue_count(&bd_after), 1, "bd should have 1 dep left");
 
     info!("conformance_dep_remove_preserves_other_deps passed");
@@ -8425,7 +8425,7 @@ fn conformance_dep_list_basic_expanded() {
     let br_list = workspace.run_br(["dep", "list", &br_child_id, "--json"], "list");
     let bd_list = workspace.run_bd(["dep", "list", &bd_child_id, "--json"], "list");
 
-    assert!(br_list.status.success(), "br dep list failed");
+    assert!(br_list.status.success(), "agl dep list failed");
     assert!(bd_list.status.success(), "bd dep list failed");
 
     let br_deps: Value = serde_json::from_str(&extract_json_payload(&br_list.stdout))
@@ -8462,7 +8462,7 @@ fn conformance_dep_list_empty() {
     let br_list = workspace.run_br(["dep", "list", &br_id, "--json"], "list_empty");
     let bd_list = workspace.run_bd(["dep", "list", &bd_id, "--json"], "list_empty");
 
-    assert!(br_list.status.success(), "br dep list failed");
+    assert!(br_list.status.success(), "agl dep list failed");
     assert!(bd_list.status.success(), "bd dep list failed");
 
     let br_deps: Value = serde_json::from_str(&extract_json_payload(&br_list.stdout))
@@ -8470,7 +8470,7 @@ fn conformance_dep_list_empty() {
     let bd_deps: Value = serde_json::from_str(&extract_json_payload(&bd_list.stdout))
         .unwrap_or(Value::Array(vec![]));
 
-    assert_eq!(issue_count(&br_deps), 0, "br should have 0 deps");
+    assert_eq!(issue_count(&br_deps), 0, "agl should have 0 deps");
     assert_eq!(issue_count(&bd_deps), 0, "bd should have 0 deps");
 
     info!("conformance_dep_list_empty passed");
@@ -8576,12 +8576,12 @@ fn conformance_dep_list_json_structure() {
     let bd_list = workspace.run_bd(["dep", "list", &bd_a_id, "--json"], "list");
 
     let br_deps: Value = serde_json::from_str(&extract_json_payload(&br_list.stdout))
-        .expect("br should produce valid JSON");
+        .expect("agl should produce valid JSON");
     let bd_deps: Value = serde_json::from_str(&extract_json_payload(&bd_list.stdout))
         .expect("bd should produce valid JSON");
 
     // Both should be arrays
-    assert!(br_deps.is_array(), "br dep list should be an array");
+    assert!(br_deps.is_array(), "agl dep list should be an array");
     assert!(bd_deps.is_array(), "bd dep list should be an array");
 
     // If not empty, check structure
@@ -8594,9 +8594,9 @@ fn conformance_dep_list_json_structure() {
 
             assert!(
                 has_issue_id || has_depends_on,
-                "br dep list items should have id fields"
+                "agl dep list items should have id fields"
             );
-            assert!(has_type, "br dep list items should have type field");
+            assert!(has_type, "agl dep list items should have type field");
         }
     }
 
@@ -8638,7 +8638,7 @@ fn conformance_dep_tree_basic() {
 
     assert!(
         br_tree.status.success(),
-        "br dep tree failed: {}",
+        "agl dep tree failed: {}",
         br_tree.stderr
     );
     assert!(
@@ -8650,7 +8650,7 @@ fn conformance_dep_tree_basic() {
     // Both should produce output
     assert!(
         !br_tree.stdout.trim().is_empty(),
-        "br tree should have output"
+        "agl tree should have output"
     );
     assert!(
         !bd_tree.stdout.trim().is_empty(),
@@ -8705,7 +8705,7 @@ fn conformance_dep_tree_deep() {
     let br_tree = workspace.run_br(["dep", "tree", &br_a_id], "tree");
     let bd_tree = workspace.run_bd(["dep", "tree", &bd_a_id], "tree");
 
-    assert!(br_tree.status.success(), "br dep tree failed");
+    assert!(br_tree.status.success(), "agl dep tree failed");
     assert!(bd_tree.status.success(), "bd dep tree failed");
 
     info!("conformance_dep_tree_deep passed");
@@ -8731,7 +8731,7 @@ fn conformance_dep_tree_empty() {
     let br_tree = workspace.run_br(["dep", "tree", &br_id], "tree");
     let bd_tree = workspace.run_bd(["dep", "tree", &bd_id], "tree");
 
-    assert!(br_tree.status.success(), "br dep tree failed");
+    assert!(br_tree.status.success(), "agl dep tree failed");
     assert!(bd_tree.status.success(), "bd dep tree failed");
 
     info!("conformance_dep_tree_empty passed");
@@ -8772,7 +8772,7 @@ fn conformance_dep_tree_json() {
     // Both should behave the same
     assert_eq!(
         br_success, bd_success,
-        "br and bd should both succeed or fail for tree --json"
+        "agl and bd should both succeed or fail for tree --json"
     );
 
     if br_success {
@@ -8783,7 +8783,7 @@ fn conformance_dep_tree_json() {
         let br_val: Result<Value, _> = serde_json::from_str(&br_json);
         let bd_val: Result<Value, _> = serde_json::from_str(&bd_json);
 
-        assert!(br_val.is_ok(), "br tree JSON should be valid");
+        assert!(br_val.is_ok(), "agl tree JSON should be valid");
         assert!(bd_val.is_ok(), "bd tree JSON should be valid");
     }
 
@@ -8829,7 +8829,7 @@ fn conformance_dep_cycles_none() {
     let br_cycles = workspace.run_br(["dep", "cycles", "--json"], "cycles");
     let bd_cycles = workspace.run_bd(["dep", "cycles", "--json"], "cycles");
 
-    assert!(br_cycles.status.success(), "br dep cycles failed");
+    assert!(br_cycles.status.success(), "agl dep cycles failed");
     assert!(bd_cycles.status.success(), "bd dep cycles failed");
 
     let br_json = extract_json_payload(&br_cycles.stdout);
@@ -8842,7 +8842,7 @@ fn conformance_dep_cycles_none() {
     let br_count = br_val["count"].as_u64().unwrap_or(0);
     let bd_count = bd_val["count"].as_u64().unwrap_or(0);
 
-    assert_eq!(br_count, 0, "br should find no cycles");
+    assert_eq!(br_count, 0, "agl should find no cycles");
     assert_eq!(bd_count, 0, "bd should find no cycles");
 
     info!("conformance_dep_cycles_none passed");
@@ -8870,7 +8870,7 @@ fn conformance_dep_cycles_simple() {
     let bd_b_id = extract_issue_id(&extract_json_payload(&bd_b.stdout));
 
     // Create cycle using non-blocking type (related doesn't prevent cycles)
-    // KNOWN DIFFERENCE: br detects cycles in all dependency types,
+    // KNOWN DIFFERENCE: agl detects cycles in all dependency types,
     // bd only detects cycles in blocking dependency types
     workspace.run_br(
         ["dep", "add", &br_a_id, &br_b_id, "-t", "related"],
@@ -8894,14 +8894,14 @@ fn conformance_dep_cycles_simple() {
     let br_cycles = workspace.run_br(["dep", "cycles", "--json"], "cycles");
     let bd_cycles = workspace.run_bd(["dep", "cycles", "--json"], "cycles");
 
-    // #391: only blocking edge types are cycle-checked, and `br dep cycles`
-    // uses the same blocking set, so a `related` loop is not a cycle for br
+    // #391: only blocking edge types are cycle-checked, and `agl dep cycles`
+    // uses the same blocking set, so a `related` loop is not a cycle for agl
     // either. Both tools exit 0 and report zero cycles; an exit of 5 here
-    // would mean br started treating non-blocking edges as cycles again.
+    // would mean agl started treating non-blocking edges as cycles again.
     assert_eq!(
         br_cycles.status.code(),
         Some(0),
-        "br dep cycles must exit 0 when the only loop is over `related` edges: {}",
+        "agl dep cycles must exit 0 when the only loop is over `related` edges: {}",
         br_cycles.stderr
     );
     assert!(bd_cycles.status.success(), "bd dep cycles failed");
@@ -8917,7 +8917,7 @@ fn conformance_dep_cycles_simple() {
     let bd_count = bd_val["count"].as_u64().unwrap_or(0);
 
     info!(
-        "Cycle detection: br={}, bd={} (known difference: br detects in all types)",
+        "Cycle detection: br={}, bd={} (known difference: agl detects in all types)",
         br_count, bd_count
     );
 
@@ -8927,7 +8927,7 @@ fn conformance_dep_cycles_simple() {
     );
     assert_eq!(
         br_count, bd_count,
-        "br and bd agree on blocking-only cycle detection"
+        "agl and bd agree on blocking-only cycle detection"
     );
 
     info!("conformance_dep_cycles_simple passed");
@@ -8991,14 +8991,14 @@ fn conformance_dep_cycles_complex() {
     let br_cycles = workspace.run_br(["dep", "cycles", "--json"], "cycles");
     let bd_cycles = workspace.run_bd(["dep", "cycles", "--json"], "cycles");
 
-    // #391: only blocking edge types are cycle-checked, and `br dep cycles`
-    // uses the same blocking set, so a `related` loop is not a cycle for br
+    // #391: only blocking edge types are cycle-checked, and `agl dep cycles`
+    // uses the same blocking set, so a `related` loop is not a cycle for agl
     // either. Both tools exit 0 and report zero cycles; an exit of 5 here
-    // would mean br started treating non-blocking edges as cycles again.
+    // would mean agl started treating non-blocking edges as cycles again.
     assert_eq!(
         br_cycles.status.code(),
         Some(0),
-        "br dep cycles must exit 0 when the only loop is over `related` edges: {}",
+        "agl dep cycles must exit 0 when the only loop is over `related` edges: {}",
         br_cycles.stderr
     );
     assert!(bd_cycles.status.success(), "bd dep cycles failed");
@@ -9013,7 +9013,7 @@ fn conformance_dep_cycles_complex() {
     let bd_count = bd_val["count"].as_u64().unwrap_or(0);
 
     info!(
-        "Complex cycle detection: br={}, bd={} (known difference: br detects in all types)",
+        "Complex cycle detection: br={}, bd={} (known difference: agl detects in all types)",
         br_count, bd_count
     );
 
@@ -9023,7 +9023,7 @@ fn conformance_dep_cycles_complex() {
     );
     assert_eq!(
         br_count, bd_count,
-        "br and bd agree on blocking-only cycle detection"
+        "agl and bd agree on blocking-only cycle detection"
     );
 
     info!("conformance_dep_cycles_complex passed");
@@ -9042,20 +9042,20 @@ fn conformance_dep_cycles_json() {
     let br_cycles = workspace.run_br(["dep", "cycles", "--json"], "cycles");
     let bd_cycles = workspace.run_bd(["dep", "cycles", "--json"], "cycles");
 
-    assert!(br_cycles.status.success(), "br dep cycles --json failed");
+    assert!(br_cycles.status.success(), "agl dep cycles --json failed");
     assert!(bd_cycles.status.success(), "bd dep cycles --json failed");
 
     let br_json = extract_json_payload(&br_cycles.stdout);
     let bd_json = extract_json_payload(&bd_cycles.stdout);
 
-    let br_val: Value = serde_json::from_str(&br_json).expect("br should produce valid JSON");
+    let br_val: Value = serde_json::from_str(&br_json).expect("agl should produce valid JSON");
     // KNOWN DIFFERENCE: bd may produce different JSON structure for empty cycles
     let bd_val: Value = serde_json::from_str(&bd_json).unwrap_or(Value::Null);
 
-    // Verify br has expected structure
+    // Verify agl has expected structure
     assert!(
         br_val.get("cycles").is_some() || br_val.get("count").is_some(),
-        "br cycles JSON should have cycles or count field"
+        "agl cycles JSON should have cycles or count field"
     );
 
     // Log bd structure for documentation purposes (don't assert - known difference)
@@ -9091,7 +9091,7 @@ fn conformance_stats_empty() {
 
     assert!(
         br_stats.status.success(),
-        "br stats on empty workspace failed: {}",
+        "agl stats on empty workspace failed: {}",
         br_stats.stderr
     );
     assert!(
@@ -9150,7 +9150,7 @@ fn conformance_stats_mixed() {
 
     assert!(
         br_stats.status.success(),
-        "br stats failed: {}",
+        "agl stats failed: {}",
         br_stats.stderr
     );
     assert!(
@@ -9209,7 +9209,7 @@ fn conformance_stats_with_deps() {
     let br_stats = workspace.run_br(["stats", "--no-activity", "--json"], "stats");
     let bd_stats = workspace.run_bd(["stats", "--no-activity", "--json"], "stats");
 
-    assert!(br_stats.status.success(), "br stats failed");
+    assert!(br_stats.status.success(), "agl stats failed");
     assert!(bd_stats.status.success(), "bd stats failed");
 
     let br_json = extract_json_payload(&br_stats.stdout);
@@ -9249,14 +9249,14 @@ fn conformance_stats_json_shape() {
     let br_stats = workspace.run_br(["stats", "--no-activity", "--json"], "stats");
     let bd_stats = workspace.run_bd(["stats", "--no-activity", "--json"], "stats");
 
-    assert!(br_stats.status.success(), "br stats failed");
+    assert!(br_stats.status.success(), "agl stats failed");
     assert!(bd_stats.status.success(), "bd stats failed");
 
     let br_json = extract_json_payload(&br_stats.stdout);
     let bd_json = extract_json_payload(&bd_stats.stdout);
     log_timings("stats_all_fields", &br_stats, &bd_stats);
 
-    let br_val: Value = serde_json::from_str(&br_json).expect("br json");
+    let br_val: Value = serde_json::from_str(&br_json).expect("agl json");
     let bd_val: Value = serde_json::from_str(&bd_json).expect("bd json");
 
     // See the sibling stats tests: `draft_issues` is a br-only summary field
@@ -9303,7 +9303,7 @@ fn conformance_count_by_status() {
     workspace.run_bd(["close", &bd_id], "close");
 
     // Count by status
-    // bd count includes closed issues by default, br does not
+    // bd count includes closed issues by default, agl does not
     let br_count = workspace.run_br(
         ["count", "--by", "status", "--json", "--include-closed"],
         "count",
@@ -9312,7 +9312,7 @@ fn conformance_count_by_status() {
 
     assert!(
         br_count.status.success(),
-        "br count failed: {}",
+        "agl count failed: {}",
         br_count.stderr
     );
     assert!(
@@ -9355,7 +9355,7 @@ fn conformance_count_by_type() {
 
     assert!(
         br_count.status.success(),
-        "br count failed: {}",
+        "agl count failed: {}",
         br_count.stderr
     );
     assert!(
@@ -9398,7 +9398,7 @@ fn conformance_count_by_priority() {
 
     assert!(
         br_count.status.success(),
-        "br count failed: {}",
+        "agl count failed: {}",
         br_count.stderr
     );
     assert!(
@@ -9453,7 +9453,7 @@ fn conformance_count_by_assignee() {
 
     assert!(
         br_count.status.success(),
-        "br count failed: {}",
+        "agl count failed: {}",
         br_count.stderr
     );
     assert!(
@@ -9486,7 +9486,7 @@ fn conformance_count_json_shape() {
     let br_count = workspace.run_br(["count", "--json"], "count");
     let bd_count = workspace.run_bd(["count", "--json"], "count");
 
-    assert!(br_count.status.success(), "br count failed");
+    assert!(br_count.status.success(), "agl count failed");
     assert!(bd_count.status.success(), "bd count failed");
 
     let br_json = extract_json_payload(&br_count.stdout);
@@ -9513,7 +9513,7 @@ fn conformance_count_empty() {
 
     assert!(
         br_count.status.success(),
-        "br count failed: {}",
+        "agl count failed: {}",
         br_count.stderr
     );
     assert!(
@@ -9552,7 +9552,7 @@ fn conformance_stale_default() {
 
     assert!(
         br_stale.status.success(),
-        "br stale failed: {}",
+        "agl stale failed: {}",
         br_stale.stderr
     );
     assert!(
@@ -9589,7 +9589,7 @@ fn conformance_stale_custom_days() {
 
     assert!(
         br_stale.status.success(),
-        "br stale --days 0 failed: {}",
+        "agl stale --days 0 failed: {}",
         br_stale.stderr
     );
     assert!(
@@ -9622,7 +9622,7 @@ fn conformance_stale_empty() {
 
     assert!(
         br_stale.status.success(),
-        "br stale failed: {}",
+        "agl stale failed: {}",
         br_stale.stderr
     );
     assert!(
@@ -9663,7 +9663,7 @@ fn conformance_stale_excludes_closed() {
     let br_stale = workspace.run_br(["stale", "--days", "0", "--json"], "stale");
     let bd_stale = workspace.run_bd(["stale", "--days", "0", "--json"], "stale");
 
-    assert!(br_stale.status.success(), "br stale failed");
+    assert!(br_stale.status.success(), "agl stale failed");
     assert!(bd_stale.status.success(), "bd stale failed");
 
     let br_json = extract_json_payload(&br_stale.stdout);
@@ -9696,7 +9696,7 @@ fn conformance_stale_excludes_closed() {
         })
         .unwrap_or_default();
 
-    assert!(!br_ids.contains(&br_id), "br stale includes closed issue");
+    assert!(!br_ids.contains(&br_id), "agl stale includes closed issue");
     assert!(!bd_ids.contains(&bd_id), "bd stale includes closed issue");
 
     info!("conformance_stale_excludes_closed passed");
@@ -9717,7 +9717,7 @@ fn conformance_stale_json_shape() {
     let br_stale = workspace.run_br(["stale", "--json"], "stale");
     let bd_stale = workspace.run_bd(["stale", "--json"], "stale");
 
-    assert!(br_stale.status.success(), "br stale failed");
+    assert!(br_stale.status.success(), "agl stale failed");
     assert!(bd_stale.status.success(), "bd stale failed");
 
     let br_json = extract_json_payload(&br_stale.stdout);
@@ -9747,7 +9747,7 @@ fn conformance_doctor_healthy() {
 
     assert!(
         br_doctor.status.success(),
-        "br doctor failed on healthy workspace: {}",
+        "agl doctor failed on healthy workspace: {}",
         br_doctor.stderr
     );
     assert!(
@@ -9762,7 +9762,7 @@ fn conformance_doctor_healthy() {
     let br_checks = extract_checks_len(&br_json);
     let bd_checks = extract_checks_len(&bd_json);
 
-    assert!(br_checks > 0, "br doctor should emit checks");
+    assert!(br_checks > 0, "agl doctor should emit checks");
     assert!(bd_checks > 0, "bd doctor should emit checks");
 
     log_timings("doctor_healthy", &br_doctor, &bd_doctor);
@@ -9783,13 +9783,13 @@ fn conformance_doctor_json_shape() {
     let br_doctor = workspace.run_br(["doctor", "--json"], "doctor");
     let bd_doctor = workspace.run_bd(["doctor", "--json"], "doctor");
 
-    assert!(br_doctor.status.success(), "br doctor failed");
+    assert!(br_doctor.status.success(), "agl doctor failed");
     assert!(bd_doctor.status.success(), "bd doctor failed");
 
     let br_json = extract_json_payload(&br_doctor.stdout);
     let bd_json = extract_json_payload(&bd_doctor.stdout);
 
-    let br_val: Value = serde_json::from_str(&br_json).expect("br doctor json");
+    let br_val: Value = serde_json::from_str(&br_json).expect("agl doctor json");
     let bd_val: Value = serde_json::from_str(&bd_json).expect("bd doctor json");
 
     let br_checks = br_val
@@ -9807,7 +9807,7 @@ fn conformance_doctor_json_shape() {
         br_checks
             .iter()
             .all(|c| c.get("name").is_some() && c.get("status").is_some()),
-        "br doctor checks missing name/status"
+        "agl doctor checks missing name/status"
     );
     assert!(
         bd_checks
@@ -9850,7 +9850,7 @@ fn conformance_doctor_with_issues() {
     let br_doctor = workspace.run_br(["doctor", "--json"], "doctor");
     let bd_doctor = workspace.run_bd(["doctor", "--json"], "doctor");
 
-    assert!(br_doctor.status.success(), "br doctor failed with issues");
+    assert!(br_doctor.status.success(), "agl doctor failed with issues");
     assert!(bd_doctor.status.success(), "bd doctor failed with issues");
 
     let br_json = extract_json_payload(&br_doctor.stdout);
@@ -9858,7 +9858,7 @@ fn conformance_doctor_with_issues() {
 
     assert!(
         extract_checks_len(&br_json) > 0,
-        "br doctor should emit checks"
+        "agl doctor should emit checks"
     );
     assert!(
         extract_checks_len(&bd_json) > 0,
@@ -9887,7 +9887,7 @@ fn conformance_info_json_parity() {
 
     assert!(
         br_info.status.success(),
-        "br info failed: {}",
+        "agl info failed: {}",
         br_info.stderr
     );
     assert!(
@@ -9899,7 +9899,7 @@ fn conformance_info_json_parity() {
     let br_json = extract_json_payload(&br_info.stdout);
     let bd_json = extract_json_payload(&bd_info.stdout);
 
-    let mut br_val: Value = serde_json::from_str(&br_json).expect("br info json");
+    let mut br_val: Value = serde_json::from_str(&br_json).expect("agl info json");
     let mut bd_val: Value = serde_json::from_str(&bd_json).expect("bd info json");
 
     normalize_path_fields(&mut br_val, &workspace.br_root);
@@ -9946,7 +9946,7 @@ fn conformance_where_json_parity() {
 
     assert!(
         br_where.status.success(),
-        "br where failed: {}",
+        "agl where failed: {}",
         br_where.stderr
     );
     assert!(
@@ -9958,7 +9958,7 @@ fn conformance_where_json_parity() {
     let br_json = extract_json_payload(&br_where.stdout);
     let bd_json = extract_json_payload(&bd_where.stdout);
 
-    let mut br_val: Value = serde_json::from_str(&br_json).expect("br where json");
+    let mut br_val: Value = serde_json::from_str(&br_json).expect("agl where json");
     let mut bd_val: Value = serde_json::from_str(&bd_json).expect("bd where json");
 
     normalize_path_fields(&mut br_val, &workspace.br_root);
@@ -9997,7 +9997,7 @@ fn conformance_version_text() {
 
     assert!(
         br_version.status.success(),
-        "br version failed: {}",
+        "agl version failed: {}",
         br_version.stderr
     );
     assert!(
@@ -10009,7 +10009,7 @@ fn conformance_version_text() {
     // Both should output something
     assert!(
         !br_version.stdout.trim().is_empty(),
-        "br version should produce output"
+        "agl version should produce output"
     );
     assert!(
         !bd_version.stdout.trim().is_empty(),
@@ -10034,7 +10034,7 @@ fn conformance_version_json() {
 
     assert!(
         br_version.status.success(),
-        "br version --json failed: {}",
+        "agl version --json failed: {}",
         br_version.stderr
     );
     assert!(
@@ -10050,7 +10050,7 @@ fn conformance_version_json() {
     let br_val: Result<Value, _> = serde_json::from_str(&br_json);
     let bd_val: Result<Value, _> = serde_json::from_str(&bd_json);
 
-    assert!(br_val.is_ok(), "br version should produce valid JSON");
+    assert!(br_val.is_ok(), "agl version should produce valid JSON");
     assert!(bd_val.is_ok(), "bd version should produce valid JSON");
 
     log_timings("version_json", &br_version, &bd_version);
@@ -10069,7 +10069,7 @@ fn conformance_version_fields() {
     let br_version = workspace.run_br(["version", "--json"], "version");
     let bd_version = workspace.run_bd(["version", "--json"], "version");
 
-    assert!(br_version.status.success(), "br version failed");
+    assert!(br_version.status.success(), "agl version failed");
     assert!(bd_version.status.success(), "bd version failed");
 
     let br_json = extract_json_payload(&br_version.stdout);
@@ -10083,9 +10083,9 @@ fn conformance_version_fields() {
     let br_has_build = br_val.get("build").is_some();
     let bd_has_build = bd_val.get("build").is_some();
 
-    assert!(br_has_version, "br version should have version field");
+    assert!(br_has_version, "agl version should have version field");
     assert!(bd_has_version, "bd version should have version field");
-    assert!(br_has_build, "br version should have build field");
+    assert!(br_has_build, "agl version should have build field");
     assert!(bd_has_build, "bd version should have build field");
 
     log_timings("version_fields", &br_version, &bd_version);
@@ -10108,7 +10108,7 @@ fn conformance_config_list() {
 
     assert!(
         br_config.status.success(),
-        "br config list failed: {}",
+        "agl config list failed: {}",
         br_config.stderr
     );
     assert!(
@@ -10120,13 +10120,13 @@ fn conformance_config_list() {
     let br_json = extract_json_payload(&br_config.stdout);
     let bd_json = extract_json_payload(&bd_config.stdout);
 
-    let br_val: Value = serde_json::from_str(&br_json).expect("br config json");
+    let br_val: Value = serde_json::from_str(&br_json).expect("agl config json");
     let bd_val: Value = serde_json::from_str(&bd_json).expect("bd config json");
 
     let br_prefix = br_val.get("issue_prefix").and_then(|v| v.as_str());
     let bd_prefix = bd_val.get("issue_prefix").and_then(|v| v.as_str());
 
-    assert!(br_prefix.is_some(), "br config list missing issue_prefix");
+    assert!(br_prefix.is_some(), "agl config list missing issue_prefix");
     assert!(bd_prefix.is_some(), "bd config list missing issue_prefix");
 
     log_timings("config_list", &br_config, &bd_config);
@@ -10148,7 +10148,7 @@ fn conformance_config_get() {
 
     assert!(
         br_set.status.success(),
-        "br config set failed: {}",
+        "agl config set failed: {}",
         br_set.stderr
     );
     assert!(
@@ -10162,7 +10162,7 @@ fn conformance_config_get() {
 
     assert!(
         br_get.status.success(),
-        "br config get failed: {}",
+        "agl config get failed: {}",
         br_get.stderr
     );
     assert!(
@@ -10194,7 +10194,7 @@ fn conformance_config_set() {
 
     assert!(
         br_set.status.success(),
-        "br config set failed: {}",
+        "agl config set failed: {}",
         br_set.stderr
     );
     assert!(
@@ -10222,7 +10222,7 @@ fn conformance_config_get_after_set() {
 
     assert!(
         br_set.status.success(),
-        "br config set failed: {}",
+        "agl config set failed: {}",
         br_set.stderr
     );
     assert!(
@@ -10236,7 +10236,7 @@ fn conformance_config_get_after_set() {
 
     assert!(
         br_get.status.success(),
-        "br config get failed: {}",
+        "agl config get failed: {}",
         br_get.stderr
     );
     assert!(
@@ -10266,16 +10266,16 @@ fn conformance_config_json_shape() {
     let br_config = workspace.run_br(["config", "list", "--json"], "config");
     let bd_config = workspace.run_bd(["config", "list", "--json"], "config");
 
-    assert!(br_config.status.success(), "br config list failed");
+    assert!(br_config.status.success(), "agl config list failed");
     assert!(bd_config.status.success(), "bd config list failed");
 
     let br_json = extract_json_payload(&br_config.stdout);
     let bd_json = extract_json_payload(&bd_config.stdout);
 
-    let br_val: Value = serde_json::from_str(&br_json).expect("br config json");
+    let br_val: Value = serde_json::from_str(&br_json).expect("agl config json");
     let bd_val: Value = serde_json::from_str(&bd_json).expect("bd config json");
 
-    assert!(br_val.is_object(), "br config list should be object");
+    assert!(br_val.is_object(), "agl config list should be object");
     assert!(bd_val.is_object(), "bd config list should be object");
 
     log_timings("config_json_shape", &br_config, &bd_config);
@@ -10295,13 +10295,13 @@ fn conformance_config_defaults() {
     let br_config = workspace.run_br(["config", "list", "--json"], "config_defaults");
     let bd_config = workspace.run_bd(["config", "list", "--json"], "config_defaults");
 
-    assert!(br_config.status.success(), "br config list failed");
+    assert!(br_config.status.success(), "agl config list failed");
     assert!(bd_config.status.success(), "bd config list failed");
 
     let br_json = extract_json_payload(&br_config.stdout);
     let bd_json = extract_json_payload(&bd_config.stdout);
 
-    let br_val: Value = serde_json::from_str(&br_json).expect("br config json");
+    let br_val: Value = serde_json::from_str(&br_json).expect("agl config json");
     let bd_val: Value = serde_json::from_str(&bd_json).expect("bd config json");
 
     let br_prefix = br_val
@@ -10315,7 +10315,7 @@ fn conformance_config_defaults() {
 
     assert!(
         !br_prefix.is_empty(),
-        "br config defaults should include issue_prefix"
+        "agl config defaults should include issue_prefix"
     );
     assert!(
         !bd_prefix.is_empty(),
@@ -10392,7 +10392,7 @@ fn conformance_close_already_closed() {
 
     // Both should handle double-close consistently
     info!(
-        "br double close: success={}, bd double close: success={}",
+        "agl double close: success={}, bd double close: success={}",
         br_close2.status.success(),
         bd_close2.status.success()
     );
@@ -10424,7 +10424,7 @@ fn conformance_close_sets_closed_at() {
     let br_show = workspace.run_br(["show", &br_id, "--json"], "show_closed");
     let bd_show = workspace.run_bd(["show", &bd_id, "--json"], "show_closed");
 
-    let br_issue = issue_value_from_show_output(&br_show, "br show closed issue");
+    let br_issue = issue_value_from_show_output(&br_show, "agl show closed issue");
     let bd_issue = issue_value_from_show_output(&bd_show, "bd show closed issue");
 
     // Both should have closed_at set
@@ -10432,12 +10432,12 @@ fn conformance_close_sets_closed_at() {
     let bd_has_closed_at = bd_issue.get("closed_at").is_some() && !bd_issue["closed_at"].is_null();
 
     info!(
-        "br has closed_at: {}, bd has closed_at: {}",
+        "agl has closed_at: {}, bd has closed_at: {}",
         br_has_closed_at, bd_has_closed_at
     );
     assert!(
         br_has_closed_at,
-        "br closed issue missing closed_at: {br_issue:?}"
+        "agl closed issue missing closed_at: {br_issue:?}"
     );
     assert!(
         bd_has_closed_at,
@@ -10476,7 +10476,7 @@ fn conformance_close_blocked_issue() {
 
     // Both should handle closing blocked issue consistently
     info!(
-        "br close blocked: success={}, bd close blocked: success={}",
+        "agl close blocked: success={}, bd close blocked: success={}",
         br_close.status.success(),
         bd_close.status.success()
     );
@@ -10511,7 +10511,7 @@ fn conformance_close_updates_dependents() {
     let br_blocked = workspace.run_br(["blocked", "--json"], "blocked_before");
     let bd_blocked = workspace.run_bd(["blocked", "--json"], "blocked_before");
 
-    assert!(br_blocked.status.success(), "br blocked failed");
+    assert!(br_blocked.status.success(), "agl blocked failed");
     assert!(bd_blocked.status.success(), "bd blocked failed");
 
     // Close A (the blocker)
@@ -10522,7 +10522,7 @@ fn conformance_close_updates_dependents() {
     let br_ready = workspace.run_br(["ready", "--json"], "ready_after");
     let bd_ready = workspace.run_bd(["ready", "--json"], "ready_after");
 
-    assert!(br_ready.status.success(), "br ready failed");
+    assert!(br_ready.status.success(), "agl ready failed");
     assert!(bd_ready.status.success(), "bd ready failed");
 
     info!("conformance_close_updates_dependents passed");
@@ -10605,7 +10605,7 @@ fn conformance_close_preserves_fields() {
     assert_eq!(
         br_issue["priority"].as_i64(),
         Some(1),
-        "br priority changed after close"
+        "agl priority changed after close"
     );
     assert_eq!(
         bd_issue["priority"].as_i64(),
@@ -10644,7 +10644,7 @@ fn conformance_reopen_clears_closed_at() {
     let br_show = workspace.run_br(["show", &br_id, "--json"], "show_reopened");
     let bd_show = workspace.run_bd(["show", &bd_id, "--json"], "show_reopened");
 
-    let br_issue = issue_value_from_show_output(&br_show, "br show reopened issue");
+    let br_issue = issue_value_from_show_output(&br_show, "agl show reopened issue");
     let bd_issue = issue_value_from_show_output(&bd_show, "bd show reopened issue");
 
     // closed_at should be null/cleared
@@ -10652,12 +10652,12 @@ fn conformance_reopen_clears_closed_at() {
     let bd_closed_at = bd_issue.get("closed_at");
 
     info!(
-        "br closed_at after reopen: {:?}, bd closed_at after reopen: {:?}",
+        "agl closed_at after reopen: {:?}, bd closed_at after reopen: {:?}",
         br_closed_at, bd_closed_at
     );
     assert!(
         br_closed_at.is_none_or(Value::is_null),
-        "br reopened issue should clear closed_at: {br_issue:?}"
+        "agl reopened issue should clear closed_at: {br_issue:?}"
     );
     assert!(
         bd_closed_at.is_none_or(Value::is_null),
@@ -10737,7 +10737,7 @@ fn conformance_reopen_preserves_fields() {
     assert_eq!(
         br_issue["priority"].as_i64(),
         Some(0),
-        "br priority changed after reopen"
+        "agl priority changed after reopen"
     );
     assert_eq!(
         bd_issue["priority"].as_i64(),
@@ -10770,7 +10770,7 @@ fn conformance_reopen_never_closed_error() {
 
     // Both should handle this consistently
     info!(
-        "br reopen never closed: success={}, bd reopen never closed: success={}",
+        "agl reopen never closed: success={}, bd reopen never closed: success={}",
         br_reopen.status.success(),
         bd_reopen.status.success()
     );
@@ -10803,7 +10803,7 @@ fn conformance_reopen_tombstone_error() {
 
     // Both should handle this consistently (likely fail)
     info!(
-        "br reopen tombstone: success={}, bd reopen tombstone: success={}",
+        "agl reopen tombstone: success={}, bd reopen tombstone: success={}",
         br_reopen.status.success(),
         bd_reopen.status.success()
     );
@@ -10829,7 +10829,7 @@ fn conformance_epic_status_empty() {
     let bd_out = workspace.run_bd(["epic", "status", "--json"], "epic_status_empty");
 
     info!(
-        "br epic status empty: success={}, bd epic status empty: success={}",
+        "agl epic status empty: success={}, bd epic status empty: success={}",
         br_out.status.success(),
         bd_out.status.success()
     );
@@ -10837,7 +10837,7 @@ fn conformance_epic_status_empty() {
     // Both should succeed with empty result
     assert!(
         br_out.status.success(),
-        "br epic status failed: {}",
+        "agl epic status failed: {}",
         br_out.stderr
     );
     assert!(
@@ -10870,7 +10870,7 @@ fn conformance_epic_status_with_epic() {
 
     assert!(
         br_create.status.success(),
-        "br create epic failed: {}",
+        "agl create epic failed: {}",
         br_create.stderr
     );
     assert!(
@@ -10885,7 +10885,7 @@ fn conformance_epic_status_with_epic() {
 
     assert!(
         br_out.status.success(),
-        "br epic status failed: {}",
+        "agl epic status failed: {}",
         br_out.stderr
     );
     assert!(
@@ -10895,7 +10895,7 @@ fn conformance_epic_status_with_epic() {
     );
 
     info!(
-        "br epic status result length: {}, bd epic status result length: {}",
+        "agl epic status result length: {}, bd epic status result length: {}",
         br_out.stdout.len(),
         bd_out.stdout.len()
     );
@@ -10968,7 +10968,7 @@ fn conformance_epic_status_with_children() {
 
     assert!(
         br_out.status.success(),
-        "br epic status failed: {}",
+        "agl epic status failed: {}",
         br_out.stderr
     );
     assert!(
@@ -11038,7 +11038,7 @@ fn conformance_epic_close_eligible_open_children() {
     let bd_out = workspace.run_bd(["epic", "close-eligible", "--json"], "close_eligible");
 
     info!(
-        "br close-eligible result: success={}, bd close-eligible result: success={}",
+        "agl close-eligible result: success={}, bd close-eligible result: success={}",
         br_out.status.success(),
         bd_out.status.success()
     );
@@ -11050,14 +11050,14 @@ fn conformance_epic_close_eligible_open_children() {
     let br_json = extract_json_payload(&br_show.stdout);
     let bd_json = extract_json_payload(&bd_show.stdout);
 
-    let br_status: Value = serde_json::from_str(&br_json).expect("parse br json");
+    let br_status: Value = serde_json::from_str(&br_json).expect("parse agl json");
     let bd_status: Value = serde_json::from_str(&bd_json).expect("parse bd json");
 
     // Both should still be open (show returns array, access first element)
     assert_eq!(
         br_status[0].get("status").and_then(|v| v.as_str()),
         Some("open"),
-        "br epic should still be open"
+        "agl epic should still be open"
     );
     assert_eq!(
         bd_status[0].get("status").and_then(|v| v.as_str()),
@@ -11068,13 +11068,13 @@ fn conformance_epic_close_eligible_open_children() {
     info!("conformance_epic_close_eligible_open_children passed");
 }
 
-/// NOTE: This test is ignored because br and bd have different semantics for parent-child dependencies.
+/// NOTE: This test is ignored because agl and bd have different semantics for parent-child dependencies.
 /// In bd, children can be closed while the parent epic is open.
 /// In br, children are blocked by the parent being open (parent-child creates a blocking dependency).
-/// This causes the test to fail: br's close skips the child, so the epic never becomes eligible.
-/// This is a known behavioral difference that would require changing br's dep blocking logic to fix.
+/// This causes the test to fail: agl's close skips the child, so the epic never becomes eligible.
+/// This is a known behavioral difference that would require changing agl's dep blocking logic to fix.
 #[test]
-#[ignore = "br parent-child dependency blocks children; bd does not"]
+#[ignore = "agl parent-child dependency blocks children; bd does not"]
 fn conformance_epic_close_eligible_all_closed() {
     skip_if_no_bd!();
     common::init_test_logging();
@@ -11136,7 +11136,7 @@ fn conformance_epic_close_eligible_all_closed() {
     let bd_out = workspace.run_bd(["epic", "close-eligible", "--json"], "close_eligible");
 
     info!(
-        "br close-eligible all closed: success={}, bd close-eligible all closed: success={}",
+        "agl close-eligible all closed: success={}, bd close-eligible all closed: success={}",
         br_out.status.success(),
         bd_out.status.success()
     );
@@ -11148,14 +11148,14 @@ fn conformance_epic_close_eligible_all_closed() {
     let br_json = extract_json_payload(&br_show.stdout);
     let bd_json = extract_json_payload(&bd_show.stdout);
 
-    let br_status: Value = serde_json::from_str(&br_json).expect("parse br json");
+    let br_status: Value = serde_json::from_str(&br_json).expect("parse agl json");
     let bd_status: Value = serde_json::from_str(&bd_json).expect("parse bd json");
 
     // Both should now be closed (show returns array, access first element)
     assert_eq!(
         br_status[0].get("status").and_then(|v| v.as_str()),
         Some("closed"),
-        "br epic should be closed"
+        "agl epic should be closed"
     );
     assert_eq!(
         bd_status[0].get("status").and_then(|v| v.as_str()),
@@ -11241,7 +11241,7 @@ fn conformance_epic_status_eligible_only() {
 
     assert!(
         br_out.status.success(),
-        "br epic status failed: {}",
+        "agl epic status failed: {}",
         br_out.stderr
     );
     assert!(
@@ -11251,7 +11251,7 @@ fn conformance_epic_status_eligible_only() {
     );
 
     info!(
-        "br eligible-only result: {}, bd eligible-only result: {}",
+        "agl eligible-only result: {}, bd eligible-only result: {}",
         br_out.stdout.trim(),
         bd_out.stdout.trim()
     );
@@ -11284,7 +11284,7 @@ fn conformance_epic_status_json_shape() {
 
     assert!(
         br_out.status.success(),
-        "br epic status failed: {}",
+        "agl epic status failed: {}",
         br_out.stderr
     );
     assert!(
@@ -11370,7 +11370,7 @@ fn conformance_epic_nested() {
 
     assert!(
         br_out.status.success(),
-        "br epic status failed: {}",
+        "agl epic status failed: {}",
         br_out.stderr
     );
     assert!(
@@ -11407,31 +11407,31 @@ fn conformance_graph_no_deps() {
     let bd_out = workspace.run_bd(["graph", &bd_id, "--json"], "graph_no_deps");
 
     info!(
-        "br graph no deps: success={}, bd graph no deps: success={}",
+        "agl graph no deps: success={}, bd graph no deps: success={}",
         br_out.status.success(),
         bd_out.status.success()
     );
-    assert_json_output_mentions(&br_out, &br_id, "br graph no deps");
+    assert_json_output_mentions(&br_out, &br_id, "agl graph no deps");
     assert_json_output_mentions(&bd_out, &bd_id, "bd graph no deps");
 
     info!("conformance_graph_no_deps passed");
 }
 
-/// INTENTIONAL DIVERGENCE — `br graph <id>` walks the graph in the opposite
+/// INTENTIONAL DIVERGENCE — `agl graph <id>` walks the graph in the opposite
 /// direction to `bd graph <id>` (`beads_rust-mf72`).
 ///
-/// After `br dep add A B` (A depends on B), `br graph A` returns just A with no
-/// edges, while `br graph B` returns `{"nodes":[B,A],"edges":[["A","B"]]}`. br
+/// After `agl dep add A B` (A depends on B), `agl graph A` returns just A with no
+/// edges, while `agl graph B` returns `{"nodes":[B,A],"edges":[["A","B"]]}`. agl
 /// traverses *dependents* — "what does closing this unblock?" — where bd
 /// traverses *dependencies*. This is by design and stated in
 /// `src/cli/commands/graph.rs`: "Visualizes dependency graphs with focus on
-/// reverse dependencies (dependents)". `br dep tree` covers the other
+/// reverse dependencies (dependents)". `agl dep tree` covers the other
 /// direction.
 ///
 /// These three tests assert bd's direction and so can never pass. Verified by
 /// hand against a real bd v0.46.0 on 2026-07-25.
 #[test]
-#[ignore = "beads_rust-mf72: br graph shows dependents by design; bd shows dependencies"]
+#[ignore = "beads_rust-mf72: agl graph shows dependents by design; bd shows dependencies"]
 fn conformance_graph_simple_dep() {
     skip_if_no_bd!();
     common::init_test_logging();
@@ -11455,7 +11455,7 @@ fn conformance_graph_simple_dep() {
     // A depends on B (A -> B)
     let br_dep = workspace.run_br(["dep", "add", &br_a_id, &br_b_id], "add_dep");
     let bd_dep = workspace.run_bd(["dep", "add", &bd_a_id, &bd_b_id], "add_dep");
-    assert_command_success(&br_dep, "br graph simple dep setup");
+    assert_command_success(&br_dep, "agl graph simple dep setup");
     assert_command_success(&bd_dep, "bd graph simple dep setup");
 
     // Get graph from A
@@ -11463,12 +11463,12 @@ fn conformance_graph_simple_dep() {
     let bd_out = workspace.run_bd(["graph", &bd_a_id, "--json"], "graph_simple");
 
     info!(
-        "br graph simple dep: success={}, bd graph simple dep: success={}",
+        "agl graph simple dep: success={}, bd graph simple dep: success={}",
         br_out.status.success(),
         bd_out.status.success()
     );
-    assert_json_output_mentions(&br_out, &br_a_id, "br graph simple root");
-    assert_json_output_mentions(&br_out, &br_b_id, "br graph simple dependency");
+    assert_json_output_mentions(&br_out, &br_a_id, "agl graph simple root");
+    assert_json_output_mentions(&br_out, &br_b_id, "agl graph simple dependency");
     assert_json_output_mentions(&bd_out, &bd_a_id, "bd graph simple root");
     assert_json_output_mentions(&bd_out, &bd_b_id, "bd graph simple dependency");
 
@@ -11478,7 +11478,7 @@ fn conformance_graph_simple_dep() {
 /// See `conformance_graph_simple_dep` — same direction divergence
 /// (`beads_rust-mf72`).
 #[test]
-#[ignore = "beads_rust-mf72: br graph shows dependents by design; bd shows dependencies"]
+#[ignore = "beads_rust-mf72: agl graph shows dependents by design; bd shows dependencies"]
 fn conformance_graph_complex_deps() {
     skip_if_no_bd!();
     common::init_test_logging();
@@ -11515,13 +11515,13 @@ fn conformance_graph_complex_deps() {
     let bd_dep_bd = workspace.run_bd(["dep", "add", &bd_b_id, &bd_d_id], "dep_bd");
     let br_dep_cd = workspace.run_br(["dep", "add", &br_c_id, &br_d_id], "dep_cd");
     let bd_dep_cd = workspace.run_bd(["dep", "add", &bd_c_id, &bd_d_id], "dep_cd");
-    assert_command_success(&br_dep_ab, "br graph complex dep_ab setup");
+    assert_command_success(&br_dep_ab, "agl graph complex dep_ab setup");
     assert_command_success(&bd_dep_ab, "bd graph complex dep_ab setup");
-    assert_command_success(&br_dep_ac, "br graph complex dep_ac setup");
+    assert_command_success(&br_dep_ac, "agl graph complex dep_ac setup");
     assert_command_success(&bd_dep_ac, "bd graph complex dep_ac setup");
-    assert_command_success(&br_dep_bd, "br graph complex dep_bd setup");
+    assert_command_success(&br_dep_bd, "agl graph complex dep_bd setup");
     assert_command_success(&bd_dep_bd, "bd graph complex dep_bd setup");
-    assert_command_success(&br_dep_cd, "br graph complex dep_cd setup");
+    assert_command_success(&br_dep_cd, "agl graph complex dep_cd setup");
     assert_command_success(&bd_dep_cd, "bd graph complex dep_cd setup");
 
     // Get graph from A
@@ -11529,12 +11529,12 @@ fn conformance_graph_complex_deps() {
     let bd_out = workspace.run_bd(["graph", &bd_a_id, "--json"], "graph_complex");
 
     info!(
-        "br graph complex: success={}, bd graph complex: success={}",
+        "agl graph complex: success={}, bd graph complex: success={}",
         br_out.status.success(),
         bd_out.status.success()
     );
     for expected in [&br_a_id, &br_b_id, &br_c_id, &br_d_id] {
-        assert_json_output_mentions(&br_out, expected, "br graph complex");
+        assert_json_output_mentions(&br_out, expected, "agl graph complex");
     }
     for expected in [&bd_a_id, &bd_b_id, &bd_c_id, &bd_d_id] {
         assert_json_output_mentions(&bd_out, expected, "bd graph complex");
@@ -11546,7 +11546,7 @@ fn conformance_graph_complex_deps() {
 /// See `conformance_graph_simple_dep` — same direction divergence
 /// (`beads_rust-mf72`).
 #[test]
-#[ignore = "beads_rust-mf72: br graph shows dependents by design; bd shows dependencies"]
+#[ignore = "beads_rust-mf72: agl graph shows dependents by design; bd shows dependencies"]
 fn conformance_graph_all_flag() {
     skip_if_no_bd!();
     common::init_test_logging();
@@ -11570,19 +11570,19 @@ fn conformance_graph_all_flag() {
     let bd_out = workspace.run_bd(["graph", "--all", "--json"], "graph_all");
 
     info!(
-        "br graph --all: success={}, bd graph --all: success={}",
+        "agl graph --all: success={}, bd graph --all: success={}",
         br_out.status.success(),
         bd_out.status.success()
     );
-    assert_json_output_mentions(&br_out, &br_issue1_id, "br graph all first issue");
-    assert_json_output_mentions(&br_out, &br_issue2_id, "br graph all second issue");
+    assert_json_output_mentions(&br_out, &br_issue1_id, "agl graph all first issue");
+    assert_json_output_mentions(&br_out, &br_issue2_id, "agl graph all second issue");
     assert_json_output_mentions(&bd_out, &bd_issue1_id, "bd graph all first issue");
     assert_json_output_mentions(&bd_out, &bd_issue2_id, "bd graph all second issue");
 
     info!("conformance_graph_all_flag passed");
 }
 
-/// INTENTIONAL DIVERGENCE: br has `--compact` flag for graph command, bd v0.46.0 does not.
+/// INTENTIONAL DIVERGENCE: agl has `--compact` flag for graph command, bd v0.46.0 does not.
 /// This is a br-only enhancement, not a conformance requirement.
 #[test]
 #[ignore = "br-only feature: --compact flag not in bd v0.46.0"]
@@ -11613,7 +11613,7 @@ fn conformance_graph_compact_flag() {
     let bd_out = workspace.run_bd(["graph", &bd_a_id, "--compact"], "graph_compact");
 
     info!(
-        "br graph --compact: success={}, bd graph --compact: success={}",
+        "agl graph --compact: success={}, bd graph --compact: success={}",
         br_out.status.success(),
         bd_out.status.success()
     );
@@ -11621,7 +11621,7 @@ fn conformance_graph_compact_flag() {
     // Both should succeed
     assert!(
         br_out.status.success(),
-        "br graph --compact failed: {}",
+        "agl graph --compact failed: {}",
         br_out.stderr
     );
     assert!(
@@ -11662,7 +11662,7 @@ fn conformance_graph_json_shape() {
 
     assert!(
         br_out.status.success(),
-        "br graph --json failed: {}",
+        "agl graph --json failed: {}",
         br_out.stderr
     );
     assert!(
@@ -11730,14 +11730,14 @@ fn conformance_audit_record_llm_call() {
     );
 
     info!(
-        "br audit record llm_call: success={}, bd audit record llm_call: success={}",
+        "agl audit record llm_call: success={}, bd audit record llm_call: success={}",
         br_out.status.success(),
         bd_out.status.success()
     );
 
     assert!(
         br_out.status.success(),
-        "br audit record failed: {}",
+        "agl audit record failed: {}",
         br_out.stderr
     );
     assert!(
@@ -11789,14 +11789,14 @@ fn conformance_audit_record_tool_call() {
     );
 
     info!(
-        "br audit record tool_call: success={}, bd audit record tool_call: success={}",
+        "agl audit record tool_call: success={}, bd audit record tool_call: success={}",
         br_out.status.success(),
         bd_out.status.success()
     );
 
     assert!(
         br_out.status.success(),
-        "br audit record tool_call failed: {}",
+        "agl audit record tool_call failed: {}",
         br_out.stderr
     );
     assert!(
@@ -11863,20 +11863,20 @@ fn conformance_audit_record_with_issue() {
     );
 
     info!(
-        "br audit record with issue: success={}, bd audit record with issue: success={}",
+        "agl audit record with issue: success={}, bd audit record with issue: success={}",
         br_out.status.success(),
         bd_out.status.success()
     );
-    assert_command_success(&br_out, "br audit record with issue");
+    assert_command_success(&br_out, "agl audit record with issue");
     assert_command_success(&bd_out, "bd audit record with issue");
 
     let br_record: Value =
-        serde_json::from_str(&extract_json_payload(&br_out.stdout)).expect("br audit record json");
+        serde_json::from_str(&extract_json_payload(&br_out.stdout)).expect("agl audit record json");
     let bd_record: Value =
         serde_json::from_str(&extract_json_payload(&bd_out.stdout)).expect("bd audit record json");
     assert!(
         br_record["id"].as_str().is_some_and(|id| !id.is_empty()),
-        "br audit record should return an id: {br_record:?}"
+        "agl audit record should return an id: {br_record:?}"
     );
     assert_eq!(br_record["kind"].as_str(), Some("llm_call"));
     assert!(
@@ -11931,13 +11931,13 @@ fn conformance_audit_label() {
         "audit_record_for_label",
     );
 
-    assert_command_success(&br_record, "br audit record for label");
+    assert_command_success(&br_record, "agl audit record for label");
     assert_command_success(&bd_record, "bd audit record for label");
 
     // Extract entry IDs from the output
     let br_entry_id = extract_audit_entry_id(&br_record.stdout);
     let bd_entry_id = extract_audit_entry_id(&bd_record.stdout);
-    info!("br entry_id: {}, bd entry_id: {}", br_entry_id, bd_entry_id);
+    info!("agl entry_id: {}, bd entry_id: {}", br_entry_id, bd_entry_id);
 
     // Now label the entries
     let br_out = workspace.run_br(
@@ -11968,22 +11968,22 @@ fn conformance_audit_label() {
     );
 
     info!(
-        "br audit label: success={}, bd audit label: success={}",
+        "agl audit label: success={}, bd audit label: success={}",
         br_out.status.success(),
         bd_out.status.success()
     );
-    assert_command_success(&br_out, "br audit label");
+    assert_command_success(&br_out, "agl audit label");
     assert_command_success(&bd_out, "bd audit label");
 
     let br_label: Value =
-        serde_json::from_str(&extract_json_payload(&br_out.stdout)).expect("br audit label json");
+        serde_json::from_str(&extract_json_payload(&br_out.stdout)).expect("agl audit label json");
     let bd_label: Value =
         serde_json::from_str(&extract_json_payload(&bd_out.stdout)).expect("bd audit label json");
     assert_eq!(br_label["parent_id"].as_str(), Some(br_entry_id.as_str()));
     assert_eq!(br_label["label"].as_str(), Some("good"));
     assert!(
         br_label["id"].as_str().is_some_and(|id| !id.is_empty()),
-        "br audit label should return a label entry id: {br_label:?}"
+        "agl audit label should return a label entry id: {br_label:?}"
     );
     assert_eq!(bd_label["parent_id"].as_str(), Some(bd_entry_id.as_str()));
     assert_eq!(bd_label["label"].as_str(), Some("good"));
@@ -12039,14 +12039,14 @@ fn conformance_audit_record_with_error() {
     );
 
     info!(
-        "br audit record with error: success={}, bd audit record with error: success={}",
+        "agl audit record with error: success={}, bd audit record with error: success={}",
         br_out.status.success(),
         bd_out.status.success()
     );
 
     assert!(
         br_out.status.success(),
-        "br audit record with error failed: {}",
+        "agl audit record with error failed: {}",
         br_out.stderr
     );
     assert!(
@@ -12086,17 +12086,17 @@ fn conformance_q_basic() {
     let br_q = workspace.run_br(["q", "Quick capture test"], "q_basic");
     let bd_q = workspace.run_bd(["q", "Quick capture test"], "q_basic");
 
-    assert!(br_q.status.success(), "br q failed: {}", br_q.stderr);
+    assert!(br_q.status.success(), "agl q failed: {}", br_q.stderr);
     assert!(bd_q.status.success(), "bd q failed: {}", bd_q.stderr);
 
     // Output should be just an ID (short, no JSON wrapper)
     let br_id = br_q.stdout.trim();
     let bd_id = bd_q.stdout.trim();
 
-    assert!(!br_id.is_empty(), "br q should output an ID");
+    assert!(!br_id.is_empty(), "agl q should output an ID");
     assert!(!bd_id.is_empty(), "bd q should output an ID");
 
-    info!("br q ID: {}, bd q ID: {}", br_id, bd_id);
+    info!("agl q ID: {}, bd q ID: {}", br_id, bd_id);
     info!("conformance_q_basic passed");
 }
 
@@ -12114,7 +12114,7 @@ fn conformance_q_with_priority() {
 
     assert!(
         br_q.status.success(),
-        "br q with priority failed: {}",
+        "agl q with priority failed: {}",
         br_q.stderr
     );
     assert!(
@@ -12140,7 +12140,7 @@ fn conformance_q_with_type() {
 
     assert!(
         br_q.status.success(),
-        "br q with type failed: {}",
+        "agl q with type failed: {}",
         br_q.stderr
     );
     assert!(
@@ -12173,7 +12173,7 @@ fn conformance_q_creates_issue() {
 
     assert!(
         br_show.status.success(),
-        "br show q-created issue failed: {}",
+        "agl show q-created issue failed: {}",
         br_show.stderr
     );
     assert!(
@@ -12205,7 +12205,7 @@ fn conformance_q_id_in_list() {
 
     assert!(
         br_list.status.success(),
-        "br list failed: {}",
+        "agl list failed: {}",
         br_list.stderr
     );
     assert!(
@@ -12246,7 +12246,7 @@ fn conformance_q_error_no_title() {
     let br_q = workspace.run_br(["q"], "q_no_title");
     let bd_q = workspace.run_bd(["q"], "q_no_title");
 
-    assert!(!br_q.status.success(), "br q should fail without title");
+    assert!(!br_q.status.success(), "agl q should fail without title");
     assert!(!bd_q.status.success(), "bd q should fail without title");
 
     info!("conformance_q_error_no_title passed");
@@ -12271,7 +12271,7 @@ fn conformance_lint_empty() {
 
     assert!(
         br_lint.status.success(),
-        "br lint empty failed: {}",
+        "agl lint empty failed: {}",
         br_lint.stderr
     );
     assert!(
@@ -12301,7 +12301,7 @@ fn conformance_lint_with_issues() {
 
     assert!(
         br_lint.status.success(),
-        "br lint failed: {}",
+        "agl lint failed: {}",
         br_lint.stderr
     );
     assert!(
@@ -12332,7 +12332,7 @@ fn conformance_lint_by_type() {
 
     assert!(
         br_lint.status.success(),
-        "br lint by type failed: {}",
+        "agl lint by type failed: {}",
         br_lint.stderr
     );
     assert!(
@@ -12365,7 +12365,7 @@ fn conformance_lint_json_shape() {
     let br_val: Result<Value, _> = serde_json::from_str(&br_json);
     let bd_val: Result<Value, _> = serde_json::from_str(&bd_json);
 
-    assert!(br_val.is_ok(), "br lint should produce valid JSON");
+    assert!(br_val.is_ok(), "agl lint should produce valid JSON");
     assert!(bd_val.is_ok(), "bd lint should produce valid JSON");
 
     info!("conformance_lint_json_shape passed");
@@ -12389,7 +12389,7 @@ fn conformance_lint_exit_code() {
 
     assert!(
         !br_lint.status.success(),
-        "br lint should exit nonzero with warnings"
+        "agl lint should exit nonzero with warnings"
     );
     assert!(
         !bd_lint.status.success(),
@@ -12425,7 +12425,7 @@ fn conformance_defer_basic() {
 
     assert!(
         br_defer.status.success(),
-        "br defer failed: {}",
+        "agl defer failed: {}",
         br_defer.stderr
     );
     assert!(
@@ -12460,7 +12460,7 @@ fn conformance_defer_excludes_from_ready() {
     let br_ready = workspace.run_br(["ready", "--json"], "ready_after_defer");
     let bd_ready = workspace.run_bd(["ready", "--json"], "ready_after_defer");
 
-    assert!(br_ready.status.success(), "br ready failed");
+    assert!(br_ready.status.success(), "agl ready failed");
     assert!(bd_ready.status.success(), "bd ready failed");
 
     let br_json = extract_json_payload(&br_ready.stdout);
@@ -12469,7 +12469,7 @@ fn conformance_defer_excludes_from_ready() {
     // Deferred issue should not appear in ready list
     assert!(
         !br_json.contains(&br_id),
-        "br ready should not include deferred issue"
+        "agl ready should not include deferred issue"
     );
     assert!(
         !bd_json.contains(&bd_id),
@@ -12503,7 +12503,7 @@ fn conformance_undefer_basic() {
 
     assert!(
         br_undefer.status.success(),
-        "br undefer failed: {}",
+        "agl undefer failed: {}",
         br_undefer.stderr
     );
     assert!(
@@ -12540,7 +12540,7 @@ fn conformance_undefer_restores_ready() {
     let br_ready = workspace.run_br(["ready", "--json"], "ready_after_undefer");
     let bd_ready = workspace.run_bd(["ready", "--json"], "ready_after_undefer");
 
-    assert!(br_ready.status.success(), "br ready failed");
+    assert!(br_ready.status.success(), "agl ready failed");
     assert!(bd_ready.status.success(), "bd ready failed");
 
     info!("conformance_undefer_restores_ready passed");
@@ -12559,12 +12559,12 @@ fn conformance_history_list_empty() {
     let workspace = ConformanceWorkspace::new();
     workspace.init_both();
 
-    // history is br-only, just verify br works
+    // history is br-only, just verify agl works
     let br_hist = workspace.run_br(["history", "list", "--json"], "history_list_empty");
 
     assert!(
         br_hist.status.success(),
-        "br history list failed: {}",
+        "agl history list failed: {}",
         br_hist.stderr
     );
 
@@ -12589,7 +12589,7 @@ fn conformance_history_list_after_sync() {
 
     assert!(
         br_hist.status.success(),
-        "br history list failed: {}",
+        "agl history list failed: {}",
         br_hist.stderr
     );
 
@@ -12606,14 +12606,14 @@ fn conformance_history_json_shape() {
     workspace.init_both();
 
     // history is br-only
-    // Note: When no backups exist, br outputs plain text "No backups found"
+    // Note: When no backups exist, agl outputs plain text "No backups found"
     // rather than JSON. This is expected behavior for empty history.
     let br_hist = workspace.run_br(["history", "list", "--json"], "history_json");
 
     // Verify command succeeds
     assert!(
         br_hist.status.success(),
-        "br history list failed: {}",
+        "agl history list failed: {}",
         br_hist.stderr
     );
 
@@ -12623,7 +12623,7 @@ fn conformance_history_json_shape() {
         let br_val: Result<Value, _> = serde_json::from_str(&br_json);
         assert!(
             br_val.is_ok(),
-            "br history list should produce valid JSON when backups exist"
+            "agl history list should produce valid JSON when backups exist"
         );
     }
 
@@ -12648,7 +12648,7 @@ fn conformance_orphans_empty() {
 
     assert!(
         br_orphans.status.success(),
-        "br orphans failed: {}",
+        "agl orphans failed: {}",
         br_orphans.stderr
     );
     assert!(
@@ -12677,7 +12677,7 @@ fn conformance_orphans_with_issues() {
 
     assert!(
         br_orphans.status.success(),
-        "br orphans failed: {}",
+        "agl orphans failed: {}",
         br_orphans.stderr
     );
     assert!(
@@ -12707,7 +12707,7 @@ fn conformance_orphans_json_shape() {
     let br_val: Result<Value, _> = serde_json::from_str(&br_json);
     let bd_val: Result<Value, _> = serde_json::from_str(&bd_json);
 
-    assert!(br_val.is_ok(), "br orphans should produce valid JSON");
+    assert!(br_val.is_ok(), "agl orphans should produce valid JSON");
     assert!(bd_val.is_ok(), "bd orphans should produce valid JSON");
 
     info!("conformance_orphans_json_shape passed");
@@ -12731,7 +12731,7 @@ fn conformance_changelog_empty() {
 
     assert!(
         br_changelog.status.success(),
-        "br changelog failed: {}",
+        "agl changelog failed: {}",
         br_changelog.stderr
     );
 
@@ -12747,7 +12747,7 @@ fn conformance_changelog_with_closed() {
     let workspace = ConformanceWorkspace::new();
     workspace.init_both();
 
-    // Create and close issues (using br only for changelog test)
+    // Create and close issues (using agl only for changelog test)
     let br_create = workspace.run_br(["create", "Changelog entry", "--json"], "create");
     let br_id = extract_issue_id(&extract_json_payload(&br_create.stdout));
     workspace.run_br(["close", &br_id], "close");
@@ -12757,7 +12757,7 @@ fn conformance_changelog_with_closed() {
 
     assert!(
         br_changelog.status.success(),
-        "br changelog failed: {}",
+        "agl changelog failed: {}",
         br_changelog.stderr
     );
 
@@ -12779,7 +12779,7 @@ fn conformance_changelog_json_shape() {
     let br_json = extract_json_payload(&br_changelog.stdout);
     let br_val: Result<Value, _> = serde_json::from_str(&br_json);
 
-    assert!(br_val.is_ok(), "br changelog should produce valid JSON");
+    assert!(br_val.is_ok(), "agl changelog should produce valid JSON");
 
     info!("conformance_changelog_json_shape passed");
 }
@@ -12802,7 +12802,7 @@ fn conformance_query_list_empty() {
 
     assert!(
         br_query.status.success(),
-        "br query list failed: {}",
+        "agl query list failed: {}",
         br_query.stderr
     );
 
@@ -12835,13 +12835,13 @@ fn conformance_query_save_and_list() {
 
     assert!(
         br_save.status.success(),
-        "br query save failed: {}",
+        "agl query save failed: {}",
         br_save.stderr
     );
 
     // List queries
     let br_list = workspace.run_br(["query", "list", "--json"], "query_list");
-    assert!(br_list.status.success(), "br query list failed");
+    assert!(br_list.status.success(), "agl query list failed");
 
     info!("conformance_query_save_and_list passed");
 }
@@ -12855,7 +12855,7 @@ fn conformance_query_run() {
     let workspace = ConformanceWorkspace::new();
     workspace.init_both();
 
-    // Create some issues (br only for query tests)
+    // Create some issues (agl only for query tests)
     workspace.run_br(["create", "High pri", "-p", "1"], "create_high");
     workspace.run_br(["create", "Low pri", "-p", "3"], "create_low");
 
@@ -12869,7 +12869,7 @@ fn conformance_query_run() {
 
     assert!(
         br_run.status.success(),
-        "br query run failed: {}",
+        "agl query run failed: {}",
         br_run.stderr
     );
 
@@ -12895,7 +12895,7 @@ fn conformance_query_delete() {
 
     assert!(
         br_delete.status.success(),
-        "br query delete failed: {}",
+        "agl query delete failed: {}",
         br_delete.stderr
     );
 
@@ -12904,7 +12904,7 @@ fn conformance_query_delete() {
 
 // ============================================================================
 // COMPLETIONS COMMAND TESTS
-// Note: br uses "completions", bd uses "completion" (singular)
+// Note: agl uses "completions", bd uses "completion" (singular)
 // ============================================================================
 
 #[test]
@@ -12916,13 +12916,13 @@ fn conformance_completions_bash() {
     let workspace = ConformanceWorkspace::new();
     workspace.init_both();
 
-    // br uses "completions", bd uses "completion"
+    // agl uses "completions", bd uses "completion"
     let br_comp = workspace.run_br(["completions", "bash"], "completions_bash");
     let bd_comp = workspace.run_bd(["completion", "bash"], "completion_bash");
 
     assert!(
         br_comp.status.success(),
-        "br completions bash failed: {}",
+        "agl completions bash failed: {}",
         br_comp.stderr
     );
     assert!(
@@ -12934,7 +12934,7 @@ fn conformance_completions_bash() {
     // Output should contain shell completion script
     assert!(
         !br_comp.stdout.is_empty(),
-        "br completions should produce output"
+        "agl completions should produce output"
     );
     assert!(
         !bd_comp.stdout.is_empty(),
@@ -12953,13 +12953,13 @@ fn conformance_completions_zsh() {
     let workspace = ConformanceWorkspace::new();
     workspace.init_both();
 
-    // br uses "completions", bd uses "completion"
+    // agl uses "completions", bd uses "completion"
     let br_comp = workspace.run_br(["completions", "zsh"], "completions_zsh");
     let bd_comp = workspace.run_bd(["completion", "zsh"], "completion_zsh");
 
     assert!(
         br_comp.status.success(),
-        "br completions zsh failed: {}",
+        "agl completions zsh failed: {}",
         br_comp.stderr
     );
     assert!(
@@ -12980,13 +12980,13 @@ fn conformance_completions_fish() {
     let workspace = ConformanceWorkspace::new();
     workspace.init_both();
 
-    // br uses "completions", bd uses "completion"
+    // agl uses "completions", bd uses "completion"
     let br_comp = workspace.run_br(["completions", "fish"], "completions_fish");
     let bd_comp = workspace.run_bd(["completion", "fish"], "completion_fish");
 
     assert!(
         br_comp.status.success(),
-        "br completions fish failed: {}",
+        "agl completions fish failed: {}",
         br_comp.stderr
     );
     assert!(
@@ -13090,7 +13090,7 @@ fn conformance_version_semver() {
 
     assert!(
         is_semver(br_version),
-        "br version is not semver: {br_version}"
+        "agl version is not semver: {br_version}"
     );
     assert!(
         is_semver(bd_version),
@@ -13103,7 +13103,7 @@ fn conformance_version_semver() {
 
 // ============================================================================
 // BASE SNAPSHOT CONFORMANCE TESTS
-// Validate beads.base.jsonl behavior parity between br and bd
+// Validate beads.base.jsonl behavior parity between agl and bd
 // ============================================================================
 
 /// Helper to initialize git repo in a directory for sync tests
@@ -13126,9 +13126,9 @@ fn init_git_repo(dir: &PathBuf) {
 }
 
 /// INTENTIONAL DIVERGENCE: bd v0.46.0 attempts git commit during sync, which fails in non-repo dirs.
-/// br's non-invasive design intentionally never runs git commands. This is by design.
+/// agl's non-invasive design intentionally never runs git commands. This is by design.
 #[test]
-#[ignore = "bd v0.46.0 sync does git commit, fails in non-git dirs: br is intentionally non-invasive"]
+#[ignore = "bd v0.46.0 sync does git commit, fails in non-git dirs: agl is intentionally non-invasive"]
 fn conformance_sync_base_snapshot_created_after_sync() {
     skip_if_no_bd!();
     common::init_test_logging();
@@ -13152,7 +13152,7 @@ fn conformance_sync_base_snapshot_created_after_sync() {
 
     assert!(
         br_flush.status.success(),
-        "br flush failed: {}",
+        "agl flush failed: {}",
         br_flush.stderr
     );
     assert!(
@@ -13189,7 +13189,7 @@ fn conformance_sync_base_snapshot_created_after_sync() {
 
     assert!(
         br_sync.status.success(),
-        "br sync failed: {}",
+        "agl sync failed: {}",
         br_sync.stderr
     );
     assert!(
@@ -13217,12 +13217,12 @@ fn conformance_sync_base_snapshot_created_after_sync() {
 /// INTENTIONAL DIVERGENCE, same root cause as
 /// `conformance_sync_base_snapshot_created_after_sync` above: this test drives a
 /// bare `sync`. bd v0.46.0 treats that as "commit to git and write
-/// `beads.base.jsonl`"; br's non-invasive design never runs git and requires an
+/// `beads.base.jsonl`"; agl's non-invasive design never runs git and requires an
 /// explicit direction, so it does not write a base snapshot there. The test then
 /// trips its own `(Some, None)` mismatch arm. Verified against a real bd v0.46.0
 /// on 2026-07-25 (`beads_rust-ecr6`).
 #[test]
-#[ignore = "bare `sync` writes beads.base.jsonl on bd via its git-commit path; br is intentionally non-invasive"]
+#[ignore = "bare `sync` writes beads.base.jsonl on bd via its git-commit path; agl is intentionally non-invasive"]
 fn conformance_sync_base_snapshot_content_matches() {
     skip_if_no_bd!();
     common::init_test_logging();
@@ -13284,7 +13284,7 @@ fn conformance_sync_base_snapshot_content_matches() {
     let bd_content = fs::read_to_string(&bd_base).ok();
 
     match (br_content, bd_content) {
-        (Some(br), Some(bd)) => {
+        (Some(agl), Some(bd)) => {
             // Both created base snapshot - validate line count matches
             let br_lines: Vec<&str> = br.lines().filter(|l| !l.trim().is_empty()).collect();
             let bd_lines: Vec<&str> = bd.lines().filter(|l| !l.trim().is_empty()).collect();
@@ -13299,7 +13299,7 @@ fn conformance_sync_base_snapshot_content_matches() {
         }
         (None, None) => {
             // Neither created base snapshot - also valid
-            info!("Both br and bd did not create base snapshot (consistent behavior)");
+            info!("Both agl and bd did not create base snapshot (consistent behavior)");
         }
         (br, bd) => {
             panic!(
@@ -13360,7 +13360,7 @@ fn conformance_sync_base_snapshot_preserves_issue_state() {
 
 // ============================================================================
 // CONFLICT MARKER CONFORMANCE TESTS
-// Validate both br and bd reject JSONL with git merge conflict markers
+// Validate both agl and bd reject JSONL with git merge conflict markers
 // ============================================================================
 
 #[test]
@@ -13383,7 +13383,7 @@ fn conformance_sync_import_rejects_conflict_markers() {
     let br_jsonl_path = workspace.br_root.join(".beads").join("issues.jsonl");
     let bd_jsonl_path = workspace.bd_root.join(".beads").join("issues.jsonl");
 
-    let br_content = fs::read_to_string(&br_jsonl_path).expect("read br jsonl");
+    let br_content = fs::read_to_string(&br_jsonl_path).expect("read agl jsonl");
     let bd_content = fs::read_to_string(&bd_jsonl_path).expect("read bd jsonl");
 
     // Inject conflict markers
@@ -13398,7 +13398,7 @@ fn conformance_sync_import_rejects_conflict_markers() {
         bd_content.trim()
     );
 
-    fs::write(&br_jsonl_path, &br_conflicted).expect("write br conflicted");
+    fs::write(&br_jsonl_path, &br_conflicted).expect("write agl conflicted");
     fs::write(&bd_jsonl_path, &bd_conflicted).expect("write bd conflicted");
 
     // Import should fail for both
@@ -13408,7 +13408,7 @@ fn conformance_sync_import_rejects_conflict_markers() {
     // Both should fail
     assert!(
         !br_import.status.success(),
-        "br should reject conflict markers but succeeded"
+        "agl should reject conflict markers but succeeded"
     );
     assert!(
         !bd_import.status.success(),
@@ -13423,7 +13423,7 @@ fn conformance_sync_import_rejects_conflict_markers() {
 
     assert!(
         br_mentions_conflict,
-        "br error should mention conflict: stdout={}, stderr={}",
+        "agl error should mention conflict: stdout={}, stderr={}",
         br_import.stdout, br_import.stderr
     );
     assert!(
@@ -13450,7 +13450,7 @@ fn conformance_sync_import_rejects_partial_conflict_markers() {
 
     let partial_conflict = "<<<<<<< HEAD\n{\"id\":\"test-1\",\"title\":\"Test\"}\n";
 
-    fs::write(&br_jsonl_path, partial_conflict).expect("write br partial conflict");
+    fs::write(&br_jsonl_path, partial_conflict).expect("write agl partial conflict");
     fs::write(&bd_jsonl_path, partial_conflict).expect("write bd partial conflict");
 
     // Import should fail for both
@@ -13505,7 +13505,7 @@ fn conformance_sync_import_rejects_conflict_in_middle() {
     let br_jsonl_path = workspace.br_root.join(".beads").join("issues.jsonl");
     let bd_jsonl_path = workspace.bd_root.join(".beads").join("issues.jsonl");
 
-    let br_content = fs::read_to_string(&br_jsonl_path).expect("read br jsonl");
+    let br_content = fs::read_to_string(&br_jsonl_path).expect("read agl jsonl");
     let bd_content = fs::read_to_string(&bd_jsonl_path).expect("read bd jsonl");
 
     // Insert conflict markers between valid lines
@@ -13530,7 +13530,7 @@ fn conformance_sync_import_rejects_conflict_in_middle() {
         format!("<<<<<<< HEAD\n{}\n=======\n>>>>>>> branch\n", bd_content)
     };
 
-    fs::write(&br_jsonl_path, &br_with_conflict).expect("write br conflict");
+    fs::write(&br_jsonl_path, &br_with_conflict).expect("write agl conflict");
     fs::write(&bd_jsonl_path, &bd_with_conflict).expect("write bd conflict");
 
     // Import should fail for both
@@ -13540,7 +13540,7 @@ fn conformance_sync_import_rejects_conflict_in_middle() {
     assert_eq!(
         br_import.status.success(),
         bd_import.status.success(),
-        "middle conflict marker handling differs: br success={}, bd success={}",
+        "middle conflict marker handling differs: agl success={}, bd success={}",
         br_import.status.success(),
         bd_import.status.success()
     );
@@ -13550,7 +13550,7 @@ fn conformance_sync_import_rejects_conflict_in_middle() {
 
 // ============================================================================
 // PREFIX MISMATCH CONFORMANCE TESTS
-// Validate prefix mismatch handling parity between br and bd
+// Validate prefix mismatch handling parity between agl and bd
 // ============================================================================
 
 #[test]
@@ -13582,7 +13582,7 @@ fn conformance_sync_import_prefix_mismatch_behavior() {
     let br_dst = target.br_root.join(".beads").join("issues.jsonl");
     let bd_dst = target.bd_root.join(".beads").join("issues.jsonl");
 
-    fs::copy(&br_src, &br_dst).expect("copy br jsonl");
+    fs::copy(&br_src, &br_dst).expect("copy agl jsonl");
     fs::copy(&bd_src, &bd_dst).expect("copy bd jsonl");
 
     // Import with mismatched prefix
@@ -13594,7 +13594,7 @@ fn conformance_sync_import_prefix_mismatch_behavior() {
     assert_eq!(
         br_import.status.success(),
         bd_import.status.success(),
-        "prefix mismatch handling differs: br success={}, bd success={}",
+        "prefix mismatch handling differs: agl success={}, bd success={}",
         br_import.status.success(),
         bd_import.status.success()
     );
@@ -13645,7 +13645,7 @@ fn conformance_sync_import_same_prefix_succeeds() {
     let br_dst = target.br_root.join(".beads").join("issues.jsonl");
     let bd_dst = target.bd_root.join(".beads").join("issues.jsonl");
 
-    fs::copy(&br_src, &br_dst).expect("copy br jsonl");
+    fs::copy(&br_src, &br_dst).expect("copy agl jsonl");
     fs::copy(&bd_src, &bd_dst).expect("copy bd jsonl");
 
     // Import with matching prefix should succeed
@@ -13654,7 +13654,7 @@ fn conformance_sync_import_same_prefix_succeeds() {
 
     assert!(
         br_import.status.success(),
-        "br import with same prefix failed: {}",
+        "agl import with same prefix failed: {}",
         br_import.stderr
     );
     assert!(
@@ -13691,7 +13691,7 @@ fn conformance_sync_status_shows_prefix_info() {
     common::init_test_logging();
     info!("Starting conformance_sync_status_shows_prefix_info test");
 
-    // NOTE: bd does not support `sync --status` flag, so this tests br only
+    // NOTE: bd does not support `sync --status` flag, so this tests agl only
     // Known difference: bd doesn't have status checking functionality
 
     let workspace = ConformanceWorkspace::new();
@@ -13703,20 +13703,20 @@ fn conformance_sync_status_shows_prefix_info() {
 
     workspace.run_br(["sync", "--flush-only"], "flush");
 
-    // Check sync status - br only (bd doesn't support --status flag)
+    // Check sync status - agl only (bd doesn't support --status flag)
     let br_status = workspace.run_br(["sync", "--status", "--json"], "status");
 
     assert!(
         br_status.status.success(),
-        "br status failed: {}",
+        "agl status failed: {}",
         br_status.stderr
     );
 
-    // br should produce valid JSON output
+    // agl should produce valid JSON output
     let br_json = extract_json_payload(&br_status.stdout);
     let br_val: Result<Value, _> = serde_json::from_str(&br_json);
 
-    assert!(br_val.is_ok(), "br status should produce valid JSON");
+    assert!(br_val.is_ok(), "agl status should produce valid JSON");
 
     info!("conformance_sync_status_shows_prefix_info passed");
 }
@@ -13731,8 +13731,8 @@ fn conformance_sync_status_shows_prefix_info() {
 #[test]
 fn issue_count_reads_both_envelope_shapes() {
     // `beads_rust-ywot`: the bug this guards against is that
-    // `Value::as_array()` returns None for br's paginated object, so every
-    // `br list --json` count read as 0 — failing loudly where bd returned rows
+    // `Value::as_array()` returns None for agl's paginated object, so every
+    // `agl list --json` count read as 0 — failing loudly where bd returned rows
     // and, worse, passing vacuously where it did not.
     let bare = serde_json::json!([{ "id": "bd-a" }, { "id": "bd-b" }]);
     let paginated = serde_json::json!({
@@ -13791,7 +13791,7 @@ fn init_args_force_the_same_prefix_on_both_tools() {
 fn id_normalization_preserves_the_whole_prefix() {
     let mut value = serde_json::json!({
         "id": "bd-a1b2c3",
-        "issue_id": "beads-rust-9f8e7d",
+        "issue_id": "agent-ledger-9f8e7d",
         "depends_on_id": "bd-parent.1",
         "nested": { "id": "ops-deadbeef" },
         "items": [{ "id": "api-cafe01" }],
@@ -13801,7 +13801,7 @@ fn id_normalization_preserves_the_whole_prefix() {
     assert_eq!(value["id"], "bd-NORMALIZED"); // invariant: masker unit test on a literal constant
     // The load-bearing case: a prefix that itself contains a dash must survive
     // intact. Splitting on the first dash yielded "beads-NORMALIZED".
-    assert_eq!(value["issue_id"], "beads-rust-NORMALIZED");
+    assert_eq!(value["issue_id"], "agent-ledger-NORMALIZED");
     // A dotted child id has only one dash, so `find` and `rfind` agree and the
     // whole `parent.1` suffix is treated as the hash portion.
     assert_eq!(value["depends_on_id"], "bd-NORMALIZED"); // invariant: masker unit test on a literal constant
@@ -13815,7 +13815,7 @@ fn id_normalization_makes_matching_prefixes_compare_equal() {
     // ids that normalize to the same value despite different hashes.
     let mut br = serde_json::json!({ "id": "bd-aaaaaa", "content_hash": "deadbeef" });
     let mut bd = serde_json::json!({ "id": "bd-zzzzzz", "content_hash": "cafebabe" });
-    normalize_value(&mut br);
+    normalize_value(&mut agl);
     normalize_value(&mut bd);
     assert_eq!(br, bd);
 

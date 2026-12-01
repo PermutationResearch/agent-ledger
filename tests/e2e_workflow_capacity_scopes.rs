@@ -1,8 +1,8 @@
 //! End-to-end coverage for multi-agent capacity scopes (GitHub #384
 //! phase 5, bead beads_rust-8nbk.5).
 //!
-//! Drives the real `br` binary: actor-scoped limits partition admission per
-//! `--actor`, harness/session scopes key on `BR_HARNESS`/`BR_SESSION`
+//! Drives the real `agl` binary: actor-scoped limits partition admission per
+//! `--actor`, harness/session scopes key on `AGL_HARNESS`/`AGL_SESSION`
 //! attribution and are inapplicable without it, structured errors carry
 //! `scope`/`scope_key` evidence, soft scoped limits warn without rejecting,
 //! and rejected transitions leave issue state untouched.
@@ -223,7 +223,7 @@ fn e2e_capacity_scope_harness_and_session_key_on_env_attribution() {
         unkeyed.stderr
     );
 
-    // Session scope: keyed via the BR_SESSION environment variable.
+    // Session scope: keyed via the AGL_SESSION environment variable.
     let ws2 = BrWorkspace::new();
     let init = run_br(&ws2, ["init"], "scope_sess_init");
     assert!(init.status.success(), "init failed: {}", init.stderr);
@@ -234,7 +234,7 @@ fn e2e_capacity_scope_harness_and_session_key_on_env_attribution() {
     let claim = run_br_with_env(
         &ws2,
         ["update", &s1, "--status", "in_progress"],
-        [("BR_SESSION", "sess-9")],
+        [("AGL_SESSION", "sess-9")],
         "scope_sess_claim_1",
     );
     assert!(
@@ -245,7 +245,7 @@ fn e2e_capacity_scope_harness_and_session_key_on_env_attribution() {
     let rejected = run_br_with_env(
         &ws2,
         ["--json", "update", &s2, "--status", "in_progress"],
-        [("BR_SESSION", "sess-9")],
+        [("AGL_SESSION", "sess-9")],
         "scope_sess_claim_2",
     );
     assert!(
@@ -282,7 +282,7 @@ fn gh384_acceptance_matrix_names_real_tests() {
                 .chars()
                 .all(|c| c.is_ascii_alphanumeric() || c == '_')
             && segment.contains('_')
-            && !segment.starts_with("beads_rust-")
+            && !segment.starts_with("agent_ledger-")
         {
             names.push(segment.to_string());
         }
@@ -377,7 +377,7 @@ workflow:
     );
     assert!(claim.status.success(), "claim failed: {}", claim.stderr);
 
-    // `br stats --json` reports the GH-384 table fields.
+    // `agl stats --json` reports the GH-384 table fields.
     let stats = run_br(&workspace, ["stats", "--json"], "obs_stats");
     assert!(stats.status.success(), "stats failed: {}", stats.stderr);
     let stats_json: Value =
@@ -416,7 +416,7 @@ workflow:
         text.stdout
     );
 
-    // `br coordination status --json` carries the same block.
+    // `agl coordination status --json` carries the same block.
     let coordination = run_br(
         &workspace,
         ["coordination", "status", "--json"],

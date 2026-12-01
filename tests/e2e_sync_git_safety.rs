@@ -1,13 +1,13 @@
 //! Regression tests for sync git safety.
 //!
-//! These tests verify that `br sync` NEVER:
+//! These tests verify that `agl sync` NEVER:
 //! - Executes git commands
 //! - Creates commits
 //! - Stages changes
 //! - Mutates the .git directory
 //!
 //! This is a critical safety invariant documented in:
-//! - beads_rust-0v1.2.4: "Guarantee no git operations are executed by br sync"
+//! - beads_rust-0v1.2.4: "Guarantee no git operations are executed by agl sync"
 //! - beads_rust-0v1.3.3: "Regression test: sync never runs git or creates commits"
 
 #![allow(
@@ -43,7 +43,7 @@ fn visit_dir(dir: &Path, base: &Path, hash_map: &mut BTreeMap<String, String>) {
                 if let Ok(contents) = fs::read(&path) {
                     let mut digest = Sha256::new();
                     digest.update(&contents);
-                    let hash = beads_rust::util::hex_encode(&digest.finalize());
+                    let hash = agent_ledger::util::hex_encode(&digest.finalize());
                     hash_map.insert(rel_path, hash);
                 }
             } else if path.is_dir() {
@@ -420,7 +420,7 @@ fn e2e_every_sync_mode_has_zero_git_authority_and_zero_git_mutation() {
                 result.stdout
             );
             assert!(
-                result.stdout.contains("br vcs-status --json"),
+                result.stdout.contains("agl vcs-status --json"),
                 "human sync status omitted the explicit diagnostic pointer:\n{}",
                 result.stdout
             );
@@ -467,7 +467,7 @@ fn e2e_every_sync_mode_has_zero_git_authority_and_zero_git_mutation() {
                 result.stdout
             );
             assert!(
-                result.stdout.contains("br vcs-status --json"),
+                result.stdout.contains("agl vcs-status --json"),
                 "no-DB human sync status omitted the explicit diagnostic pointer:\n{}",
                 result.stdout
             );
@@ -641,7 +641,7 @@ fn e2e_every_sync_mode_has_zero_git_authority_and_zero_git_mutation() {
             assert_eq!(payload["git_export"]["available"], false, "{payload}");
             assert_eq!(payload["git_export"]["reason"], "not_probed", "{payload}");
             assert_eq!(
-                payload["git_export"]["diagnostic_command"], "br vcs-status --json",
+                payload["git_export"]["diagnostic_command"], "agl vcs-status --json",
                 "{payload}"
             );
         }
@@ -1137,7 +1137,7 @@ fn regression_sync_never_touches_source_files() {
             let content = fs::read(p).unwrap();
             let mut hasher = Sha256::new();
             hasher.update(&content);
-            (p.clone(), beads_rust::util::hex_encode(&hasher.finalize()))
+            (p.clone(), agent_ledger::util::hex_encode(&hasher.finalize()))
         })
         .collect();
 
@@ -1166,7 +1166,7 @@ fn regression_sync_never_touches_source_files() {
             let content = fs::read(p).unwrap();
             let mut hasher = Sha256::new();
             hasher.update(&content);
-            (p.clone(), beads_rust::util::hex_encode(&hasher.finalize()))
+            (p.clone(), agent_ledger::util::hex_encode(&hasher.finalize()))
         })
         .collect();
 
@@ -1208,7 +1208,7 @@ fn regression_sync_never_touches_source_files() {
 /// This matches the allowlist in `src/sync/path.rs` for sync-direct writes,
 /// PLUS recognizes recovery artifacts under `.beads/.br_recovery/` that may
 /// be created as a side effect of storage recovery flows triggered during
-/// sync's invocation (e.g., `br sync --import-only --force` may invoke a
+/// sync's invocation (e.g., `agl sync --import-only --force` may invoke a
 /// rebuild that backs up the existing DB family to `.br_recovery/<name>.<stamp>.bak`
 /// before overwriting). The recovery flow has its own path validation in
 /// `src/config/mod.rs::backup_database_family_for_recovery`; it does not
@@ -1354,7 +1354,7 @@ impl FileTreeSnapshot {
                     if let Ok(contents) = fs::read(&path) {
                         let mut hasher = Sha256::new();
                         hasher.update(&contents);
-                        let hash = beads_rust::util::hex_encode(&hasher.finalize());
+                        let hash = agent_ledger::util::hex_encode(&hasher.finalize());
                         let size = contents.len() as u64;
                         files.insert(rel_path, (hash, size));
                     }
@@ -1671,7 +1671,7 @@ fn integration_sync_only_touches_allowed_files() {
     // Write detailed log for export phase
     let export_log = format!(
         "=== SYNC EXPORT PHASE ===\n\
-         Command: br sync --flush-only\n\
+         Command: agl sync --flush-only\n\
          Status: {}\n\
          Duration: {:?}\n\n\
          {}\n\n\
@@ -1770,7 +1770,7 @@ fn integration_sync_only_touches_allowed_files() {
     // Write detailed log for import phase
     let import_log = format!(
         "=== SYNC IMPORT PHASE ===\n\
-         Command: br sync --import-only --force\n\
+         Command: agl sync --import-only --force\n\
          Status: {}\n\
          Duration: {:?}\n\n\
          {}\n\n\
@@ -2294,7 +2294,7 @@ fn integration_sync_does_not_create_or_modify_dotgit_anywhere() {
 }
 
 /// PC-1 + PC-3: when a sync invocation is made from a SUBDIRECTORY of the
-/// project (e.g., `cd src/cli && br sync --flush-only`), the workspace resolution MUST
+/// project (e.g., `cd src/cli && agl sync --flush-only`), the workspace resolution MUST
 /// land on the nearest `.beads/` and not escape via `..` traversal during
 /// canonicalization.
 #[test]
@@ -2319,16 +2319,16 @@ fn integration_sync_in_subdirectory_only_touches_nearest_beads_dir() {
     eprintln!("    files before: {}", snapshot_before.files.len());
 
     // Phase 3: Run sync from a subdirectory
-    eprintln!("  Phase 2: sync from subdir (mimics `cd src/cli && br sync --flush-only`)");
+    eprintln!("  Phase 2: sync from subdir (mimics `cd src/cli && agl sync --flush-only`)");
     let subdir = workspace.root.join("src");
     if !subdir.exists() {
         fs::create_dir_all(&subdir).expect("create src/");
     }
 
-    // Run br sync with cwd=subdir; the binary should auto-discover the
+    // Run agl sync with cwd=subdir; the binary should auto-discover the
     // workspace .beads/ via parent-walk
-    let br_path = std::env::var("CARGO_BIN_EXE_br")
-        .or_else(|_| std::env::var("BR_BIN").map(|b| b.trim().to_string()))
+    let br_path = std::env::var("CARGO_BIN_EXE_agl")
+        .or_else(|_| std::env::var("AGL_BIN").map(|b| b.trim().to_string()))
         .unwrap_or_else(|_| "br".to_string());
     let output = std::process::Command::new(&br_path)
         .args(["sync", "--flush-only"])
@@ -2336,7 +2336,7 @@ fn integration_sync_in_subdirectory_only_touches_nearest_beads_dir() {
         .env("RUST_LOG", "info")
         .env("RCH_DISABLED", "1")
         .output()
-        .expect("spawn br sync from subdir");
+        .expect("spawn agl sync from subdir");
     eprintln!(
         "    sync exit: {} stderr_len: {}",
         output.status,

@@ -284,7 +284,7 @@ fn execute_inner(
             let table = table.build();
             ctx.render(&table);
             ctx.print(
-                "\nSuggestion: Assign these to an epic or set a parent with br update <ID> --parent <EPIC_ID>\n",
+                "\nSuggestion: Assign these to an epic or set a parent with agl update <ID> --parent <EPIC_ID>\n",
             );
         }
         OrphanRenderMode::Plain => {

@@ -1,6 +1,6 @@
-# br CLI Reference
+# agl CLI Reference
 
-Comprehensive reference for all `br` (beads_rust) commands.
+Comprehensive reference for all `agl` (agent_ledger) commands.
 
 ---
 
@@ -88,7 +88,7 @@ These options apply to all commands:
 By default, successful mutating commands auto-flush SQLite changes to
 `.beads/issues.jsonl`, so the JSONL file is normally ready to stage after the
 command completes. Use `--no-auto-flush` to skip that export for a single
-command. `br sync --flush-only` remains useful as an idempotent final export
+command. `agl sync --flush-only` remains useful as an idempotent final export
 check before committing, after `--no-auto-flush`, after disabling auto-flush in
 config, or during recovery.
 
@@ -96,7 +96,7 @@ config, or during recovery.
 
 ## Cross-Project Routing
 
-`br` can route explicit issue IDs to another workspace when their prefix matches
+`agl` can route explicit issue IDs to another workspace when their prefix matches
 `.beads/routes.jsonl`. This is useful for town or multi-repository setups where
 one project needs to inspect or update an issue owned by another project.
 
@@ -127,7 +127,7 @@ Safety boundaries:
 
 - Routing never runs git, copies repositories, or performs network sync.
 - Routing is not real-time collaboration; each affected repository still needs
-  its own normal `br sync --flush-only`/VCS commit flow.
+  its own normal `agl sync --flush-only`/VCS commit flow.
 - Routes are prefix dispatch rules. They do not import external issues into the
   local database.
 - Cross-project dependency status checks use explicit IDs such as
@@ -142,7 +142,7 @@ Safety boundaries:
 Initialize a beads workspace in the current directory.
 
 ```bash
-br init [OPTIONS]
+agl init [OPTIONS]
 ```
 
 **Options:**
@@ -161,7 +161,7 @@ br init
 br init --prefix myproj
 
 # Force reinitialize
-br init --force
+agl init --force
 ```
 
 ---
@@ -171,7 +171,7 @@ br init --force
 Create a new issue.
 
 ```bash
-br create [OPTIONS] [TITLE]
+agl create [OPTIONS] [TITLE]
 ```
 
 **Arguments:**
@@ -193,7 +193,7 @@ br create [OPTIONS] [TITLE]
 | `--deps <DEPS>` | Dependencies (format: `type:id,type:id`) |
 | `-e, --estimate <MINUTES>` | Time estimate in minutes |
 | `--due <DATE>` | Due date (RFC3339 or relative like `+2d`, `tomorrow`) |
-| `--defer <DATE>` | Time-gate the issue: keeps the status as-is and hides it from `br ready` until the date ([scheduled work](#defer--undefer)) |
+| `--defer <DATE>` | Time-gate the issue: keeps the status as-is and hides it from `agl ready` until the date ([scheduled work](#defer--undefer)) |
 | `--external-ref <REF>` | External reference (e.g., `gh-123`) |
 | `--ephemeral` | Mark as ephemeral (not exported to JSONL) |
 | `-s, --status <STATUS>` | Initial status (`open`, `deferred`, `in_progress`, `closed`) |
@@ -204,22 +204,22 @@ br create [OPTIONS] [TITLE]
 **Examples:**
 ```bash
 # Simple task
-br create "Fix login bug"
+agl create "Fix login bug"
 
 # High-priority bug with details
-br create "Critical security issue" -t bug -p 0 -d "XSS vulnerability in form input"
+agl create "Critical security issue" -t bug -p 0 -d "XSS vulnerability in form input"
 
 # Feature with assignee and labels
-br create "Add dark mode" -t feature -a alice -l "ui,enhancement"
+agl create "Add dark mode" -t feature -a alice -l "ui,enhancement"
 
 # Task with due date
-br create "Deploy to production" --due "+3d"
+agl create "Deploy to production" --due "+3d"
 
 # Bulk import from markdown
-br create -f issues.md
+agl create -f issues.md
 
 # Human-readable slug embedded in the ID
-br create "Fix login bug on mobile" --slug "fix-login-mobile"
+agl create "Fix login bug on mobile" --slug "fix-login-mobile"
 # → Created: <prefix>-fix-login-mobile-<hash>  (e.g., br-fix-login-mobile-8cda)
 ```
 
@@ -252,7 +252,7 @@ Examples:
 Three commits made `--slug` end-to-end:
 - [`5c0af3d4`](https://github.com/Dicklesworthstone/beads_rust/commit/5c0af3d4) `feat(create): --slug for human-readable issue IDs (#283)` — the feature itself.
 - [`f454486f`](https://github.com/Dicklesworthstone/beads_rust/commit/f454486f) `fix(sync): accept slugged IDs in prefix guard` — sync's prefix guard now tolerates slugged IDs during import/export.
-- [`52ff1722`](https://github.com/Dicklesworthstone/beads_rust/commit/52ff1722) `feat(orphans): scan all candidate-issue prefixes when finding commit refs` — `br orphans` finds commit references to slugged IDs.
+- [`52ff1722`](https://github.com/Dicklesworthstone/beads_rust/commit/52ff1722) `feat(orphans): scan all candidate-issue prefixes when finding commit refs` — `agl orphans` finds commit references to slugged IDs.
 
 The full lifecycle round-trip (create with slug → show → update → close → orphans references) is verified by `tests/e2e_scripts/slug_round_trip.sh` (added by `beads_rust-l6xl`).
 
@@ -263,7 +263,7 @@ The full lifecycle round-trip (create with slug → show → update → close �
 Quick capture - create issue and print only the ID.
 
 ```bash
-br q [OPTIONS] <TITLE>
+agl q [OPTIONS] <TITLE>
 ```
 
 Same options as `create`, but outputs only the issue ID for scripting.
@@ -271,8 +271,8 @@ Same options as `create`, but outputs only the issue ID for scripting.
 **Example:**
 ```bash
 # Capture and immediately assign
-ISSUE=$(br q "Quick fix needed")
-br update $ISSUE --assignee me
+ISSUE=$(agl q "Quick fix needed")
+agl update $ISSUE --assignee me
 ```
 
 ---
@@ -282,7 +282,7 @@ br update $ISSUE --assignee me
 List issues with filtering and sorting.
 
 ```bash
-br list [OPTIONS]
+agl list [OPTIONS]
 ```
 
 **Filter Options:**
@@ -335,23 +335,23 @@ Selectable keys: `id`, `title`, `status`, `priority`, `issue_type`, `assignee`,
 `source_repo_path`, `labels`, `dependency_count`, `dependent_count`.
 
 Selecting only `id`, `title`, `status`, `priority`, `issue_type`, `labels`,
-`dependency_count` or `dependent_count` additionally lets `br list` read the
+`dependency_count` or `dependent_count` additionally lets `agl list` read the
 narrow projection instead of hydrating full records, the same projection the
 plain text renderer already uses. Selecting any other key still projects the
 output but reads full rows.
 
-This is the `br list` counterpart to `br ready --brief`. `br list --json` has no
+This is the `agl list` counterpart to `agl ready --brief`. `agl list --json` has no
 default limit (`DEFAULT_LIST_LIMIT` is 0), so on a large tracker it returns the
 whole matching set with every long field; `--fields` is how an agent asks for a
 payload proportional to the decision it is making.
 
 ```bash
 # Lean rows for work selection, then read the one issue you pick
-br list --json --fields id,title,status,priority,issue_type
-br show <id>
+agl list --json --fields id,title,status,priority,issue_type
+agl show <id>
 
 # Relations without the long text
-br list --json --fields id,title,labels,dependency_count,dependent_count
+agl list --json --fields id,title,labels,dependency_count,dependent_count
 ```
 
 Unknown or empty selectors are rejected with the allowed list, and are
@@ -360,19 +360,19 @@ validated even when the result set is empty.
 **Examples:**
 ```bash
 # All open issues
-br list
+agl list
 
 # High-priority bugs
-br list -t bug -p 0 -p 1
+agl list -t bug -p 0 -p 1
 
 # My assigned work
-br list --assignee $(whoami)
+agl list --assignee $(whoami)
 
 # Export to CSV
-br list --format csv --fields id,title,status,priority > issues.csv
+agl list --format csv --fields id,title,status,priority > issues.csv
 
 # JSON for scripting
-br list --json | jq '.issues[].id'
+agl list --json | jq '.issues[].id'
 ```
 
 ---
@@ -382,7 +382,7 @@ br list --json | jq '.issues[].id'
 Show detailed issue information.
 
 ```bash
-br show [IDS]...
+agl show [IDS]...
 ```
 
 **Options:**
@@ -395,13 +395,13 @@ br show [IDS]...
 **Examples:**
 ```bash
 # Show single issue
-br show bd-abc123
+agl show bd-abc123
 
 # Show multiple issues
-br show bd-abc123 bd-def456
+agl show bd-abc123 bd-def456
 
 # JSON output
-br show bd-abc123 --json
+agl show bd-abc123 --json
 ```
 
 ---
@@ -411,7 +411,7 @@ br show bd-abc123 --json
 Update one or more issues.
 
 ```bash
-br update [OPTIONS] [IDS]...
+agl update [OPTIONS] [IDS]...
 ```
 
 **Options:**
@@ -437,7 +437,7 @@ br update [OPTIONS] [IDS]...
 | `--if-unchanged <UPDATED_AT>` | Apply only if the issue still carries this `updated_at` (see [lost updates](#if-unchanged-lost-updates) below); one issue at a time |
 | `--force` | Force update even if issue is blocked; also required for a destructive rewrite of a non-empty description/design/acceptance-criteria/prerequisites/notes/agent-context value (see the overwrite guard below); never bypasses workflow requirements or capacity |
 | `--due <DATE>` | Set due date (empty string clears) |
-| `--defer <DATE>` | Set the `br ready` time gate; empty string clears it ([scheduled work](#defer--undefer)) |
+| `--defer <DATE>` | Set the `agl ready` time gate; empty string clears it ([scheduled work](#defer--undefer)) |
 | `--estimate <MINUTES>` | Set time estimate |
 | `--add-label <LABEL>` | Add label(s) |
 | `--remove-label <LABEL>` | Remove label(s) |
@@ -449,19 +449,19 @@ br update [OPTIONS] [IDS]...
 **Examples:**
 ```bash
 # Claim a task
-br update bd-abc123 --claim
+agl update bd-abc123 --claim
 
 # Change status
-br update bd-abc123 -s in_progress
+agl update bd-abc123 -s in_progress
 
 # Update multiple issues
-br update bd-abc123 bd-def456 -p 1
+agl update bd-abc123 bd-def456 -p 1
 
 # Add labels
-br update bd-abc123 --add-label "urgent,reviewed"
+agl update bd-abc123 --add-label "urgent,reviewed"
 
 # Append to notes without rewriting the field (never needs --force)
-br update bd-abc123 --append-notes "decision: keep the WAL until the migration is verified"
+agl update bd-abc123 --append-notes "decision: keep the WAL until the migration is verified"
 ```
 
 **Combined field and label updates.** When `update` combines fields with labels,
@@ -511,9 +511,9 @@ not reach it; the distinguishing fact is whether the writer's base was
 current, which lives in the record rather than in either value.
 
 ```bash
-token=$(br show bd-abc123 --json | jq -r '.[0].updated_at')
+token=$(agl show bd-abc123 --json | jq -r '.[0].updated_at')
 # ... revise the text ...
-br update bd-abc123 --description "$revised" --if-unchanged "$token"
+agl update bd-abc123 --description "$revised" --if-unchanged "$token"
 ```
 
 - **Match** — proceeds exactly as today, including the overwrite guard, which
@@ -535,7 +535,7 @@ checked against only the first.
 
 It also guards edits that are not field writes — `--add-label`,
 `--remove-label`, `--set-labels`, `--parent` and the acceptance-checklist
-flags — so `br update <id> --add-label urgent --if-unchanged "$token"` refuses
+flags — so `agl update <id> --add-label urgent --if-unchanged "$token"` refuses
 on a stale token instead of applying the label. Passing the flag with no edit
 at all is a verified no-op: a current token exits 0 and writes nothing (not
 even `updated_at`), a stale one still exits 6.
@@ -547,7 +547,7 @@ even `updated_at`), a stale one still exits 6.
 Close one or more issues.
 
 ```bash
-br close [OPTIONS] [IDS]...
+agl close [OPTIONS] [IDS]...
 ```
 
 **Options:**
@@ -563,16 +563,16 @@ br close [OPTIONS] [IDS]...
 **Examples:**
 ```bash
 # Close with reason
-br close bd-abc123 -r "Completed in PR #42"
+agl close bd-abc123 -r "Completed in PR #42"
 
 # Close multiple
-br close bd-abc123 bd-def456 -r "Sprint complete"
+agl close bd-abc123 bd-def456 -r "Sprint complete"
 
 # Force close blocked issue
-br close bd-abc123 --force
+agl close bd-abc123 --force
 
 # Close and get next work
-br close bd-abc123 --suggest-next --json
+agl close bd-abc123 --suggest-next --json
 ```
 
 ---
@@ -582,7 +582,7 @@ br close bd-abc123 --suggest-next --json
 Reopen a closed issue.
 
 ```bash
-br reopen [OPTIONS] [IDS]...
+agl reopen [OPTIONS] [IDS]...
 ```
 
 **Options:**
@@ -598,7 +598,7 @@ br reopen [OPTIONS] [IDS]...
 Delete an issue (creates tombstone).
 
 ```bash
-br delete [OPTIONS] <IDS>...
+agl delete [OPTIONS] <IDS>...
 ```
 
 **Options:**
@@ -620,7 +620,7 @@ br delete [OPTIONS] <IDS>...
 List issues ready to work on (unblocked, not deferred).
 
 ```bash
-br ready [OPTIONS]
+agl ready [OPTIONS]
 ```
 
 **Options:**
@@ -649,13 +649,13 @@ br ready [OPTIONS]
 JSON and TOON output hydrates the full issue record, including `description`,
 `design`, `acceptance_criteria` and `notes`. On a large tracker those dominate
 the payload: with 1,003 ready issues on a 10,000-issue workspace,
-`br ready --json` returned 1,242,094 bytes and `description` alone accounted
+`agl ready --json` returned 1,242,094 bytes and `description` alone accounted
 for 1,002,000 of the 1,121,836 bytes of field content (89.3%).
 
 `--brief` selects the same projection the text renderer already uses — `id`,
 `title`, `status`, `priority`, `issue_type`, `created_at`, `updated_at` — which
 is everything needed to *choose* work. Read the detail of the issue you picked
-with `br show <id>`.
+with `agl show <id>`.
 
 `--brief` changes which **columns** are hydrated, never which **rows** are
 returned: the ready set, its order, and every filter behave identically. Note
@@ -664,23 +664,23 @@ returned: the ready set, its order, and every filter behave identically. Note
 **Examples:**
 ```bash
 # My ready work
-br ready --assignee $(whoami)
+agl ready --assignee $(whoami)
 
 # Agent work selection: same rows, without the long free text
-br ready --brief --json
+agl ready --brief --json
 
 # Unassigned high-priority
-br ready --unassigned -p 0 -p 1
+agl ready --unassigned -p 0 -p 1
 
 # JSON for agent integration
-br ready --json --limit 10
+agl ready --json --limit 10
 ```
 
 **Configurable ready status group (`.beads/policy.yaml`):**
 
-By default, `br ready` treats only `open` issues as actionable. Projects with a
+By default, `agl ready` treats only `open` issues as actionable. Projects with a
 review workflow can widen what "ready" means — so review-returned work (e.g.
-`rework`) resurfaces through the same `br ready --json` entrypoint instead of
+`rework`) resurfaces through the same `agl ready --json` entrypoint instead of
 forcing workflow knowledge into every agent prompt:
 
 ```yaml
@@ -703,11 +703,11 @@ Semantics:
   group is accepted as-is.
 - **Deferred interaction:** the `defer_until` time-gate still applies to every
   non-`deferred` member of the group, so a configured member with a future
-  `defer_until` stays out of `br ready` until it elapses. `--include-deferred`
+  `defer_until` stays out of `agl ready` until it elapses. `--include-deferred`
   additionally surfaces `deferred` work and drops the time-gate, without
   double-counting `deferred` if it is also listed in the group.
-- **Scope:** `br ready`, `br ready --json`, `br ready --robot`,
-  `br ready --format toon`, and `br scheduler` all use the same ready group.
+- **Scope:** `agl ready`, `agl ready --json`, `agl ready --robot`,
+  `agl ready --format toon`, and `agl scheduler` all use the same ready group.
 
 **Atomic workflow capacity (`.beads/policy.yaml`):**
 
@@ -770,18 +770,18 @@ workflow:
   be committed if a later route fails and cross-repository atomicity is
   intentionally not claimed.
 - Omitting `workflow.capacity` preserves existing behavior exactly.
-- Audited issue-specific exemptions (`br capacity exempt`, see
+- Audited issue-specific exemptions (`agl capacity exempt`, see
   [capacity](#capacity)) let a named issue enter a named capacity without
   consuming a slot; evidence then reports counted and exempt totals
   separately.
 - Optional multi-agent admission scopes are configured under
   `workflow.capacity.scopes` (see below).
 - Occupancy is observable without mutating anything: once any capacity is
-  configured, `br stats --json` and `br coordination status --json` carry a
+  configured, `agl stats --json` and `agl coordination status --json` carry a
   `capacity` array (one row per repository capacity plus one per occupied
   scope partition) with `counted`, `aggregate_parents_excluded`, `exempt`,
   `soft_limit`, `hard_limit`, `remaining`, and a `state` of
-  `healthy`/`soft-limit`/`at-hard`/`over-hard`; human `br stats` prints the
+  `healthy`/`soft-limit`/`at-hard`/`over-hard`; human `agl stats` prints the
   matching CAPACITY/COUNTED/AGGREGATES/EXEMPT/SOFT/HARD/REMAINING/STATE
   table. The block is absent when no capacity is configured, keeping the
   legacy payload shapes byte-stable, and the snapshot never writes (lazy
@@ -820,8 +820,8 @@ workflow:
   repository-level limits, and a transition must satisfy all of them inside
   the same admission transaction.
 - Partition keys: `actor` uses the resolved CLI actor; `harness` uses the
-  self-reported `--harness`/`BR_HARNESS` attribution; `session` uses the
-  env-only `BR_SESSION` attribution; `assignee` uses the issue's prospective
+  self-reported `--harness`/`AGL_HARNESS` attribution; `session` uses the
+  env-only `AGL_SESSION` attribution; `assignee` uses the issue's prospective
   assignee; `subtree` uses the issue's root ancestor over parent-child
   edges. Every committed status transition records its admitting
   actor/agent/harness/session in the project-local `capacity_occupancy`
@@ -905,7 +905,7 @@ workflow:
 
 **Derived rollup status:**
 
-`br show --json` adds a `rollup` object to any issue that has local
+`agl show --json` adds a `rollup` object to any issue that has local
 parent-child children, without mutating the issue's own status:
 
 ```json
@@ -922,10 +922,10 @@ entirely, and the JSONL fallback show paths do not emit it.
 
 **Structured acceptance criteria:**
 
-When `acceptance_criteria` contains a markdown checklist, `br show --json`
+When `acceptance_criteria` contains a markdown checklist, `agl show --json`
 (and the MCP `show_issue` tool) add `acceptance_items`: one object per
 checklist item, in document order, with the 1-based `index` that
-`br update --check-acceptance` / `--uncheck-acceptance` and the MCP
+`agl update --check-acceptance` / `--uncheck-acceptance` and the MCP
 `update_issue` arguments `check_acceptance` / `uncheck_acceptance` /
 `add_acceptance` accept:
 
@@ -944,8 +944,8 @@ Issues whose field has no checklist omit the key.
 Rank ready work for agent swarms with explainable evidence.
 
 ```bash
-br scheduler [OPTIONS]
-br schedule [OPTIONS]   # alias
+agl scheduler [OPTIONS]
+agl schedule [OPTIONS]   # alias
 ```
 
 `scheduler` starts from the same ready-work definition as `ready`, then scores a
@@ -956,7 +956,7 @@ parse the result safely and preserve conservative ordering when evidence ties.
 The `evidence.stale_claim` object uses the shared coordination policy with
 `reservation_status: "no_snapshot"` because `scheduler` does not parse Agent
 Mail snapshots. A stale assigned row can therefore recommend `inspect_mail`, but
-it is not proof that the claim is abandoned; run `br coordination status` with
+it is not proof that the claim is abandoned; run `agl coordination status` with
 reservation evidence before reclaiming ownership.
 
 **Options:**
@@ -972,10 +972,10 @@ reservation evidence before reclaiming ownership.
 **Examples:**
 ```bash
 # Top swarm recommendations with evidence
-br scheduler --json --limit 10
+agl scheduler --json --limit 10
 
 # Token-efficient parseable output
-br scheduler --format toon --stats
+agl scheduler --format toon --stats
 ```
 
 ---
@@ -985,7 +985,7 @@ br scheduler --format toon --stats
 Diagnose hidden `in_progress` claims without mutating ownership.
 
 ```bash
-br coordination status [OPTIONS]
+agl coordination status [OPTIONS]
 ```
 
 `coordination status` emits the `br.coordination.v1` evidence envelope used to
@@ -1008,25 +1008,25 @@ JSON/TOON claim rows include advisory fields:
 `reclaim_allowed_by_policy`, `required_human_confirmation`,
 `evidence_summary`, and `suggested_commands`. Suggested commands are emitted
 only when the policy has enough evidence to propose the documented audit-comment
-plus `br update --claim` sequence. Fresh claims, active reservations, missing or
+plus `agl update --claim` sequence. Fresh claims, active reservations, missing or
 invalid snapshots, and human/unknown ownership do not emit reclaim commands.
 
 **Examples:**
 ```bash
 # Inspect current in-progress claims
-br coordination status --json
+agl coordination status --json
 
 # Queue-dry diagnosis: ready work may be hidden behind old claims
-br ready --json
-bv --robot-next
-br list --status in_progress --json
-br coordination status --json
+agl ready --json
+aglv --robot-next
+agl list --status in_progress --json
+agl coordination status --json
 
 # Use offline Agent Mail snapshots without requiring a live MCP service
-br coordination status --reservations reservations.json --agents agents.jsonl --json
+agl coordination status --reservations reservations.json --agents agents.jsonl --json
 
 # Review advisory reclaim output before copying any suggested command
-br coordination status --reservations reservations.json --agents agents.jsonl --json \
+agl coordination status --reservations reservations.json --agents agents.jsonl --json \
   | jq '.claims[] | {id: .issue.id, reclaim_allowed_by_policy, required_human_confirmation, suggested_commands}'
 ```
 
@@ -1037,7 +1037,7 @@ br coordination status --reservations reservations.json --agents agents.jsonl --
 List blocked issues.
 
 ```bash
-br blocked [OPTIONS]
+agl blocked [OPTIONS]
 ```
 
 Shows issues that are blocked by other open issues.
@@ -1062,7 +1062,7 @@ Shows issues that are blocked by other open issues.
 Full-text search across issues.
 
 ```bash
-br search <QUERY> [OPTIONS]
+agl search <QUERY> [OPTIONS]
 ```
 
 Supports all filter options from `list`. Unlike `list`/`ready` (which are
@@ -1093,13 +1093,13 @@ selected corpus already includes closed issues. Pass `--all` (or a terminal
 **Examples:**
 ```bash
 # Search in all fields
-br search "authentication"
+agl search "authentication"
 
 # Search with filters
-br search "bug" -t bug --assignee alice
+agl search "bug" -t bug --assignee alice
 
 # Leave out work that belongs to another workstation or team
-br search "parser" --exclude-label subsystem-b
+agl search "parser" --exclude-label subsystem-b
 ```
 
 ---
@@ -1109,7 +1109,7 @@ br search "parser" --exclude-label subsystem-b
 Count issues with optional grouping.
 
 ```bash
-br count [OPTIONS]
+agl count [OPTIONS]
 ```
 
 **Options:**
@@ -1134,13 +1134,13 @@ br count [OPTIONS]
 **Examples:**
 ```bash
 # Total count
-br count
+agl count
 
 # Count by status
-br count --by status
+agl count --by status
 
 # Count by assignee
-br count --by assignee --json
+agl count --by assignee --json
 ```
 
 ---
@@ -1150,7 +1150,7 @@ br count --by assignee --json
 List stale issues (not updated recently).
 
 ```bash
-br stale [OPTIONS]
+agl stale [OPTIONS]
 ```
 
 **Options:**
@@ -1161,14 +1161,14 @@ br stale [OPTIONS]
 
 **Abandoned in-progress claims:**
 
-`br ready` does not show `in_progress` issues. To audit hidden work, combine
+`agl ready` does not show `in_progress` issues. To audit hidden work, combine
 `stale` with an explicit in-progress listing and inspect the claim evidence:
 
 ```bash
-br stale --days 1 --json
-br list --status in_progress --json
-br show <id> --json
-br comments list <id> --json
+agl stale --days 1 --json
+agl list --status in_progress --json
+agl show <id> --json
+agl comments list <id> --json
 ```
 
 An `in_progress` issue is a reclaim candidate when `updated_at` is old, the
@@ -1180,10 +1180,10 @@ unclear claims.
 Before reclaiming, add an audit comment with the evidence, then claim:
 
 ```bash
-br comments add <id> --author "$BD_ACTOR" \
+agl comments add <id> --author "$BD_ACTOR" \
   --message "reclaim: previous in_progress claim appears abandoned; evidence: updated_at=<timestamp>, assignee=<name>, no active reservation or pane" \
   --json
-br update <id> --claim --json
+agl update <id> --claim --json
 ```
 
 There is not a separate reclaim command; the audit comment plus `update --claim`
@@ -1198,7 +1198,7 @@ is the documented recovery workflow.
 Manage dependencies between issues.
 
 ```bash
-br dep <COMMAND>
+agl dep <COMMAND>
 ```
 
 **Subcommands:**
@@ -1219,19 +1219,19 @@ br dep <COMMAND>
 **Examples:**
 ```bash
 # Add blocking dependency
-br dep add bd-123 bd-456  # bd-123 is blocked by bd-456
+agl dep add bd-123 bd-456  # bd-123 is blocked by bd-456
 
 # Add with type
-br dep add bd-123 bd-456 --type discovered-from
+agl dep add bd-123 bd-456 --type discovered-from
 
 # Remove only the blocking relationship, preserving other types
-br dep remove bd-123 bd-456 --type blocks
+agl dep remove bd-123 bd-456 --type blocks
 
 # Show tree
-br dep tree bd-123
+agl dep tree bd-123
 
 # Check for cycles
-br dep cycles
+agl dep cycles
 ```
 
 Dependencies are identified by source, target, and type. For example, `blocks`
@@ -1260,7 +1260,7 @@ stopped the walk".
 - Only *blocking* dependency types are cycle-checked when an edge is added:
   `blocks`, `conditional-blocks`, `waits-for`, and `parent-child`.
   `related`, `discovered-from`, and custom types are never cycle-checked,
-  and `br dep cycles` uses the same blocking edge set, so an edge the add
+  and `agl dep cycles` uses the same blocking edge set, so an edge the add
   path accepted can never fail a cycle health check afterwards
   (`--blocking-only` is a compatible alias of the default).
 - **Epic containment participates in blocking cycles, reversed:** depending
@@ -1282,7 +1282,7 @@ Visualize the dependency graph for one issue or for all active connected
 components.
 
 ```bash
-br graph [OPTIONS] [ISSUE]
+agl graph [OPTIONS] [ISSUE]
 ```
 
 **Options:**
@@ -1290,7 +1290,7 @@ br graph [OPTIONS] [ISSUE]
 |--------|-------------|
 | `--all` | Show graph for all open, in-progress, and blocked issues |
 | `--compact` | Print one line per issue |
-| `--dot` | Emit Graphviz DOT notation (e.g. `br graph bd-1 --dot \| dot -Tsvg > graph.svg`) |
+| `--dot` | Emit Graphviz DOT notation (e.g. `agl graph bd-1 --dot \| dot -Tsvg > graph.svg`) |
 
 ---
 
@@ -1299,7 +1299,7 @@ br graph [OPTIONS] [ISSUE]
 Manage labels on issues.
 
 ```bash
-br label <COMMAND>
+agl label <COMMAND>
 ```
 
 **Subcommands:**
@@ -1318,7 +1318,7 @@ br label <COMMAND>
 Epic management commands.
 
 ```bash
-br epic <COMMAND>
+agl epic <COMMAND>
 ```
 
 **Subcommands:**
@@ -1334,7 +1334,7 @@ br epic <COMMAND>
 Manage comments on issues.
 
 ```bash
-br comments <COMMAND>
+agl comments <COMMAND>
 ```
 
 **Subcommands:**
@@ -1361,8 +1361,8 @@ br comments <COMMAND>
 Defer or undefer issues.
 
 ```bash
-br defer <IDS>... [OPTIONS]
-br undefer <IDS>... [OPTIONS]
+agl defer <IDS>... [OPTIONS]
+agl undefer <IDS>... [OPTIONS]
 ```
 
 **Options:**
@@ -1375,45 +1375,45 @@ br undefer <IDS>... [OPTIONS]
 **Scheduled ("not before this date") work:**
 
 `defer_until` is a *time gate*, not just a companion to the `deferred` status.
-`br ready` excludes every issue whose `defer_until` is in the future — including
+`agl ready` excludes every issue whose `defer_until` is in the future — including
 a plain `open` one — so a bead can be scheduled without a daemon, a calendar, or
 a status change:
 
 ```bash
 # Real, open work that no agent should pick up before September 11th.
-br create "Weekly dependency audit" -t task -p 2 --defer 2026-09-11
+agl create "Weekly dependency audit" -t task -p 2 --defer 2026-09-11
 
 # Same gate applied (or moved, or cleared with an empty string) later.
-br update <id> --defer 2026-09-11
-br update <id> --defer ''
+agl update <id> --defer 2026-09-11
+agl update <id> --defer ''
 ```
 
 Semantics of a future `defer_until` on an **open** issue:
 
-- **`br ready` hides it** exactly as a blocking dependency would, and so do
-  `br scheduler` and the MCP ready resource, which share the ready query.
-- **`br list --status open` still shows it** — it is real, open work — and
-  `br show --format text --no-color` prints the date plus how long the gate has
+- **`agl ready` hides it** exactly as a blocking dependency would, and so do
+  `agl scheduler` and the MCP ready resource, which share the ready query.
+- **`agl list --status open` still shows it** — it is real, open work — and
+  `agl show --format text --no-color` prints the date plus how long the gate has
   left (`Deferred until: 2026-09-11 (gate opens in 7 days)`). A partial day count
   is labeled `over N days`; less than 24 hours reads `under a day`. The countdown
   describes this time gate, without promising that other readiness rules pass.
-- **`br ready --include-deferred` bypasses the time gate** when a caller wants
+- **`agl ready --include-deferred` bypasses the time gate** when a caller wants
   the gated backlog too. Dependencies and the other readiness filters still apply.
 - **`defer_until` is a first-class field** in `--json`/`--format toon` output
   and in the JSONL export, so the schedule travels with the repo and agents can
   read it directly.
 - **No transition is needed to clear the time gate when the date arrives.** It
-  is compared at query time. The issue appears in `br ready` only if its status
+  is compared at query time. The issue appears in `agl ready` only if its status
   belongs to the configured ready group and it also passes dependency, pinned,
   template, ephemeral, and other readiness filters.
 - **Date parsing** accepts RFC3339 (`2026-09-11T09:00:00Z`), a bare
   `YYYY-MM-DD` (09:00 local time), and relative forms (`+1w`, `tomorrow`).
 
 A recurring task is therefore one epic holding a batch of children, each with
-its own `--defer` a week apart. `br defer <id> --until <date>` remains the
+its own `--defer` a week apart. `agl defer <id> --until <date>` remains the
 stronger form: it sets the same gate **and** moves the issue to the `deferred`
 status. With the default ready group (`open`), that status keeps it out of
-`br ready` even after the date elapses until `br undefer` runs. Projects can
+`agl ready` even after the date elapses until `agl undefer` runs. Projects can
 configure a different ready status group.
 
 ---
@@ -1423,7 +1423,7 @@ configure a different ready status group.
 List orphan issues (referenced in commits but still open).
 
 ```bash
-br orphans [OPTIONS]
+agl orphans [OPTIONS]
 ```
 
 **Options:**
@@ -1440,7 +1440,7 @@ br orphans [OPTIONS]
 Manage saved queries.
 
 ```bash
-br query <COMMAND>
+agl query <COMMAND>
 ```
 
 **Subcommands:**
@@ -1451,7 +1451,7 @@ br query <COMMAND>
 | `list` | List saved queries |
 | `delete <NAME>` | Delete a saved query |
 
-`query save` and `query run` use the same filter flags as `br list`; there is
+`query save` and `query run` use the same filter flags as `agl list`; there is
 no free-form query string argument.
 
 ---
@@ -1467,8 +1467,8 @@ required gate passes. Gate results are project-local metadata and are not synced
 through JSONL.
 
 ```bash
-br gate report <ID> --gate <NAME> --provider <NAME> --status pass|fail [OPTIONS]
-br gate list <ID> [OPTIONS]
+agl gate report <ID> --gate <NAME> --provider <NAME> --status pass|fail [OPTIONS]
+agl gate list <ID> [OPTIONS]
 ```
 
 **Subcommands:**
@@ -1581,7 +1581,7 @@ For example, this may enter `in_planning` directly because the label matches
 and the dependency anchors the new issue to an existing bead:
 
 ```bash
-br create 'Parser regression' --status in_planning --labels bug \
+agl create 'Parser regression' --status in_planning --labels bug \
   --deps discovered-from:br-abc
 ```
 
@@ -1602,8 +1602,8 @@ and unknown properties, and, when strict status validation is active, must
 name declared statuses. `initial` and `any` are reserved global source keys.
 
 ```bash
-br create 'Repair the parser' --type bug --status draft
-br update br-abc --status open \
+agl create 'Repair the parser' --type bug --status draft
+agl update br-abc --status open \
   --acceptance-criteria '- [ ] Handle the malformed input' \
   --transition-comment 'Ready to implement'
 ```
@@ -1639,13 +1639,13 @@ For example, a prepared issue may enter implementation while its delivery
 criteria remain unfinished:
 
 ```bash
-br update br-abc --status in_implementation \
+agl update br-abc --status in_implementation \
   --prerequisites '- [x] Access approved' \
   --acceptance-criteria '- [ ] Deliver feature' \
   --transition-comment 'Preparation complete'
 ```
 
-`br show` displays distinct Prerequisites and Acceptance Criteria sections;
+`agl show` displays distinct Prerequisites and Acceptance Criteria sections;
 JSON and TOON retain the original field strings. MCP `create_issue` and
 `update_issue` accept `prerequisites` and `acceptance_criteria` whole-field
 values. In MCP updates, `null` clears either field, destructive replacements
@@ -1667,10 +1667,10 @@ are project-local metadata (like gate results) and are not synced through
 JSONL.
 
 ```bash
-br capacity exempt <ID> --status <NAME>|--group <NAME> --provider <P> --reason <TEXT> [--expires <WHEN>]
-br capacity renew <ID> --status <NAME>|--group <NAME> --provider <P> [--expires <WHEN>] [--reason <TEXT>]
-br capacity revoke <ID> --status <NAME>|--group <NAME> --provider <P> [--reason <TEXT>]
-br capacity exemptions [<ID>] [--history]
+agl capacity exempt <ID> --status <NAME>|--group <NAME> --provider <P> --reason <TEXT> [--expires <WHEN>]
+agl capacity renew <ID> --status <NAME>|--group <NAME> --provider <P> [--expires <WHEN>] [--reason <TEXT>]
+agl capacity revoke <ID> --status <NAME>|--group <NAME> --provider <P> [--reason <TEXT>]
+agl capacity exemptions [<ID>] [--history]
 ```
 
 **Subcommands:**
@@ -1736,7 +1736,7 @@ Semantics:
 Sync database with JSONL file.
 
 ```bash
-br sync [OPTIONS]
+agl sync [OPTIONS]
 ```
 
 **SAFETY GUARANTEES:**
@@ -1747,7 +1747,7 @@ br sync [OPTIONS]
 - Safety guards prevent accidental data loss
 - `--status` does not probe Git; its stable `git_export` compatibility object
   reports `available: false`, `reason: "not_probed"`, and
-  `diagnostic_command: "br vcs-status --json"`
+  `diagnostic_command: "agl vcs-status --json"`
 
 **Modes (exactly one required):**
 | Option | Description |
@@ -1787,23 +1787,23 @@ br sync [OPTIONS]
 - `--force-db`, `--force-jsonl`, and `--force` are mutually exclusive for `--merge`.
 
 **Reconcile semantics:**
-- `--reconcile` classifies every JSONL row against full issue state — never the cached content hash — so it repairs the "false equal" state where `br sync --status` reports synchronized while the JSONL holds rows the database never imported.
+- `--reconcile` classifies every JSONL row against full issue state — never the cached content hash — so it repairs the "false equal" state where `agl sync --status` reports synchronized while the JSONL holds rows the database never imported.
 - Classification is timestamp-newer-wins with tombstone protection: JSONL-only rows are created, strictly newer JSONL rows update in place, and everything else is skipped. Deletion is structurally impossible in this mode.
 - Apply runs in one write transaction bound to plan-time witnesses (JSONL content hash + stat, event-table shape). Any divergence between plan and apply rolls the whole transaction back.
 - Audit events are never created, modified, or deleted; the apply transaction verifies the events table is byte-stable and aborts otherwise.
 - Existing dependencies, labels, comments, dirty markers, and tombstones survive unless superseded by an applied row. Database-only issues are never touched; they (and skipped rows whose local copy still diverges) mark the database for a future flush.
 - No JSONL, base snapshot, manifest, or history writes ever happen; the same transaction repairs the stored content hash and stat witness so the staleness short-circuit becomes truthful again.
 - `--dry-run` is read-only: no write transaction, no metadata/cache/dirty changes, no file writes of any kind.
-- Both modes emit a versioned receipt (`br.sync.reconcile.v1` — see `br schema all`, key `SyncReconcileReceipt`) with source/target witnesses, created/updated/skipped/deleted counts (deleted is always 0), bounded id previews, relation counts, and before/after event counts.
+- Both modes emit a versioned receipt (`br.sync.reconcile.v1` — see `agl schema all`, key `SyncReconcileReceipt`) with source/target witnesses, created/updated/skipped/deleted counts (deleted is always 0), bounded id previews, relation counts, and before/after event counts.
 - `--force`, `--rename-prefix`, and `--orphans` are rejected with `--reconcile`; dangling dependency references are cleaned only from rows the reconcile itself wrote.
 
 **Rebuild semantics:**
-- `--rebuild` is valid only with explicit import mode: `br sync --import-only --rebuild`.
+- `--rebuild` is valid only with explicit import mode: `agl sync --import-only --rebuild`.
 - JSONL is authoritative. After import, entries present only in SQLite are removed; deletion tombstones are preserved when applicable.
 - `--rebuild` is rejected with every non-import mode, including `--flush-only`, `--merge`, `--status`, and `--witness`.
-- Recovery artifacts are preserved under `.beads/.br_recovery/` when br has to move aside a damaged SQLite family before rebuilding.
-- Automatic recovery refuses with `SYNC_CONFLICT` (exit 6) before replacement if reads of local tombstones, dirty issues, or their relationships reveal preservation failures, or if the original database cannot be opened. It names the failed reads, current database path, and retained recovery directory. Inspect with `br doctor`; `br doctor --repair` is the explicit best-effort repair path and reports `dirty_preservation_warnings` in JSON. See [Automatic recovery stops on preservation failures](SYNC_SAFETY.md#automatic-recovery-stops-on-preservation-failures).
-- If open-time recovery rebuilt the database before a semantic import flag such as `--rename-prefix` could apply, br prints a rerun command that includes the needed flags.
+- Recovery artifacts are preserved under `.beads/.br_recovery/` when agl has to move aside a damaged SQLite family before rebuilding.
+- Automatic recovery refuses with `SYNC_CONFLICT` (exit 6) before replacement if reads of local tombstones, dirty issues, or their relationships reveal preservation failures, or if the original database cannot be opened. It names the failed reads, current database path, and retained recovery directory. Inspect with `agl doctor`; `agl doctor --repair` is the explicit best-effort repair path and reports `dirty_preservation_warnings` in JSON. See [Automatic recovery stops on preservation failures](SYNC_SAFETY.md#automatic-recovery-stops-on-preservation-failures).
+- If open-time recovery rebuilt the database before a semantic import flag such as `--rename-prefix` could apply, agl prints a rerun command that includes the needed flags.
 
 **Prefix rename semantics (`--rename-prefix`):**
 - Only the prefix segment is replaced; the id remainder (descriptive slug and hash) is preserved: `oldp-cargo-license-spdx-ay8` becomes `newp-cargo-license-spdx-ay8`.
@@ -1811,20 +1811,20 @@ br sync [OPTIONS]
 - If the preserved id would collide with an existing id (or the old id has no separable prefix), that issue falls back to a freshly generated id and the receipt marks it with `fallback` (`regenerated-on-collision` or `regenerated-unparseable-id`).
 - Each renamed issue's old id is stashed in its `external_ref` when that field was empty.
 - The import output reports every rewrite as a `prefix_renames` list of `{old_id, new_id, fallback?}` entries (text and `--json`/`--robot`); use it to fix up external references. The field is omitted from JSON when no rename happened.
-- Without `--force`, the import short-circuits (skipping the rename) when the JSONL content hash is unchanged since the last import; and a following `br sync --flush-only` needs `--force` to write the renamed ids back to the JSONL.
+- Without `--force`, the import short-circuits (skipping the rename) when the JSONL content hash is unchanged since the last import; and a following `agl sync --flush-only` needs `--force` to write the renamed ids back to the JSONL.
 
 **Malformed-record salvage (`--skip-invalid-records`):**
 - This is an explicit recovery operation and is valid only with `--import-only`; normal import remains fail-closed on every invalid record.
 - Salvage is additive. It rejects `--force`, `--rebuild`, and `--rename-prefix` so a malformed source row cannot authorize deletion or ID rewriting.
 - Merge-conflict markers are never skipped. Resolve `<<<<<<<` / `=======` / `>>>>>>>` regions before salvage.
-- br validates each nonblank line as a complete issue record, rejects invalid or duplicate records, and refuses to publish an empty survivor set.
-- Before replacing the tracked JSONL, br stores the exact original bytes in a protected `.beads/.br_history/*pre-salvage*.jsonl` backup with target metadata. Automatic age/count rotation excludes protected backups; an explicit history-prune command can still remove them.
+- agl validates each nonblank line as a complete issue record, rejects invalid or duplicate records, and refuses to publish an empty survivor set.
+- Before replacing the tracked JSONL, agl stores the exact original bytes in a protected `.beads/.br_history/*pre-salvage*.jsonl` backup with target metadata. Automatic age/count rotation excludes protected backups; an explicit history-prune command can still remove them.
 - The cleaned generation is staged, revalidated, conditionally published under the JSONL-family write authority, and then imported from the exact published snapshot.
-- Valid database rows absent from the survivor generation are preserved. br records their count in `database_records_requiring_export`, sets `needs_flush`, and directs the operator to run `br sync --flush-only` to restore the canonical JSONL.
+- Valid database rows absent from the survivor generation are preserved. agl records their count in `database_records_requiring_export`, sets `needs_flush`, and directs the operator to run `agl sync --flush-only` to restore the canonical JSONL.
 - Text output names every rejected line up to the normal human witness limit. `--json`/`--robot` emits the complete `salvage` receipt, including source/recovered digests, all line/error entries, the exact backup path, publication atomicity, preserved-record count, and whether `needs_flush` was armed.
 
 **Additive reconciliation semantics:**
-- `br sync --reconcile-additive --robot` is the default dry-run. It opens the current database read-only, compares exact issue IDs, and emits a hash-bound `br.sync.additive-reconciliation.v2` receipt plus a `plan_sha256` review token.
+- `agl sync --reconcile-additive --robot` is the default dry-run. It opens the current database read-only, compares exact issue IDs, and emits a hash-bound `br.sync.additive-reconciliation.v2` receipt plus a `plan_sha256` review token.
 - The planner preserves SQLite-only issues, audit events, close metadata, gate-result history, runtime config, and every unmodified relation row. It never performs content-hash identity merges, physical deletes, JSONL writes, base-snapshot writes, or merge-note writes.
 - JSONL-only IDs are created. For a shared ID, only an `open`/`in_progress` to `closed` transition whose scalar diff is limited to `status`, `updated_at`, `closed_at`, and `close_reason` is accepted automatically. Other drift is a conflict. Exact-ID `--resolve-source-id` is limited to the documented non-lifecycle scalar whitelist and is rejected when JSONL is older than SQLite.
 - Explicit resolution never authorizes relation drift, tombstone resurrection, live-to-tombstone conversion, external-reference collision, orphan dependencies, or a newly introduced blocking cycle. Superfluous, duplicate, blank, and unknown resolution IDs are rejected.
@@ -1837,80 +1837,80 @@ br sync [OPTIONS]
 - The default invocation emits a `br.sync.source-repo-path-migration.v1` dry-run receipt. It reconciles JSONL-only and newer shared rows without deleting SQLite-only rows, preserves tombstones, and fails closed on equal-timestamp semantic drift.
 - Every surviving row's database `source_repo_path` is planned for the canonical current workspace directory, and legacy `source_repo_path` values are stripped from the JSONL, which never carries the machine-local field. The portable `source_repo` display name is preserved rather than replaced by a machine-specific path.
 - Apply requires the exact `plan_sha256` and uses the durable DB/JSONL/base publication saga. If interrupted after the database transaction or JSONL publication, the next migration or merge invocation resumes the pending receipt before starting new work.
-- Migration does not probe Git. Its receipt reports `vcs_status: "not_probed"`; run `br vcs-status --json` separately when staged/worktree state must be reviewed.
+- Migration does not probe Git. Its receipt reports `vcs_status: "not_probed"`; run `agl vcs-status --json` separately when staged/worktree state must be reviewed.
 
 **Examples:**
 ```bash
 # Export to JSONL explicitly; useful as a final check before committing .beads/
-br sync --flush-only
+agl sync --flush-only
 
 # Import from JSONL
-br sync --import-only
+agl sync --import-only
 
 # Recover valid rows from a historical JSONL containing malformed records
-br sync --import-only --skip-invalid-records --json
+agl sync --import-only --skip-invalid-records --json
 
 # Merge DB and JSONL after both changed
-br sync --merge
+agl sync --merge
 
 # Resolve semantic merge conflicts explicitly
-br sync --merge --force-db
-br sync --merge --force-jsonl
-br sync --merge --force
+agl sync --merge --force-db
+agl sync --merge --force-jsonl
+agl sync --merge --force
 
 # Rebuild SQLite from authoritative JSONL
-br sync --import-only --rebuild
+agl sync --import-only --rebuild
 
 # Rebuild while rewriting imported IDs to the configured prefix
 br sync --import-only --rebuild --rename-prefix
 
 # Preview an additive reconcile (read-only), then apply it
-br sync --reconcile --dry-run --json
-br sync --reconcile --json
+agl sync --reconcile --dry-run --json
+agl sync --reconcile --json
 # Inspect a lossless additive recovery plan
-br sync --reconcile-additive --robot > /tmp/additive-plan.json
+agl sync --reconcile-additive --robot > /tmp/additive-plan.json
 
 # If a scalar conflict is intentionally source-authoritative, re-plan with the
 # exact ID. Repeat the flag for each independently reviewed conflict.
-br sync --reconcile-additive \
+agl sync --reconcile-additive \
   --resolve-source-id bd-example \
   --robot > /tmp/additive-plan.json
 
 # Apply only the exact conflict-free plan that was reviewed.
-br sync --reconcile-additive \
+agl sync --reconcile-additive \
   --resolve-source-id bd-example \
   --apply \
   --expect-plan-sha256 "$(jq -r .plan_sha256 /tmp/additive-plan.json)" \
   --robot
 
 # Reconcile both stores and normalize machine-specific source paths
-path_plan="$(br sync --migrate-source-repo-path --robot)"
+path_plan="$(agl sync --migrate-source-repo-path --robot)"
 path_plan_sha256="$(printf '%s\n' "$path_plan" | jq -r .plan_sha256)"
-br sync --migrate-source-repo-path \
+agl sync --migrate-source-repo-path \
   --apply --expect-plan-sha256 "$path_plan_sha256" --robot
 
 # Check sync status
-br sync --status
+agl sync --status
 
 # Explicitly inspect the JSONL export's Git visibility
-br vcs-status --json
+agl vcs-status --json
 ```
 
-`br sync --status` also runs a cheap DB↔JSONL **coverage probe**: the
+`agl sync --status` also runs a cheap DB↔JSONL **coverage probe**: the
 exportable DB issue count (tombstones included, ephemerals/wisps excluded)
 is compared against the JSONL's unique id count. When the byte/hash signals
 say "current" but the sets differ — e.g. stored metadata lies about a
 partial or lost import — the status reports **coverage drift** instead of
 "In sync" (JSON: `coverage: {db_exportable_issues, jsonl_unique_ids}` and
-`coverage_drift: true`) and points at `br sync --reconcile --dry-run`
-(lossless) or `br sync --import-only --rebuild` (JSONL-authoritative).
+`coverage_drift: true`) and points at `agl sync --reconcile --dry-run`
+(lossless) or `agl sync --import-only --rebuild` (JSONL-authoritative).
 The `--import-only` stored-hash shortcut applies the same invariant and
 falls through to a real additive import instead of skipping.
 
 ```bash
 
 # Export with verbose logging
-br sync --flush-only -v
+agl sync --flush-only -v
 ```
 
 ---
@@ -1919,11 +1919,11 @@ br sync --flush-only -v
 
 Explicitly inspect Git visibility for the configured JSONL export, or inventory
 tracked local database and recovery files. This is a separate, user-requested
-diagnostic capability; no `br sync` mode delegates to it or executes Git.
+diagnostic capability; no `agl sync` mode delegates to it or executes Git.
 
 ```bash
-br vcs-status [--jsonl PATH] [--allow-external-jsonl] [--timeout-ms MILLISECONDS] [--json|--robot]
-br vcs-status --runtime-files [--timeout-ms MILLISECONDS] [--json|--robot]
+agl vcs-status [--jsonl PATH] [--allow-external-jsonl] [--timeout-ms MILLISECONDS] [--json|--robot]
+agl vcs-status --runtime-files [--timeout-ms MILLISECONDS] [--json|--robot]
 ```
 
 The machine-readable `br.vcs-export-status.v2` record reports:
@@ -1954,7 +1954,7 @@ stderr to separate anonymous temporary files and polls each file against a
 fixed limit. The probe clock starts before secure source capture. Capture,
 Git subprocesses, capture reads, and in-process blob hashing check the shared
 deadline between bounded operations; an individual filesystem read cannot
-itself be preempted. On timeout or runner failure, br terminates and reaps the
+itself be preempted. On timeout or runner failure, agl terminates and reaps the
 direct child before returning; mandatory cleanup may extend past the probe
 budget. This preserves distinct `probe_timed_out` and `probe_output_limit`
 results without waiting for pipe EOF from a descendant that only inherited an
@@ -1979,11 +1979,11 @@ not emitted.
 
 ```bash
 # Inspect the configured .beads/issues.jsonl
-br vcs-status
-br vcs-status --json
+agl vcs-status
+agl vcs-status --json
 
 # Inspect an explicitly authorized external JSONL without exposing its path
-br vcs-status \
+agl vcs-status \
   --jsonl /private/export/issues.jsonl \
   --allow-external-jsonl \
   --json
@@ -1991,7 +1991,7 @@ br vcs-status \
 
 #### Tracked database and recovery files
 
-`br vcs-status --runtime-files --json` inspects the Git index beneath the
+`agl vcs-status --runtime-files --json` inspects the Git index beneath the
 selected workspace metadata directory. It reports tracked databases, WAL and
 journal state, durability certificates, namespace and migration state, retained
 recovery evidence, local history, and writer coordination files. Ordinary JSONL
@@ -2025,8 +2025,8 @@ timeouts, oversized output, malformed records, and unsupported path encodings
 must be handled as unknown inventory, not as zero findings. Findings and
 unavailable probes are informational diagnostic results; valid invocations
 return success. Workspace or argument validation errors still return errors.
-`br schema vcs-status --format json` describes both VCS receipt types, and
-`br schema commands --format json` includes this explicit mode.
+`agl schema vcs-status --format json` describes both VCS receipt types, and
+`agl schema commands --format json` includes this explicit mode.
 
 Ignore rules protect untracked paths from ordinary staging; they do not remove
 files already present in the Git index. Git checkout operations can replace or
@@ -2049,7 +2049,7 @@ exit codes are distinct from this informational current-index diagnostic.
 Configuration management.
 
 ```bash
-br config <COMMAND>
+agl config <COMMAND>
 ```
 
 **Subcommands:**
@@ -2065,17 +2065,17 @@ br config <COMMAND>
 **Examples:**
 ```bash
 # List all config
-br config list
+agl config list
 
 # Get specific value
-br config get id.prefix
+agl config get id.prefix
 
 # Set value
-br config set id.prefix=myproj
-br config set id.prefix myproj
+agl config set id.prefix=myproj
+agl config set id.prefix myproj
 
 # Edit in editor
-br config edit
+agl config edit
 ```
 
 ---
@@ -2084,22 +2084,22 @@ br config edit
 
 ### capabilities
 
-Describe br's machine-readable command contracts, safety guarantees, supported
+Describe agl's machine-readable command contracts, safety guarantees, supported
 output formats, exit-code categories, and environment variables.
 
 ```bash
-br capabilities [OPTIONS]
+agl capabilities [OPTIONS]
 ```
 
 Use this as the first discovery call in automation:
 
 ```bash
-br capabilities --format json
-br capabilities --format json --command "create"
-br capabilities --format json --command "comments add"
-br capabilities --format json --command "dep add"
-br capabilities --format json --command "query save"
-br capabilities --format json --command "update"
+agl capabilities --format json
+agl capabilities --format json --command "create"
+agl capabilities --format json --command "comments add"
+agl capabilities --format json --command "dep add"
+agl capabilities --format json --command "query save"
+agl capabilities --format json --command "update"
 ```
 
 **Options:**
@@ -2123,7 +2123,7 @@ safety notes, and workspace/safety contract metadata.
 Print concise in-tool documentation for automation agents.
 
 ```bash
-br robot-docs guide [OPTIONS]
+agl robot-docs guide [OPTIONS]
 ```
 
 Text mode prints a short handbook under 80 lines. JSON and TOON modes wrap the
@@ -2138,8 +2138,8 @@ same guide with `contract_version`, `line_count`, and canonical commands.
 **Example:**
 
 ```bash
-br robot-docs guide
-br robot-docs guide --format json
+agl robot-docs guide
+agl robot-docs guide --format json
 ```
 
 ---
@@ -2149,14 +2149,14 @@ br robot-docs guide --format json
 Start an MCP (Model Context Protocol) server on stdio.
 
 ```bash
-br serve [OPTIONS]
+agl serve [OPTIONS]
 ```
 
 `serve` is only available in binaries built with the optional `mcp` feature:
 
 ```bash
 cargo build --release --features mcp
-cargo install --git https://github.com/Dicklesworthstone/beads_rust.git beads_rust --locked --features mcp
+cargo install --git https://github.com/PermutationResearch/agent-ledger.git agent_ledger --locked --features mcp
 ```
 
 **Options:**
@@ -2165,7 +2165,7 @@ cargo install --git https://github.com/Dicklesworthstone/beads_rust.git beads_ru
 |--------|-------------|
 | `--actor <NAME>` | Actor name recorded for mutations (default: `mcp`) |
 
-**Transport:** stdio. An MCP client launches `br serve`; `br` does not open a
+**Transport:** stdio. An MCP client launches `agl serve`; `agl` does not open a
 network listener.
 
 **Tools:** `list_issues`, `show_issue`, `create_issue`, `update_issue`,
@@ -2183,7 +2183,7 @@ network listener.
 **Safety:** MCP mutations use the same local storage, audit trail, `.write.lock`,
 and JSONL auto-flush behavior as CLI mutations. The server never runs git and
 does not synchronize repositories. `beads://coordination/status` is read-only
-and does not call Agent Mail; use `br coordination status --reservations
+and does not call Agent Mail; use `agl coordination status --reservations
 <PATH> --agents <PATH> --json` when reservation evidence is required.
 
 **Example MCP client entry:**
@@ -2191,8 +2191,8 @@ and does not call Agent Mail; use `br coordination status --reservations
 ```json
 {
   "mcpServers": {
-    "br": {
-      "command": "br",
+    "agl": {
+      "command": "agl",
       "args": ["serve", "--actor", "codex"],
       "env": {
         "RUST_LOG": "error"
@@ -2203,7 +2203,7 @@ and does not call Agent Mail; use `br coordination status --reservations
 ```
 
 Use `serve` when an MCP-native agent benefits from tool/resource discovery and
-structured recovery hints. Use `br --json ...` when a shell pipeline or `jq`
+structured recovery hints. Use `agl --json ...` when a shell pipeline or `jq`
 script is simpler.
 
 ---
@@ -2215,7 +2215,7 @@ script is simpler.
 Manage the Beads workflow section in an `AGENTS.md` file.
 
 ```bash
-br agents [OPTIONS]
+agl agents [OPTIONS]
 ```
 
 **Options:**
@@ -2235,8 +2235,8 @@ br agents [OPTIONS]
 Show project statistics.
 
 ```bash
-br stats [OPTIONS]
-br status [OPTIONS]  # alias
+agl stats [OPTIONS]
+agl status [OPTIONS]  # alias
 ```
 
 **Options:**
@@ -2260,7 +2260,7 @@ br status [OPTIONS]  # alias
 Run diagnostics and optionally repair issues.
 
 ```bash
-br doctor [OPTIONS]
+agl doctor [OPTIONS]
 ```
 
 Checks database integrity, schema compatibility, and configuration.
@@ -2278,16 +2278,16 @@ Checks database integrity, schema compatibility, and configuration.
 | `--include-jsonl` | With `--bundle`, attach `issues.jsonl` (redacted) |
 | `--bundle-events <N>` | With `--bundle`, how many of the newest audit events to include (default 200) |
 
-`br doctor --json` and `br info --json` both carry an `engine` block: engine
+`agl doctor --json` and `agl info --json` both carry an `engine` block: engine
 name and version (from `Cargo.lock` at build time), the sidecars present
 beside `beads.db`, the shared opener lease and whether it is held, and any
-`.br_recovery/` artifacts. `br doctor explain <finding-id|check-name>` expands
+`.br_recovery/` artifacts. `agl doctor explain <finding-id|check-name>` expands
 one finding with its registry entry, a live observation, fixers, and next
-commands; `br doctor explain --list` enumerates the finding ids.
+commands; `agl doctor explain --list` enumerates the finding ids.
 
 #### JSONL rebuild verification
 
-`br doctor --repair --json` distinguishes completing a database rebuild from
+`agl doctor --repair --json` distinguishes completing a database rebuild from
 verifying the resulting state:
 
 | Field | Meaning after a JSONL rebuild |
@@ -2355,7 +2355,7 @@ remains partial while the original preservation failure is unresolved.
 Neither retries nor aged-artifact quarantine silently clear this evidence.
 A missing database with no data-bearing sidecars still supports verified
 recovery from valid JSONL. Lossless restoration also continues to verify when
-restored local changes await a later `br sync --flush-only`.
+restored local changes await a later `agl sync --flush-only`.
 `--repair --no-db` refuses unresolved preservation evidence even with the repeat
 flag; it cannot verify the database while skipping database consistency checks.
 See [synchronization safety](SYNC_SAFETY.md#automatic-recovery-stops-on-preservation-failures)
@@ -2367,7 +2367,7 @@ If read-only planning fails because legacy WAL-index state requires engine
 recovery, run the explicit admission recovery first:
 
 ```bash
-br doctor migrate-schema recover --json
+agl doctor migrate-schema recover --json
 ```
 
 `recover` requires exclusive database-family write authority and a sole-opener
@@ -2382,7 +2382,7 @@ artifacts remain available. Run `plan` again after successful recovery; `plan`
 itself remains read-only.
 
 **Stale-schema self-heal.** When a command meets a database on an older schema
-(including the unversioned schema 0 of early `br` and Go `bd`), it first audits
+(including the unversioned schema 0 of early `agl` and Go `bd`), it first audits
 the database against `issues.jsonl`. An issue row counts as represented when the
 JSONL carries it as a tombstone, carries equivalent content, or carries a copy
 at least as new while the row was never marked dirty. If every row is
@@ -2399,13 +2399,13 @@ and read-only commands read the JSONL directly (as with `--no-db`). Resolve it
 with:
 
 ```bash
-br doctor migrate-schema heal --dry-run   # show the audit, change nothing
-br doctor migrate-schema heal             # upgrade, keeping database-only issues
+agl doctor migrate-schema heal --dry-run   # show the audit, change nothing
+agl doctor migrate-schema heal             # upgrade, keeping database-only issues
 ```
 
 `heal` migrates schemas 13-18 in place (every row kept). For older schemas it
 rebuilds from the JSONL and re-adds the database-only issues as unflushed
-changes, so the next `br sync --flush-only` exports them; unflushed edits that a
+changes, so the next `agl sync --flush-only` exports them; unflushed edits that a
 newer JSONL edit already superseded stay only in the backup.
 `--discard-db-only` skips the re-add.
 
@@ -2414,20 +2414,20 @@ versions:
 
 ```bash
 # Read-only inspection. Save and review the complete JSON receipt.
-br doctor migrate-schema plan --json > migration-plan.json
+agl doctor migrate-schema plan --json > migration-plan.json
 
 # Apply only if the database still matches the exact reviewed plan.
-br doctor migrate-schema apply \
+agl doctor migrate-schema apply \
   --plan-token "$(jq -r .plan_token migration-plan.json)" \
   --json > migration-applied.json
 
 # Verify that undo is still safe without changing the database.
-br doctor migrate-schema undo \
+agl doctor migrate-schema undo \
   "$(jq -r .run_id migration-applied.json)" \
   --dry-run --json
 
 # Restore the exact pre-migration SQLite family if necessary.
-br doctor migrate-schema undo \
+agl doctor migrate-schema undo \
   "$(jq -r .run_id migration-applied.json)" \
   --json
 ```
@@ -2521,7 +2521,7 @@ files are mode `0600` on Unix. Runs are retained under
 Show workspace diagnostics and metadata.
 
 ```bash
-br info [--schema] [--whats-new] [--thanks]
+agl info [--schema] [--whats-new] [--thanks]
 ```
 
 ---
@@ -2531,7 +2531,7 @@ br info [--schema] [--whats-new] [--thanks]
 Show the active `.beads` directory (after redirects, if any).
 
 ```bash
-br where
+agl where
 ```
 
 ---
@@ -2541,7 +2541,7 @@ br where
 Emit JSON Schemas for agent/tooling integrations.
 
 ```bash
-br schema [TARGET] [OPTIONS]
+agl schema [TARGET] [OPTIONS]
 ```
 
 **Targets:** `all`, `issue`, `issue-with-counts`, `issue-details`,
@@ -2562,7 +2562,7 @@ br schema [TARGET] [OPTIONS]
 Show version information.
 
 ```bash
-br version
+agl version
 ```
 
 ---
@@ -2572,7 +2572,7 @@ br version
 Record and label agent interactions.
 
 ```bash
-br audit [OPTIONS]
+agl audit [OPTIONS]
 ```
 
 Appends to `.beads/interactions.jsonl`.
@@ -2588,13 +2588,13 @@ Appends to `.beads/interactions.jsonl`.
 
 #### audit coordination
 
-`audit coordination` turns a `br coordination status` snapshot into durable
+`audit coordination` turns a `agl coordination status` snapshot into durable
 `coordination_incident` rows in the existing `.beads/interactions.jsonl` audit
 log. It does not create a second coordination datastore.
 
 ```bash
-br coordination status --json \
-  | br audit coordination --stdin --command "br coordination status --json" --json
+agl coordination status --json \
+  | agl audit coordination --stdin --command "agl coordination status --json" --json
 ```
 
 Input may be a `br.coordination.v1` status object with `claims`, a JSON array,
@@ -2622,7 +2622,7 @@ output return:
 Manage local history backups.
 
 ```bash
-br history <COMMAND>
+agl history <COMMAND>
 ```
 
 **Subcommands:**
@@ -2634,10 +2634,10 @@ br history <COMMAND>
 | `prune [--keep N] [--older-than DAYS] [--max-bytes BYTES]` | Remove oldest complete backup+metadata pairs by per-target count/age and an optional global logical-byte budget |
 
 **Notes:**
-- Backups are created during `br sync --flush-only` when overwriting a JSONL file inside `.beads/`, including custom `BEADS_JSONL` paths that still target `.beads/`.
+- Backups are created during `agl sync --flush-only` when overwriting a JSONL file inside `.beads/`, including custom `BEADS_JSONL` paths that still target `.beads/`.
 - Ordinary automatic rotation applies a 1 GiB global logical-byte budget across
   all target stems after the per-target count/age limits. Set
-  `BR_HISTORY_MAX_BYTES` to an integer byte count to override it. Protected
+  `AGL_HISTORY_MAX_BYTES` to an integer byte count to override it. Protected
   pre-salvage evidence is excluded from automatic rotation.
 - Byte-budget pruning removes the oldest complete snapshot+metadata pairs
   deterministically. The globally newest pair is retained even when that one
@@ -2650,7 +2650,7 @@ br history <COMMAND>
 Generate changelog from closed issues.
 
 ```bash
-br changelog [OPTIONS]
+agl changelog [OPTIONS]
 ```
 
 **Options:**
@@ -2666,7 +2666,7 @@ br changelog [OPTIONS]
 Check issues for missing template sections.
 
 ```bash
-br lint [OPTIONS]
+agl lint [OPTIONS]
 ```
 
 ---
@@ -2675,10 +2675,10 @@ br lint [OPTIONS]
 
 ### upgrade
 
-Upgrade br to the latest version.
+Upgrade agl to the latest version.
 
 ```bash
-br upgrade [OPTIONS]
+agl upgrade [OPTIONS]
 ```
 
 **Options:**
@@ -2694,7 +2694,7 @@ br upgrade [OPTIONS]
 Generate shell completions.
 
 ```bash
-br completions <SHELL>
+agl completions <SHELL>
 ```
 
 **Shells:** bash, zsh, fish, powershell
@@ -2702,7 +2702,7 @@ br completions <SHELL>
 **Example:**
 ```bash
 # Add to ~/.bashrc
-br completions bash >> ~/.bashrc
+agl completions bash >> ~/.bashrc
 source ~/.bashrc
 ```
 
@@ -2731,7 +2731,7 @@ source ~/.bashrc
 | `BEADS_DIR` | Override `.beads` directory location |
 | `BEADS_JSONL` | Override JSONL file path (requires `--allow-external-jsonl`) |
 | `BD_ACTOR` | Default actor name for audit trail |
-| `EDITOR` | Editor for `br config edit` |
+| `EDITOR` | Editor for `agl config edit` |
 | `NO_COLOR` | Disable ANSI color in text output and diagnostics when nonempty, including when `display.color=true`; an empty value leaves color selection unchanged |
 | `TERM=dumb` | Disable ANSI color in text output and diagnostics, including when `display.color=true` |
 | `RUST_LOG` | Logging level (debug, info, warn, error) |
@@ -2811,7 +2811,7 @@ This keeps successful commands readable by suppressing low-level dependency logs
   "error_code": 3,
   "message": "Issue not found: bd-xyz999",
   "kind": "not_found",
-  "recovery_hints": ["Check the issue ID", "Use 'br list' to find issues"]
+  "recovery_hints": ["Check the issue ID", "Use 'agl list' to find issues"]
 }
 ```
 

@@ -5,8 +5,8 @@
 
 # Plan: Port Beads (Classic SQLite + JSONL) to Rust
 
-> **Project:** beads_rust
-> **Binary Name:** `br` (to complement `bd` from Go beads and `bv` from beads_viewer)
+> **Project:** agent_ledger
+> **Binary Name:** `agl` (to complement `bd` from Go beads and `aglv` from agent-ledger-viewer)
 > **Author:** Port initiated by Jeffrey Emanuel
 > **Status:** Planning Phase
 
@@ -18,7 +18,7 @@ This document outlines the comprehensive plan to port the "classic" beads issue 
 
 ### Key Design Philosophy: Non-Invasive
 
-**`br` will be LESS invasive than `bd`.** The Go `bd` tool automatically installs git hooks, manipulates git config, and performs various automatic operations. We explicitly choose a simpler approach:
+**`agl` will be LESS invasive than `bd`.** The Go `bd` tool automatically installs git hooks, manipulates git config, and performs various automatic operations. We explicitly choose a simpler approach:
 
 - **No automatic git hook installation** — Users manually add hooks if desired
 - **No automatic git operations** — No auto-commit, no auto-push
@@ -73,11 +73,11 @@ Beads is an **agent-first issue tracker** designed for AI coding workflows. Unli
 
 ---
 
-## Sync Safety (br): Threat Model and Guardrails
+## Sync Safety (agl): Threat Model and Guardrails
 
-This section defines the safety envelope for `br sync`. It exists because a real-world incident class
+This section defines the safety envelope for `agl sync`. It exists because a real-world incident class
 showed that a sync tool can accidentally delete all source files by touching the wrong paths or
-performing git operations implicitly. `br` must be **non-invasive by design and enforcement**.
+performing git operations implicitly. `agl` must be **non-invasive by design and enforcement**.
 
 ### Incident Class This Plan Prevents
 
@@ -86,7 +86,7 @@ performing git operations implicitly. `br` must be **non-invasive by design and 
 - Recovery required restoring files from a known-good commit.
 
 **Key lesson:** any sync feature that can touch paths outside `.beads/` or run git commands can
-catastrophically damage the working tree. `br` must *prove* it cannot do that.
+catastrophically damage the working tree. `agl` must *prove* it cannot do that.
 
 ### Threat Model
 
@@ -107,7 +107,7 @@ catastrophically damage the working tree. `br` must *prove* it cannot do that.
 
 ### Non-Goals (Explicit)
 
-`br sync` must **never**:
+`agl sync` must **never**:
 - run git commands or modify `.git/`
 - install or trigger git hooks
 - auto-commit or auto-push
@@ -162,7 +162,7 @@ It is intentionally explicit so implementation and tests do not require external
 
 ### CLI Semantics (Safe Defaults)
 
-1. **Mode selection is explicit**: `br sync` must require exactly one of:
+1. **Mode selection is explicit**: `agl sync` must require exactly one of:
    - `--flush-only` (export)
    - `--import-only` (import)
 2. **External JSONL paths are opt-in only**:
@@ -172,7 +172,7 @@ It is intentionally explicit so implementation and tests do not require external
    - Exporting when DB is empty but JSONL is non-empty
    - Exporting when JSONL appears newer or contains more issues than DB
    - Importing with prefix mismatch or conflicting metadata
-4. **No implicit git behavior**: `br sync` must never run git commands or touch `.git/`.
+4. **No implicit git behavior**: `agl sync` must never run git commands or touch `.git/`.
 
 ### Flag Matrix (Explicit Opt-In)
 
@@ -297,36 +297,36 @@ The Go `bd` tool was later extended with "Gastown" features for multi-agent coor
 
 ---
 
-## Background: Beads Viewer (bv)
+## Background: Beads Viewer (aglv)
 
 ### What Is Beads Viewer?
 
-**Beads Viewer (`bv`)** is a separate Go tool that provides:
+**Beads Viewer (`aglv`)** is a separate Go tool that provides:
 
 1. **Interactive TUI:** Beautiful terminal interface with Vim-style navigation
 2. **Graph Analysis:** 9 rigorous algorithms for dependency analysis
 3. **Robot Mode:** Deterministic JSON output for AI agents (`--robot-*` flags)
 
-**Critical distinction:** `bv` is **read-only**. It reads `.beads/issues.jsonl` but never writes to it.
+**Critical distinction:** `aglv` is **read-only**. It reads `.beads/issues.jsonl` but never writes to it.
 
 ### Division of Labor
 
 | Tool | Role | Writes? | Key Capability |
 |------|------|---------|----------------|
 | **bd/br** | Issue lifecycle management | ✅ Yes | Create, update, close, sync |
-| **bv** | Analysis and visualization | ❌ No | Graph metrics, triage, planning |
+| **aglv** | Analysis and visualization | ❌ No | Graph metrics, triage, planning |
 
-**This means `br` should NOT duplicate `bv` functionality.** Specifically, `br` should NOT implement:
+**This means `agl` should NOT duplicate `aglv` functionality.** Specifically, `agl` should NOT implement:
 
-- Dependency tree visualization (use `bv --robot-graph`)
-- PageRank/betweenness/centrality metrics (use `bv --robot-insights`)
-- Critical path analysis (use `bv --robot-insights`)
-- Cycle detection (use `bv --robot-insights`)
-- Triage recommendations (use `bv --robot-triage`)
-- Burndown/forecasting (use `bv --robot-burndown/forecast`)
-- Label health analysis (use `bv --robot-label-health`)
+- Dependency tree visualization (use `aglv --robot-graph`)
+- PageRank/betweenness/centrality metrics (use `aglv --robot-insights`)
+- Critical path analysis (use `aglv --robot-insights`)
+- Cycle detection (use `aglv --robot-insights`)
+- Triage recommendations (use `aglv --robot-triage`)
+- Burndown/forecasting (use `aglv --robot-burndown/forecast`)
+- Label health analysis (use `aglv --robot-label-health`)
 
-### What bv Provides (So br Doesn't Have To)
+### What aglv Provides (So agl Doesn't Have To)
 
 **Graph Algorithms (9 metrics):**
 
@@ -345,13 +345,13 @@ The Go `bd` tool was later extended with "Gastown" features for multi-agent coor
 **Robot Commands (AI agent interface):**
 
 ```bash
-bv --robot-triage          # THE mega-command: everything an agent needs
-bv --robot-next            # Just the top recommendation
-bv --robot-plan            # Parallel execution tracks
-bv --robot-insights        # Full graph metrics
-bv --robot-priority        # Priority suggestions
-bv --robot-diff --diff-since HEAD~10  # Changes since ref
-bv --robot-graph --graph-format=mermaid  # Dependency graph export
+aglv --robot-triage          # THE mega-command: everything an agent needs
+aglv --robot-next            # Just the top recommendation
+aglv --robot-plan            # Parallel execution tracks
+aglv --robot-insights        # Full graph metrics
+aglv --robot-priority        # Priority suggestions
+aglv --robot-diff --diff-since HEAD~10  # Changes since ref
+aglv --robot-graph --graph-format=mermaid  # Dependency graph export
 ```
 
 **TUI Views:**
@@ -366,8 +366,8 @@ bv --robot-graph --graph-format=mermaid  # Dependency graph export
 
 ### Scope Boundary
 
-> **`br` handles issue lifecycle (CRUD, sync).**
-> **`bv` handles analysis (metrics, visualization, triage).**
+> **`agl` handles issue lifecycle (CRUD, sync).**
+> **`aglv` handles analysis (metrics, visualization, triage).**
 
 This separation keeps both tools focused and avoids duplication.
 
@@ -378,7 +378,7 @@ This separation keeps both tools focused and avoids duplication.
 ### What We're Porting
 
 ```
-Go beads (classic)                    →    beads_rust (br)
+Go beads (classic)                    →    agent_ledger (agl)
 ├── internal/storage/sqlite/          →    src/storage/
 ├── internal/types/                   →    src/model/
 ├── cmd/bd/                           →    src/cli/ + src/main.rs
@@ -875,7 +875,7 @@ pub fn import_issues(storage: &Storage, path: &Path) -> Result<ImportResult> {
 
 ### Rationale
 
-Git history captures state at commit time, but commits are episodic — they may miss intermediate states or occur after significant work is done. To protect against data loss, `br` maintains a local history of `issues.jsonl` snapshots that captures every export.
+Git history captures state at commit time, but commits are episodic — they may miss intermediate states or occur after significant work is done. To protect against data loss, `agl` maintains a local history of `issues.jsonl` snapshots that captures every export.
 
 ### Design
 
@@ -894,9 +894,9 @@ Git history captures state at commit time, but commits are episodic — they may
 
 1. **On every export:** Before writing `issues.jsonl`, copy the current file to `.br_history/` with a timestamp suffix
 2. **Filename format:** `issues.YYYY-MM-DDTHH-MM-SS.jsonl` (ISO 8601, filesystem-safe)
-3. **Git ignored:** `.br_history/` is automatically added to `.gitignore` during `br init`
+3. **Git ignored:** `.br_history/` is automatically added to `.gitignore` during `agl init`
 4. **Deduplication:** Skip backup if content hash matches the most recent backup (avoids identical copies from repeated syncs)
-5. **Rotation policy:** Configurable via `br config`, with sensible defaults:
+5. **Rotation policy:** Configurable via `agl config`, with sensible defaults:
    - `history.max_count`: Maximum files to keep (default: 100)
    - `history.max_age_days`: Delete files older than N days (default: 30)
    - `history.enabled`: Enable/disable history (default: true)
@@ -984,16 +984,16 @@ fn rotate_history(history_dir: &Path, config: &HistoryConfig) -> Result<()> {
 
 ```bash
 # List available history snapshots
-br history list
+agl history list
 
 # Show diff between current and a snapshot
-br history diff issues.2025-01-15T10-30-00.jsonl
+agl history diff issues.2025-01-15T10-30-00.jsonl
 
 # Restore from a snapshot (imports into DB, re-exports to issues.jsonl)
-br history restore issues.2025-01-15T10-30-00.jsonl
+agl history restore issues.2025-01-15T10-30-00.jsonl
 
 # Prune history manually
-br history prune --keep 50 --older-than 7d
+agl history prune --keep 50 --older-than 7d
 ```
 
 ### Why Not Just Git?
@@ -1021,13 +1021,13 @@ use clap::{Parser, Subcommand, ValueEnum};
 use std::path::PathBuf;
 
 #[derive(Parser)]
-#[command(name = "br")]
+#[command(name = "agl")]
 #[command(version = concat!(
     env!("CARGO_PKG_VERSION"),
     "\n  Built: ", env!("VERGEN_BUILD_TIMESTAMP"),
     "\n  Rustc: ", env!("VERGEN_RUSTC_SEMVER"),
 ))]
-#[command(about = "Beads Rust - Agent-first issue tracker (SQLite + JSONL)")]
+#[command(about = "Agent Ledger - Agent-first issue tracker (SQLite + JSONL)")]
 pub struct Cli {
     /// Path to .beads directory
     #[arg(long, env = "BEADS_DIR", global = true)]
@@ -1242,7 +1242,7 @@ pub enum BeadsError {
     #[error("Config not found: {key}")]
     ConfigNotFound { key: String },
 
-    #[error("Not initialized: run 'br init' first")]
+    #[error("Not initialized: run 'agl init' first")]
     NotInitialized,
 
     // IO errors
@@ -1279,13 +1279,13 @@ impl From<BeadsError> for CliError {
                 code: 2,
                 kind: "not_found",
                 message: err.to_string(),
-                hint: Some("Check the issue ID with 'br list'".into()),
+                hint: Some("Check the issue ID with 'agl list'".into()),
             },
             BeadsError::NotInitialized => CliError {
                 code: 3,
                 kind: "not_initialized",
                 message: err.to_string(),
-                hint: Some("Run 'br init' to initialize a .beads directory".into()),
+                hint: Some("Run 'agl init' to initialize a .beads directory".into()),
             },
             BeadsError::Validation { .. } => CliError {
                 code: 4,
@@ -1309,7 +1309,7 @@ impl From<BeadsError> for CliError {
 ## Project Structure
 
 ```
-beads_rust/
+agent_ledger/
 ├── Cargo.toml
 ├── rust-toolchain.toml
 ├── build.rs                    # Build metadata (vergen)
@@ -1360,7 +1360,7 @@ beads_rust/
 │       └── mod.rs              # Minimal git: repo detection, branch name only
 ├── tests/
 │   ├── integration_test.rs     # Full pipeline tests
-│   ├── conformance_test.rs     # bd vs br comparison tests
+│   ├── conformance_test.rs     # bd vs agl comparison tests
 │   └── cli_e2e.rs              # CLI end-to-end tests
 ├── benches/
 │   └── storage_perf.rs         # Performance benchmarks
@@ -1374,18 +1374,18 @@ beads_rust/
 
 ```toml
 [package]
-name = "beads_rust"
+name = "agent_ledger"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
 description = "Agent-first issue tracker (SQLite + JSONL)"
 license = "MIT"
-repository = "https://github.com/Dicklesworthstone/beads_rust"
+repository = "https://github.com/PermutationResearch/agent-ledger"
 keywords = ["cli", "issue-tracker", "sqlite", "agent"]
 categories = ["command-line-utilities", "development-tools"]
 
 [[bin]]
-name = "br"
+name = "agl"
 path = "src/main.rs"
 
 [dependencies]
@@ -1457,7 +1457,7 @@ nursery = { level = "warn", priority = -1 }
 
 ## New Features Beyond bd Parity
 
-These features do NOT exist in legacy beads and represent genuine additions in `br`:
+These features do NOT exist in legacy beads and represent genuine additions in `agl`:
 
 ### 1. Local History Backup (.br_history/)
 
@@ -1469,9 +1469,9 @@ Legacy `bd` can batch-close issues but cannot batch-update other fields.
 
 ```bash
 # Update multiple issues at once
-br update bd-1 bd-2 bd-3 --status in_progress
-br update bd-1 bd-2 bd-3 --assignee alice --priority 1
-br update bd-1 bd-2 bd-3 --add-label urgent
+agl update bd-1 bd-2 bd-3 --status in_progress
+agl update bd-1 bd-2 bd-3 --assignee alice --priority 1
+agl update bd-1 bd-2 bd-3 --add-label urgent
 ```
 
 **Implementation:**
@@ -1486,18 +1486,18 @@ No persistent filter storage in legacy beads. Users must re-type complex queries
 
 ```bash
 # Save a query
-br query save my-bugs --assignee=me --type=bug --status=open
-br query save urgent-backend --label=backend --priority=0,1
+agl query save my-bugs --assignee=me --type=bug --status=open
+agl query save urgent-backend --label=backend --priority=0,1
 
 # Run a saved query
-br query run my-bugs
-br query run urgent-backend --format=json
+agl query run my-bugs
+agl query run urgent-backend --format=json
 
 # List saved queries
-br query list
+agl query list
 
 # Delete a query
-br query delete my-bugs
+agl query delete my-bugs
 ```
 
 **Implementation:**
@@ -1514,13 +1514,13 @@ Legacy beads exports JSON/JSONL only. CSV is useful for:
 
 ```bash
 # Full export
-br export --format=csv > issues.csv
+agl export --format=csv > issues.csv
 
 # Selected fields
-br export --format=csv --fields=id,title,status,priority,assignee
+agl export --format=csv --fields=id,title,status,priority,assignee
 
 # With filters
-br list --status=open --format=csv
+agl list --status=open --format=csv
 ```
 
 **Implementation:**
@@ -1534,17 +1534,17 @@ Generate release notes from closed issues, grouped by type.
 
 ```bash
 # Since date
-br changelog --since 2025-01-01
+agl changelog --since 2025-01-01
 
 # Since git tag
-br changelog --since-tag v1.0.0
+agl changelog --since-tag v1.0.0
 
 # Since commit
-br changelog --since-commit abc123
+agl changelog --since-commit abc123
 
 # Output formats
-br changelog --since-tag v1.0.0 --format=markdown
-br changelog --since-tag v1.0.0 --format=json
+agl changelog --since-tag v1.0.0 --format=markdown
+agl changelog --since-tag v1.0.0 --format=json
 ```
 
 **Example Output:**
@@ -1589,7 +1589,7 @@ br changelog --since-tag v1.0.0 --format=json
 - [ ] CLI commands: init, create, show, list
 - [ ] Error handling framework
 
-**Validation:** Run `br list --json` and `bd list --json` on the same .beads directory; output should be semantically identical.
+**Validation:** Run `agl list --json` and `bd list --json` on the same .beads directory; output should be semantically identical.
 
 ### Phase 2: Core Commands
 
@@ -1597,7 +1597,7 @@ br changelog --since-tag v1.0.0 --format=json
 
 **Deliverables:**
 - [ ] update command (single issue)
-- [ ] **bulk update** (multiple issues: `br update bd-1 bd-2 --status X`)
+- [ ] **bulk update** (multiple issues: `agl update bd-1 bd-2 --status X`)
 - [ ] close command (single and batch)
 - [ ] ready command (unblocked issues)
 - [ ] blocked command
@@ -1608,7 +1608,7 @@ br changelog --since-tag v1.0.0 --format=json
 - [ ] **history command (list, diff, restore, prune)**
 - [ ] Dirty tracking for incremental export
 
-**Validation:** Comprehensive conformance tests comparing bd and br outputs.
+**Validation:** Comprehensive conformance tests comparing bd and agl outputs.
 
 ### Phase 3: Sync and Config
 
@@ -1620,16 +1620,16 @@ br changelog --since-tag v1.0.0 --format=json
 - [ ] config command
 - [ ] doctor command (health checks)
 - [ ] Repo detection (find .beads/ directory)
-- [ ] **Saved queries** (`br query save/run/list/delete`)
-- [ ] **CSV export** (`br export --format=csv`)
+- [ ] **Saved queries** (`agl query save/run/list/delete`)
+- [ ] **CSV export** (`agl export --format=csv`)
 
 **Note:** No automatic git commit/push. No hook installation. User runs `git add/commit` manually.
 
-**Validation:** Can use br alongside bd for core issue tracking workflows.
+**Validation:** Can use agl alongside bd for core issue tracking workflows.
 
 ### Phase 4: Optimization
 
-**Goal:** Make br faster than bd for all operations.
+**Goal:** Make agl faster than bd for all operations.
 
 **Deliverables:**
 - [ ] Performance benchmarks
@@ -1639,7 +1639,7 @@ br changelog --since-tag v1.0.0 --format=json
 - [ ] Binary size optimization
 - [ ] Startup time optimization
 
-**Validation:** Benchmark suite showing br performance vs bd.
+**Validation:** Benchmark suite showing agl performance vs bd.
 
 ### Phase 5: Polish and Extensions
 
@@ -1647,18 +1647,18 @@ br changelog --since-tag v1.0.0 --format=json
 
 **Deliverables:**
 - [ ] Shell completions (bash, zsh, fish, PowerShell)
-- [ ] **Changelog generation** (`br changelog --since-tag v1.0.0`)
-- [ ] Markdown rendering in `br show` (glamour-style)
+- [ ] **Changelog generation** (`agl changelog --since-tag v1.0.0`)
+- [ ] Markdown rendering in `agl show` (glamour-style)
 - [ ] Color themes
 - [ ] Install scripts
 
-**Note:** No TUI — that's `bv`'s domain.
+**Note:** No TUI — that's `aglv`'s domain.
 
 ---
 
 ## Conformance Testing Strategy
 
-To ensure br is a true drop-in replacement for bd:
+To ensure agl is a true drop-in replacement for bd:
 
 ```rust
 // tests/conformance_test.rs
@@ -1677,8 +1677,8 @@ fn test_create_conformance() {
         .status()
         .unwrap();
 
-    // Create with br
-    let br_output = Command::new("br")
+    // Create with agl
+    let br_output = Command::new("agl")
         .args(["create", "Test issue", "-p", "1", "--json"])
         .env("BEADS_DIR", &beads_dir)
         .output()
@@ -1695,7 +1695,7 @@ fn test_create_conformance() {
     let br_issue: serde_json::Value = serde_json::from_slice(&br_output.stdout).unwrap();
     let bd_list: serde_json::Value = serde_json::from_slice(&bd_output.stdout).unwrap();
 
-    // Verify br's issue appears in bd's list
+    // Verify agl's issue appears in bd's list
     // ... comparison logic
 }
 ```
@@ -1706,8 +1706,8 @@ fn test_create_conformance() {
 
 For users switching from bd to br:
 
-1. **No migration needed:** br reads the same `.beads/` directory structure
-2. **Parallel operation:** Can use both bd and br on the same project
+1. **No migration needed:** agl reads the same `.beads/` directory structure
+2. **Parallel operation:** Can use both bd and agl on the same project
 3. **Gradual adoption:** Switch individual commands as comfortable
 4. **Fallback:** bd remains available if issues arise
 
@@ -1715,10 +1715,10 @@ For users switching from bd to br:
 
 ## Success Criteria
 
-1. **Functional parity:** br handles all common bd workflows
+1. **Functional parity:** agl handles all common bd workflows
 2. **Output compatibility:** JSON output matches bd for same inputs
-3. **Performance:** br is faster than bd for all measured operations
-4. **Binary size:** br binary is smaller than bd binary
+3. **Performance:** agl is faster than bd for all measured operations
+4. **Binary size:** agl binary is smaller than bd binary
 5. **Reliability:** Zero data loss in all tested scenarios
 
 ---
@@ -1758,11 +1758,11 @@ This is a multi-session project. Rough estimates per phase:
 - **xf source:** `/data/projects/xf`
 - **cass source:** `/data/projects/coding_agent_session_search`
 - **Flywheel documentation:** `/data/projects/agentic_coding_flywheel_setup`
-- **beads_viewer (bv):** Companion TUI for beads analysis
+- **agent-ledger-viewer (aglv):** Companion TUI for beads analysis
 - **Architecture deep dive:** `./EXISTING_BEADS_STRUCTURE_AND_ARCHITECTURE.md`
 
 ---
 
 ## Conclusion
 
-This port preserves the elegant simplicity of beads' SQLite + JSONL hybrid architecture while bringing the performance and reliability benefits of Rust. By following proven patterns from xf and cass, we can create a hyper-optimized `br` binary that serves as a drop-in replacement for `bd` in the agentic coding flywheel.
+This port preserves the elegant simplicity of beads' SQLite + JSONL hybrid architecture while bringing the performance and reliability benefits of Rust. By following proven patterns from xf and cass, we can create a hyper-optimized `agl` binary that serves as a drop-in replacement for `bd` in the agentic coding flywheel.

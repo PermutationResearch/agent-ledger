@@ -290,7 +290,7 @@ fn summary_fragment_records_workflow_outcome() -> Result<(), String> {
     require_success(&result)?;
     let summary = read_to_string(&summary_path)?;
     require_contains(&summary, "## ACFS Notification Summary")?;
-    require_contains(&summary, "| Tool | br |")?;
+    require_contains(&summary, "| Tool | agl |")?;
     require_contains(&summary, "| SHA256 | `abc123` |")?;
     require_contains(&summary, "| Changed | true |")
 }

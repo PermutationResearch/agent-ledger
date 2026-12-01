@@ -7,15 +7,15 @@
 #   scripts/e2e_full.sh --verbose        # Show test output
 #   scripts/e2e_full.sh --filter PATTERN # Run only tests matching PATTERN
 #   scripts/e2e_full.sh --parallel       # Run tests in parallel (faster, less isolation)
-#   scripts/e2e_full.sh --dataset beads_rust  # Use specific dataset
+#   scripts/e2e_full.sh --dataset agent_ledger  # Use specific dataset
 #
 # Environment:
 #   HARNESS_ARTIFACTS=1       Enable artifact logging to target/test-artifacts/
 #   HARNESS_PRESERVE_SUCCESS=1  Keep artifacts even on success
-#   BR_BINARY=/path/to/br     Override br binary location
+#   AGL_BINARY=/path/to/br     Override agl binary location
 #   E2E_TIMEOUT=300           Per-test timeout in seconds (default: 120)
 #   E2E_PARALLEL=1            Enable parallel execution
-#   E2E_DATASET=beads_rust    Dataset to use for tests
+#   E2E_DATASET=agent_ledger    Dataset to use for tests
 #
 # Output:
 #   - Exit code 0 on success, 1 on failure
@@ -107,7 +107,7 @@ if [[ -z "${E2E_FULL_CONFIRM:-}" ]] && [[ "$JSON_OUTPUT" -eq 0 ]]; then
 fi
 
 # Ensure build is up to date
-log "Building br binary..."
+log "Building agl binary..."
 cd "$PROJECT_ROOT"
 cargo build --release --quiet 2>/dev/null || cargo build --release
 

@@ -2,9 +2,9 @@
 //! the child issue after rebuild/import cycles, even when the database also
 //! contains tombstones.
 //!
-//! The failing installed `br` binary in the swarm was returning an unrelated
-//! tombstone for commands like `br show br-8qdh0.11 --json` and rejecting
-//! `br update br-il53l.1 ...` as if the exact dotted ID were itself a
+//! The failing installed `agl` binary in the swarm was returning an unrelated
+//! tombstone for commands like `agl show br-8qdh0.11 --json` and rejecting
+//! `agl update br-il53l.1 ...` as if the exact dotted ID were itself a
 //! tombstone. Current `main` already contains the storage-side recovery path;
 //! this test keeps that exact CLI contract covered.
 

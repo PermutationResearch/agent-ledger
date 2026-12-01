@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 #
-# br (beads_rust) installer - Ultra-robust multi-platform installer with beautiful output
+# agl (agent_ledger) installer - Ultra-robust multi-platform installer with beautiful output
 #
 # One-liner install:
-#   curl -fsSL "https://raw.githubusercontent.com/Dicklesworthstone/beads_rust/main/install.sh?$(date +%s)" | bash
+#   curl -fsSL "https://raw.githubusercontent.com/PermutationResearch/agent-ledger/main/install.sh?$(date +%s)" | bash
 #
 # Options:
 #   --version vX.Y.Z   Install specific version (default: latest)
@@ -21,7 +21,7 @@
 #   --no-gum           Disable gum formatting even if available
 #   --skip-skills      Don't install any Claude Code / Codex skills
 #   --with-migration-skill  Install the bd-to-br-migration skill (opt-in; default is to skip it)
-#   --uninstall        Remove br and clean up
+#   --uninstall        Remove agl and clean up
 #   --help             Show this help
 #
 set -euo pipefail
@@ -56,15 +56,15 @@ umask 022
 # `BASH_SOURCE[0]` is populated, interactive `read` can route to the
 # controlling tty, and parsing errors disappear.
 #
-# Re-exec is guarded by BR_INSTALLER_SELF_REEXEC=1 to prevent infinite
+# Re-exec is guarded by AGL_INSTALLER_SELF_REEXEC=1 to prevent infinite
 # recursion if for some reason the on-disk copy still looks piped (e.g.
 # `exec` with no tty on an exotic runtime).
-if [[ -z "${BR_INSTALLER_SELF_REEXEC:-}" ]] \
+if [[ -z "${AGL_INSTALLER_SELF_REEXEC:-}" ]] \
     && [[ -z "${BASH_SOURCE[0]:-}" || ! -r "${BASH_SOURCE[0]:-}" ]]; then
     __br_self_owner="${OWNER:-Dicklesworthstone}"
-    __br_self_repo="${REPO:-beads_rust}"
-    __br_self_branch="${BR_INSTALLER_BRANCH:-main}"
-    __br_self_url="${BR_INSTALLER_URL:-https://raw.githubusercontent.com/${__br_self_owner}/${__br_self_repo}/${__br_self_branch}/install.sh}"
+    __br_self_repo="${REPO:-agent_ledger}"
+    __br_self_branch="${AGL_INSTALLER_BRANCH:-main}"
+    __br_self_url="${AGL_INSTALLER_URL:-https://raw.githubusercontent.com/${__br_self_owner}/${__br_self_repo}/${__br_self_branch}/install.sh}"
     __br_self_tmp="$(mktemp -t br-installer.XXXXXX 2>/dev/null || mktemp 2>/dev/null || echo "/tmp/br-installer.$$.sh")"
 
     __br_self_fetched=0
@@ -86,7 +86,7 @@ if [[ -z "${BR_INSTALLER_SELF_REEXEC:-}" ]] \
 
     if [[ "$__br_self_fetched" -eq 1 ]] && [[ -s "$__br_self_tmp" ]]; then
         chmod 0700 "$__br_self_tmp" 2>/dev/null || true
-        export BR_INSTALLER_SELF_REEXEC=1
+        export AGL_INSTALLER_SELF_REEXEC=1
         # Route interactive input to the controlling tty if one is usable.
         # `[[ -r /dev/tty ]]` returns true in some CI harnesses where
         # opening /dev/tty actually fails with "No such device or address",
@@ -109,10 +109,10 @@ fi
 # ============================================================================
 VERSION="${VERSION:-}"
 OWNER="${OWNER:-Dicklesworthstone}"
-REPO="${REPO:-beads_rust}"
+REPO="${REPO:-agent_ledger}"
 case "$(uname -s)" in
-    MINGW*|MSYS*|CYGWIN*) BINARY_NAME="br.exe" ;;
-    *) BINARY_NAME="br" ;;
+    MINGW*|MSYS*|CYGWIN*) BINARY_NAME="agl.exe" ;;
+    *) BINARY_NAME="agl" ;;
 esac
 DEST_DEFAULT="$HOME/.local/bin"
 DEST="${DEST:-$DEST_DEFAULT}"
@@ -145,7 +145,7 @@ INSTALLER_VERSION="2.1.0"
 # explicit glibc 2.28 floor and the release pipeline asserts it with readelf
 # before packaging; releases v0.4.x-v0.5.1 inherited the build host's glibc
 # (2.39 floor). Keep this in sync with the release pipeline's measured floor
-# (readelf --dyn-syms br | grep -oE 'GLIBC_[0-9]+\.[0-9]+' | sort -uV | tail -1).
+# (readelf --dyn-syms agl | grep -oE 'GLIBC_[0-9]+\.[0-9]+' | sort -uV | tail -1).
 # Hosts below the floor are routed to the statically linked musl artifact,
 # which has zero GLIBC_* references and runs on any distribution.
 GNU_ARTIFACT_GLIBC_FLOOR="${GNU_ARTIFACT_GLIBC_FLOOR:-2.28}"
@@ -288,13 +288,13 @@ print_banner() {
             --padding "0 2" \
             --margin "1 0" \
             --bold \
-            "$(gum style --foreground 42 '🔗 br installer')" \
-            "$(gum style --foreground 245 'Agent-first issue tracker (beads_rust)')"
+            "$(gum style --foreground 42 '🔗 agl installer')" \
+            "$(gum style --foreground 245 'Agent-first issue tracker (agent_ledger)')"
     else
         echo ""
         echo -e "${BOLD}${BLUE}╔════════════════════════════════════════════════╗${NC}"
-        echo -e "${BOLD}${BLUE}║${NC}  ${BOLD}${GREEN}🔗 br installer${NC}                               ${BOLD}${BLUE}║${NC}"
-        echo -e "${BOLD}${BLUE}║${NC}  ${DIM}Agent-first issue tracker (beads_rust)${NC}        ${BOLD}${BLUE}║${NC}"
+        echo -e "${BOLD}${BLUE}║${NC}  ${BOLD}${GREEN}🔗 agl installer${NC}                               ${BOLD}${BLUE}║${NC}"
+        echo -e "${BOLD}${BLUE}║${NC}  ${DIM}Agent-first issue tracker (agent_ledger)${NC}        ${BOLD}${BLUE}║${NC}"
         echo -e "${BOLD}${BLUE}╚════════════════════════════════════════════════╝${NC}"
         echo ""
     fi
@@ -306,7 +306,7 @@ log_info() {
     if [[ "$GUM_AVAILABLE" == "true" ]]; then
         gum log --level info "$1" >&2
     else
-        echo -e "${GREEN}[br]${NC} $1" >&2
+        echo -e "${GREEN}[agl]${NC} $1" >&2
     fi
 }
 
@@ -314,7 +314,7 @@ log_warn() {
     if [[ "$GUM_AVAILABLE" == "true" ]]; then
         gum log --level warn "$1" >&2
     else
-        echo -e "${YELLOW}[br]${NC} $1" >&2
+        echo -e "${YELLOW}[agl]${NC} $1" >&2
     fi
 }
 
@@ -322,7 +322,7 @@ log_error() {
     if [[ "$GUM_AVAILABLE" == "true" ]]; then
         gum log --level error "$1" >&2
     else
-        echo -e "${RED}[br]${NC} $1" >&2
+        echo -e "${RED}[agl]${NC} $1" >&2
     fi
 }
 
@@ -396,7 +396,7 @@ usage() {
             --padding "1 2" \
             --margin "1" \
             --bold \
-            "$(gum style --foreground 42 '🔗 br installer v'${INSTALLER_VERSION})" \
+            "$(gum style --foreground 42 '🔗 agl installer v'${INSTALLER_VERSION})" \
             "$(gum style --foreground 245 'Agent-first issue tracker')"
 
         echo ""
@@ -426,20 +426,20 @@ usage() {
         gum style --faint "    --with-migration-skill  Install the bd-to-br-migration skill (opt-in)"
         echo ""
         gum style --foreground 39 "  Maintenance"
-        gum style --faint "    --uninstall        Remove br and clean up"
+        gum style --faint "    --uninstall        Remove agl and clean up"
         gum style --faint "    --help             Show this help"
         echo ""
 
         gum style --foreground 214 --bold "ENVIRONMENT"
         gum style --faint "  HTTPS_PROXY        Use HTTPS proxy for downloads"
         gum style --faint "  HTTP_PROXY         Use HTTP proxy for downloads"
-        gum style --faint "  BR_INSTALL_DIR     Override default install directory"
+        gum style --faint "  AGL_INSTALL_DIR     Override default install directory"
         gum style --faint "  VERSION            Override version to install"
         echo ""
 
         gum style --foreground 214 --bold "EXAMPLES"
         gum style --foreground 39 "  # Default install"
-        echo "  curl -fsSL https://raw.githubusercontent.com/Dicklesworthstone/beads_rust/main/install.sh | bash"
+        echo "  curl -fsSL https://raw.githubusercontent.com/PermutationResearch/agent-ledger/main/install.sh | bash"
         echo ""
         gum style --foreground 39 "  # System install with auto PATH"
         echo "  curl -fsSL .../install.sh | sudo bash -s -- --system --easy-mode"
@@ -463,10 +463,10 @@ usage() {
 
     else
         cat <<'EOF'
-br installer - Install beads_rust (br) CLI tool
+agl installer - Install agent_ledger (agl) CLI tool
 
 Usage:
-  curl -fsSL https://raw.githubusercontent.com/Dicklesworthstone/beads_rust/main/install.sh | bash
+  curl -fsSL https://raw.githubusercontent.com/PermutationResearch/agent-ledger/main/install.sh | bash
   curl -fsSL .../install.sh | bash -s -- [OPTIONS]
 
 Options:
@@ -485,12 +485,12 @@ Options:
   --no-gum           Disable gum formatting even if available
   --skip-skills      Don't install any Claude Code / Codex skills
   --with-migration-skill  Install the bd-to-br-migration skill (opt-in)
-  --uninstall        Remove br and clean up
+  --uninstall        Remove agl and clean up
 
 Environment Variables:
   HTTPS_PROXY        Use HTTPS proxy for downloads
   HTTP_PROXY         Use HTTP proxy for downloads
-  BR_INSTALL_DIR     Override default install directory
+  AGL_INSTALL_DIR     Override default install directory
   VERSION            Override version to install
 
 Platforms:
@@ -545,7 +545,7 @@ while [ $# -gt 0 ]; do
 done
 
 # Environment variable overrides
-[ -n "${BR_INSTALL_DIR:-}" ] && DEST="$BR_INSTALL_DIR"
+[ -n "${AGL_INSTALL_DIR:-}" ] && DEST="$AGL_INSTALL_DIR"
 
 # Initialize gum early for beautiful output
 check_gum || true
@@ -555,7 +555,7 @@ check_gum || true
 # ============================================================================
 do_uninstall() {
     print_banner
-    log_step "Uninstalling br..."
+    log_step "Uninstalling agl..."
 
     if [ -f "$DEST/$BINARY_NAME" ]; then
         rm -f "$DEST/$BINARY_NAME"
@@ -566,17 +566,17 @@ do_uninstall() {
 
     # Remove PATH modifications from shell rc files
     for rc in "$HOME/.bashrc" "$HOME/.zshrc" "$HOME/.profile" "$HOME/.config/fish/config.fish"; do
-        if [ -f "$rc" ] && grep -q "# br installer" "$rc" 2>/dev/null; then
+        if [ -f "$rc" ] && grep -q "# agl installer" "$rc" 2>/dev/null; then
             if [[ "$OSTYPE" == "darwin"* ]]; then
-                sed -i '' '/# br installer/d' "$rc" 2>/dev/null || true
+                sed -i '' '/# agl installer/d' "$rc" 2>/dev/null || true
             else
-                sed -i '/# br installer/d' "$rc" 2>/dev/null || true
+                sed -i '/# agl installer/d' "$rc" 2>/dev/null || true
             fi
             log_step "Cleaned $rc"
         fi
     done
 
-    log_success "br uninstalled successfully"
+    log_success "agl uninstalled successfully"
     exit 0
 }
 
@@ -834,7 +834,7 @@ maybe_add_path() {
                     if [ -f "$rc" ] && [ -w "$rc" ]; then
                         if ! grep -qF "$DEST" "$rc" 2>/dev/null; then
                             echo "" >> "$rc"
-                            echo "export PATH=\"$DEST:\$PATH\"  # br installer" >> "$rc"
+                            echo "export PATH=\"$DEST:\$PATH\"  # agl installer" >> "$rc"
                         fi
                         updated=1
                     fi
@@ -845,7 +845,7 @@ maybe_add_path() {
                 if [ -f "$fish_config" ] && [ -w "$fish_config" ]; then
                     if ! grep -qF "$DEST" "$fish_config" 2>/dev/null; then
                         echo "" >> "$fish_config"
-                        echo "set -gx PATH $DEST \$PATH  # br installer" >> "$fish_config"
+                        echo "set -gx PATH $DEST \$PATH  # agl installer" >> "$fish_config"
                     fi
                     updated=1
                 fi
@@ -853,10 +853,10 @@ maybe_add_path() {
                 if [ "$updated" -eq 1 ]; then
                     log_warn "PATH updated; restart shell or run: export PATH=\"$DEST:\$PATH\""
                 else
-                    log_warn "Add $DEST to PATH to use br"
+                    log_warn "Add $DEST to PATH to use agl"
                 fi
             else
-                log_warn "Add $DEST to PATH to use br"
+                log_warn "Add $DEST to PATH to use agl"
             fi
         ;;
     esac
@@ -866,14 +866,14 @@ maybe_add_path() {
 # Fix shell alias conflicts
 # ============================================================================
 fix_alias_conflicts() {
-    # Check if 'br' is aliased to something else (common: bun run)
+    # Check if 'agl' is aliased to something else (common: bun run)
     for rc in "$HOME/.zshrc" "$HOME/.bashrc"; do
         if [ -f "$rc" ]; then
             # Add unalias after any potential alias definitions
-            if ! grep -q "unalias br.*# br installer" "$rc" 2>/dev/null; then
+            if ! grep -q "unalias agl.*# agl installer" "$rc" 2>/dev/null; then
                 if grep -q "alias br=" "$rc" 2>/dev/null; then
                     echo "" >> "$rc"
-                    echo "unalias br 2>/dev/null  # br installer - remove conflicting alias" >> "$rc"
+                    echo "unalias agl 2>/dev/null  # agl installer - remove conflicting alias" >> "$rc"
                     log_step "Added unalias to $rc to prevent conflicts"
                 fi
             fi
@@ -990,7 +990,7 @@ print_skills_summary() {
             --margin "1 0" \
             "$(gum style --foreground 213 --bold '🎯 AI Coding Skills Installed!')" \
             "" \
-            "$(gum style --foreground 245 'Skills help AI agents migrate from bd → br')"
+            "$(gum style --foreground 245 'Skills help AI agents migrate from bd → agl')"
 
         echo ""
         gum style --foreground 214 --bold "📍 Installed Locations"
@@ -1011,13 +1011,13 @@ print_skills_summary() {
             "  $(gum style --foreground 82 "\$bd-to-br-migration")"
 
         echo ""
-        gum style --foreground 245 --italic "Skills auto-trigger when agents detect bd→br migration needs"
+        gum style --foreground 245 --italic "Skills auto-trigger when agents detect bd→agl migration needs"
 
     else
         echo ""
         echo -e "${MAGENTA}${BOLD}╔════════════════════════════════════════════════════════════╗${NC}"
         echo -e "${MAGENTA}${BOLD}║${NC}  ${BOLD}🎯 AI Coding Skills Installed!${NC}                            ${MAGENTA}${BOLD}║${NC}"
-        echo -e "${MAGENTA}${BOLD}║${NC}  ${DIM}Skills help AI agents migrate from bd → br${NC}                ${MAGENTA}${BOLD}║${NC}"
+        echo -e "${MAGENTA}${BOLD}║${NC}  ${DIM}Skills help AI agents migrate from bd → agl${NC}                ${MAGENTA}${BOLD}║${NC}"
         echo -e "${MAGENTA}${BOLD}╚════════════════════════════════════════════════════════════╝${NC}"
         echo ""
         echo -e "${YELLOW}${BOLD}📍 Installed Locations${NC}"
@@ -1034,7 +1034,7 @@ print_skills_summary() {
         echo -e "${BLUE}${BOLD}│${NC}    ${GREEN}\$bd-to-br-migration${NC}                                    ${BLUE}${BOLD}│${NC}"
         echo -e "${BLUE}${BOLD}╰────────────────────────────────────────────────────────────╯${NC}"
         echo ""
-        echo -e "${DIM}${ITALIC}Skills auto-trigger when agents detect bd→br migration needs${NC}"
+        echo -e "${DIM}${ITALIC}Skills auto-trigger when agents detect bd→agl migration needs${NC}"
     fi
 }
 
@@ -1255,7 +1255,7 @@ build_from_source() {
         die "Failed to clone repository"
     fi
 
-    # Clone frankensqlite next to beads_rust — Cargo.toml [patch.crates-io]
+    # Clone frankensqlite next to agent_ledger — Cargo.toml [patch.crates-io]
     # overrides fsqlite crates with path deps at ../frankensqlite/crates/*
     local franken_dir="$TMP/frankensqlite"
     run_with_spinner "Cloning frankensqlite dependency..." \
@@ -1270,7 +1270,7 @@ build_from_source() {
     # Build with explicit target dir to avoid conflicts
     local target_dir="$TMP/target"
     if [[ "$GUM_AVAILABLE" == "true" && "$QUIET" -eq 0 ]]; then
-        if ! gum spin --spinner dot --title "Compiling br (release mode)..." -- \
+        if ! gum spin --spinner dot --title "Compiling agl (release mode)..." -- \
             bash -c "cd '$build_dir' && CARGO_TARGET_DIR='$target_dir' cargo build --release"; then
             die "Build failed"
         fi
@@ -1513,7 +1513,7 @@ download_release() {
         case "$platform" in
             windows_*) archive_ext="zip" ;;
         esac
-        archive_name="br-${asset_version}-${platform}.${archive_ext}"
+        archive_name="agl-${asset_version}-${platform}.${archive_ext}"
         url="https://github.com/${OWNER}/${REPO}/releases/download/${release_tag}/${archive_name}"
     fi
 
@@ -1622,7 +1622,7 @@ check_conflicts() {
 
     local conflicts=()
 
-    # Check for br in other locations
+    # Check for agl in other locations
     if [ "$DEST" != "$HOME/.cargo/bin" ] && [ -x "$cargo_bin" ]; then
         conflicts+=("$cargo_bin")
     fi
@@ -1635,9 +1635,9 @@ check_conflicts() {
         active_br=$(command -v "$BINARY_NAME" 2>/dev/null || echo "")
 
         if [ -n "$active_br" ] && [ "$active_br" != "$installed_path" ]; then
-            log_warn "The active br ($active_br) differs from the newly installed version!"
+            log_warn "The active agl ($active_br) differs from the newly installed version!"
             log_step "  Installed: $installed_path"
-            log_warn "Additional br location(s):"
+            log_warn "Additional agl location(s):"
             for conflict in "${conflicts[@]}"; do
                 log_step "  Conflict:  $conflict"
             done
@@ -1658,7 +1658,7 @@ check_conflicts() {
             return 0
         fi
 
-        log_step "Found additional br location(s); $installed_path remains active"
+        log_step "Found additional agl location(s); $installed_path remains active"
         for conflict in "${conflicts[@]}"; do
             log_step "  Other:     $conflict"
         done
@@ -1679,7 +1679,7 @@ print_summary() {
             --border-foreground 82 \
             --padding "1 2" \
             --margin "1 0" \
-            "$(gum style --foreground 82 --bold '✓ br installed successfully!')" \
+            "$(gum style --foreground 82 --bold '✓ agl installed successfully!')" \
             "" \
             "$(gum style --foreground 245 "Version:  $installed_version")" \
             "$(gum style --foreground 245 "Location: $DEST/$BINARY_NAME")"
@@ -1687,38 +1687,38 @@ print_summary() {
         echo ""
 
         if [[ ":$PATH:" != *":$DEST:"* ]]; then
-            gum style --foreground 214 "To use br, restart your shell or run:"
+            gum style --foreground 214 "To use agl, restart your shell or run:"
             gum style --foreground 39 "  export PATH=\"$DEST:\$PATH\""
             echo ""
         fi
 
         gum style --foreground 214 --bold "Quick Start"
-        gum style --faint "  br init            Initialize a workspace"
-        gum style --faint "  br create          Create an issue"
-        gum style --faint "  br list            List issues"
-        gum style --faint "  br ready           Show ready work"
-        gum style --faint "  br --help          Full help"
+        gum style --faint "  agl init            Initialize a workspace"
+        gum style --faint "  agl create          Create an issue"
+        gum style --faint "  agl list            List issues"
+        gum style --faint "  agl ready           Show ready work"
+        gum style --faint "  agl --help          Full help"
         echo ""
     else
         echo ""
-        log_success "br installed successfully!"
+        log_success "agl installed successfully!"
         echo ""
         echo "  Version:  $installed_version"
         echo "  Location: $DEST/$BINARY_NAME"
         echo ""
 
         if [[ ":$PATH:" != *":$DEST:"* ]]; then
-            echo "  To use br, restart your shell or run:"
+            echo "  To use agl, restart your shell or run:"
             echo "    export PATH=\"$DEST:\$PATH\""
             echo ""
         fi
 
         echo "  Quick Start:"
-        echo "    br init            Initialize a workspace"
-        echo "    br create          Create an issue"
-        echo "    br list            List issues"
-        echo "    br ready           Show ready work"
-        echo "    br --help          Full help"
+        echo "    agl init            Initialize a workspace"
+        echo "    agl create          Create an issue"
+        echo "    agl list            List issues"
+        echo "    agl ready           Show ready work"
+        echo "    agl --help          Full help"
         echo ""
     fi
 }

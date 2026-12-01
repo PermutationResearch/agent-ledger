@@ -1,16 +1,16 @@
-//! Regression test for issue #256: `br update` stdout prints an unrelated
+//! Regression test for issue #256: `agl update` stdout prints an unrelated
 //! bead's fields as the diff.
 //!
 //! Symptom (quoted from the reporter):
 //! ```
-//! $ br update <target-id> --priority 1
+//! $ agl update <target-id> --priority 1
 //! Updated <target-id>: <UNRELATED BEAD'S TITLE>
 //!   status: open → closed
 //!   priority: P1 → P2
 //!   type: bug → task
 //! ```
 //!
-//! The target bead's on-disk state is unchanged, and `br show <target-id>`
+//! The target bead's on-disk state is unchanged, and `agl show <target-id>`
 //! returns the correct values; only the "Updated …" diff block printed to
 //! stdout references a different bead's title + fields.
 //!

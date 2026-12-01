@@ -1,4 +1,4 @@
-//! Validation helpers for `beads_rust`.
+//! Validation helpers for `agent_ledger`.
 //!
 //! These routines enforce classic bd data constraints and return
 //! structured validation errors without mutating storage.
@@ -6,7 +6,7 @@
 //! # Sync Safety Guarantees
 //!
 //! The sync subsystem enforces these invariants by design:
-//! - **No git operations**: br sync NEVER executes git commands
+//! - **No git operations**: agl sync NEVER executes git commands
 //! - **Path confinement**: All I/O stays within `.beads/` (unless explicitly opted-in)
 //! - **No .git access**: Sync code paths never read from or write to `.git/`
 //!
@@ -503,9 +503,9 @@ pub fn is_valid_id_format(id: &str) -> bool {
 
 /// Validates sync operations adhere to safety invariants.
 ///
-/// # Safety Guarantees (Non-Goals - What br sync NEVER does)
+/// # Safety Guarantees (Non-Goals - What agl sync NEVER does)
 ///
-/// 1. **No git commands**: br sync never executes `git` subprocess commands
+/// 1. **No git commands**: agl sync never executes `git` subprocess commands
 /// 2. **No git library calls**: No gitoxide, libgit2, or similar
 /// 3. **No .git access**: Never reads from or writes to `.git/` directory
 /// 4. **No auto-commit**: All git operations are user-initiated

@@ -972,7 +972,7 @@ fn agent_json_and_toon_outputs_match_semantically() {
     // Update workflow: when an agent-facing JSON or TOON envelope changes,
     // update the command implementation first, run this semantic parity test,
     // then refresh visual snapshots only after this decoded-tree check is
-    // green. TOON must decode with safe path expansion because br emits safe
+    // green. TOON must decode with safe path expansion because agl emits safe
     // folded keys for token efficiency.
     let fixture = create_live_command_fixture();
 

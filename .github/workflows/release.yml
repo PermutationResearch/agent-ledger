@@ -139,7 +139,7 @@ jobs:
         if: ${{ github.event_name != 'workflow_dispatch' || !inputs.skip_reliability_gates }}
         run: cargo test --locked --test workspace_failure_replay -- --nocapture
         env:
-          RUST_LOG: beads_rust=debug
+          RUST_LOG: agent_ledger=debug
 
       - name: Crash-injection sync matrix
         if: ${{ github.event_name != 'workflow_dispatch' || !inputs.skip_reliability_gates }}
@@ -152,7 +152,7 @@ jobs:
         if: ${{ github.event_name != 'workflow_dispatch' || !inputs.skip_reliability_gates }}
         run: cargo test --locked --test e2e_workspace_scenarios scenario_long_lived_single_workspace_stress_suite -- --nocapture
         env:
-          BR_LONG_STRESS_ITERATIONS: 8
+          AGL_LONG_STRESS_ITERATIONS: 8
           HARNESS_ARTIFACTS: 1
           NO_COLOR: 1
 
@@ -171,12 +171,12 @@ jobs:
       - name: Multi-process mixed-workload stress
         if: ${{ github.event_name != 'workflow_dispatch' || !inputs.skip_reliability_gates }}
         run: |
-          cargo build --locked --bin br
+          cargo build --locked --bin agl
           scripts/br-stress.sh "$(pwd)/target/debug/br" .beads 8 60
         env:
           NO_COLOR: 1
 
-      # Eight concurrent br process streams for 30 s; every per-issue history
+      # Eight concurrent agl process streams for 30 s; every per-issue history
       # must linearize against the sequential model and the published JSONL
       # must equal the linearized final state (bead dk45.8).
       - name: Multi-process linearizability check
@@ -184,7 +184,7 @@ jobs:
         run: cargo test --locked --test linearizability_multiprocess -- --nocapture
         env:
           NO_COLOR: 1
-          BR_LINEARIZABILITY_ARTIFACT_DIR: target/test-artifacts/linearizability
+          AGL_LINEARIZABILITY_ARTIFACT_DIR: target/test-artifacts/linearizability
 
       - name: Record reliability gate outcome
         if: ${{ always() && (github.event_name != 'workflow_dispatch' || !inputs.skip_reliability_gates) }}
@@ -340,12 +340,12 @@ jobs:
           # value from GITHUB_REF_NAME.
           TAG="${INPUT_TAG:-$GITHUB_REF_NAME}"
           EXPECTED="${TAG#v}"  # strip leading v
-          BINARY="br"
+          BINARY="agl"
           if [ "${{ matrix.archive }}" = "zip" ]; then
-            BINARY="br.exe"
+            BINARY="agl.exe"
           fi
           RAW=$(./target/${{ matrix.target }}/release/${BINARY} --version 2>&1)
-          # clap outputs "br X.Y.Z"; extract the version token
+          # clap outputs "agl X.Y.Z"; extract the version token
           ACTUAL=$(echo "$RAW" | awk '{print $NF}')
           if [ "$ACTUAL" != "$EXPECTED" ]; then
             echo "ERROR: Binary reports version '$ACTUAL' (from '$RAW') but expected '$EXPECTED' (tag: $TAG)"
@@ -374,7 +374,7 @@ jobs:
         run: |
           cd target/${{ matrix.target }}/release
           cp ../../../LICENSE LICENSE
-          tar -czvf ../../../br-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.tar.gz br LICENSE
+          tar -czvf ../../../agl-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.tar.gz agl LICENSE
           cd ../../..
 
       - name: Create archive (zip)
@@ -382,14 +382,14 @@ jobs:
         run: |
           cd target/${{ matrix.target }}/release
           cp ../../../LICENSE LICENSE
-          zip -j ../../../br-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.zip br.exe LICENSE
+          zip -j ../../../agl-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.zip agl.exe LICENSE
           cd ../../..
 
       - name: Check release artifact size budgets
         env:
           SIZE_TARGET: ${{ matrix.target }}
           SIZE_PLATFORM: ${{ matrix.name }}
-          SIZE_ARCHIVE: br-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }}
+          SIZE_ARCHIVE: agl-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }}
         run: |
           python3 - <<'PY'
           import hashlib, json, os, pathlib, sys, tomllib
@@ -421,7 +421,7 @@ jobs:
               manifest = tomllib.loads(pathlib.Path("Cargo.toml").read_text())
               if manifest["profile"]["release"]["strip"] is not True:
                   raise ValueError("release profile must strip the distributed binary")
-              binary = pathlib.Path("target") / target / "release" / ("br.exe" if platform == "windows_amd64" else "br")
+              binary = pathlib.Path("target") / target / "release" / ("agl.exe" if platform == "windows_amd64" else "agl")
               archive = pathlib.Path(os.environ["SIZE_ARCHIVE"])
               for path in (binary, archive):
                   if path.is_symlink() or not path.is_file() or path.stat().st_size == 0:
@@ -467,7 +467,7 @@ jobs:
       - name: Generate checksum (Linux)
         if: runner.os == 'Linux'
         run: |
-          sha256sum br-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }} > br-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }}.sha256
+          sha256sum agl-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }} > agl-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }}.sha256
 
       - name: Install minisign (macOS)
         if: runner.os == 'macOS'
@@ -477,15 +477,15 @@ jobs:
       - name: Generate checksum (macOS)
         if: runner.os == 'macOS'
         run: |
-          shasum -a 256 br-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }} > br-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }}.sha256
+          shasum -a 256 agl-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }} > agl-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }}.sha256
 
       - name: Verify checksum (Linux)
         if: runner.os == 'Linux'
-        run: sha256sum -c br-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }}.sha256
+        run: sha256sum -c agl-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }}.sha256
 
       - name: Verify checksum (macOS)
         if: runner.os == 'macOS'
-        run: shasum -a 256 -c br-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }}.sha256
+        run: shasum -a 256 -c agl-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }}.sha256
 
       - name: Sign release archive with Ed25519
         env:
@@ -496,11 +496,11 @@ jobs:
             echo "::error::MINISIGN_SECRET_KEY is required for every release archive"
             exit 1
           fi
-          archive="br-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }}"
+          archive="agl-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }}"
           signature="${archive}.minisig"
           minisign -Sm "$archive" \
             -s <(printf '%s\n' "$MINISIGN_SECRET_KEY") \
-            -t "br ${{ github.event.inputs.tag || github.ref_name }} ${{ matrix.name }}"
+            -t "agl ${{ github.event.inputs.tag || github.ref_name }} ${{ matrix.name }}"
           if [ ! -s "$signature" ]; then
             echo "::error::minisign did not produce required signature: $signature"
             exit 1
@@ -511,11 +511,11 @@ jobs:
         if: ${{ env.ACT != 'true' }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
         with:
-          name: br-${{ matrix.name }}
+          name: agl-${{ matrix.name }}
           path: |
-            br-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }}
-            br-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }}.sha256
-            br-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }}.minisig
+            agl-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }}
+            agl-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }}.sha256
+            agl-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }}.minisig
             release-size-${{ matrix.name }}.json
           retention-days: 7
 
@@ -523,11 +523,11 @@ jobs:
         if: ${{ env.ACT == 'true' }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a  # v7.0.1
         with:
-          name: br-${{ matrix.name }}
+          name: agl-${{ matrix.name }}
           path: |
-            br-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }}
-            br-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }}.sha256
-            br-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }}.minisig
+            agl-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }}
+            agl-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }}.sha256
+            agl-${{ steps.asset_version.outputs.asset_version }}-${{ matrix.name }}.${{ matrix.archive }}.minisig
             release-size-${{ matrix.name }}.json
           retention-days: 7
 
@@ -577,13 +577,13 @@ jobs:
           ASSET_VERSION="${{ steps.asset_version.outputs.asset_version }}"
           MISSING=()
           ARCHIVES=(
-            "artifacts/br-${ASSET_VERSION}-linux_amd64.tar.gz"
-            "artifacts/br-${ASSET_VERSION}-linux_musl_amd64.tar.gz"
-            "artifacts/br-${ASSET_VERSION}-linux_arm64.tar.gz"
-            "artifacts/br-${ASSET_VERSION}-linux_musl_arm64.tar.gz"
-            "artifacts/br-${ASSET_VERSION}-darwin_amd64.tar.gz"
-            "artifacts/br-${ASSET_VERSION}-darwin_arm64.tar.gz"
-            "artifacts/br-${ASSET_VERSION}-windows_amd64.zip"
+            "artifacts/agl-${ASSET_VERSION}-linux_amd64.tar.gz"
+            "artifacts/agl-${ASSET_VERSION}-linux_musl_amd64.tar.gz"
+            "artifacts/agl-${ASSET_VERSION}-linux_arm64.tar.gz"
+            "artifacts/agl-${ASSET_VERSION}-linux_musl_arm64.tar.gz"
+            "artifacts/agl-${ASSET_VERSION}-darwin_amd64.tar.gz"
+            "artifacts/agl-${ASSET_VERSION}-darwin_arm64.tar.gz"
+            "artifacts/agl-${ASSET_VERSION}-windows_amd64.zip"
           )
           for archive in "${ARCHIVES[@]}"; do
             for required_file in "$archive" "${archive}.sha256" "${archive}.minisig"; do
@@ -612,13 +612,13 @@ jobs:
           set -euo pipefail
           ASSET_VERSION="${{ steps.asset_version.outputs.asset_version }}"
           ARCHIVES=(
-            "artifacts/br-${ASSET_VERSION}-linux_amd64.tar.gz"
-            "artifacts/br-${ASSET_VERSION}-linux_musl_amd64.tar.gz"
-            "artifacts/br-${ASSET_VERSION}-linux_arm64.tar.gz"
-            "artifacts/br-${ASSET_VERSION}-linux_musl_arm64.tar.gz"
-            "artifacts/br-${ASSET_VERSION}-darwin_amd64.tar.gz"
-            "artifacts/br-${ASSET_VERSION}-darwin_arm64.tar.gz"
-            "artifacts/br-${ASSET_VERSION}-windows_amd64.zip"
+            "artifacts/agl-${ASSET_VERSION}-linux_amd64.tar.gz"
+            "artifacts/agl-${ASSET_VERSION}-linux_musl_amd64.tar.gz"
+            "artifacts/agl-${ASSET_VERSION}-linux_arm64.tar.gz"
+            "artifacts/agl-${ASSET_VERSION}-linux_musl_arm64.tar.gz"
+            "artifacts/agl-${ASSET_VERSION}-darwin_amd64.tar.gz"
+            "artifacts/agl-${ASSET_VERSION}-darwin_arm64.tar.gz"
+            "artifacts/agl-${ASSET_VERSION}-windows_amd64.zip"
           )
           for archive in "${ARCHIVES[@]}"; do
             minisign -Vm "$archive" -x "${archive}.minisig" -P "$MINISIGN_PUBLIC_KEY"
@@ -722,26 +722,26 @@ jobs:
 
           | Platform | Architecture | File |
           |----------|--------------|------|
-          | Linux | x86_64 (gnu) | `br-${{ steps.asset_version.outputs.asset_version }}-linux_amd64.tar.gz` |
-          | Linux | x86_64 (musl, static) | `br-${{ steps.asset_version.outputs.asset_version }}-linux_musl_amd64.tar.gz` |
-          | Linux | ARM64 (gnu) | `br-${{ steps.asset_version.outputs.asset_version }}-linux_arm64.tar.gz` |
-          | Linux | ARM64 (musl, static) | `br-${{ steps.asset_version.outputs.asset_version }}-linux_musl_arm64.tar.gz` |
-          | macOS | x86_64 (Intel) | `br-${{ steps.asset_version.outputs.asset_version }}-darwin_amd64.tar.gz` |
-          | macOS | ARM64 (Apple Silicon) | `br-${{ steps.asset_version.outputs.asset_version }}-darwin_arm64.tar.gz` |
-          | Windows | x86_64 | `br-${{ steps.asset_version.outputs.asset_version }}-windows_amd64.zip` |
+          | Linux | x86_64 (gnu) | `agl-${{ steps.asset_version.outputs.asset_version }}-linux_amd64.tar.gz` |
+          | Linux | x86_64 (musl, static) | `agl-${{ steps.asset_version.outputs.asset_version }}-linux_musl_amd64.tar.gz` |
+          | Linux | ARM64 (gnu) | `agl-${{ steps.asset_version.outputs.asset_version }}-linux_arm64.tar.gz` |
+          | Linux | ARM64 (musl, static) | `agl-${{ steps.asset_version.outputs.asset_version }}-linux_musl_arm64.tar.gz` |
+          | macOS | x86_64 (Intel) | `agl-${{ steps.asset_version.outputs.asset_version }}-darwin_amd64.tar.gz` |
+          | macOS | ARM64 (Apple Silicon) | `agl-${{ steps.asset_version.outputs.asset_version }}-darwin_arm64.tar.gz` |
+          | Windows | x86_64 | `agl-${{ steps.asset_version.outputs.asset_version }}-windows_amd64.zip` |
 
           ## Installation
 
           ### Quick Install (Recommended)
 
           ```bash
-          curl -fsSL https://raw.githubusercontent.com/Dicklesworthstone/beads_rust/main/install.sh | bash
+          curl -fsSL https://raw.githubusercontent.com/PermutationResearch/agent-ledger/main/install.sh | bash
           ```
 
           ### Cargo Install
 
           ```bash
-          cargo install --git https://github.com/Dicklesworthstone/beads_rust.git beads_rust --tag ${{ steps.asset_version.outputs.release_tag }} --locked
+          cargo install --git https://github.com/PermutationResearch/agent-ledger.git agent_ledger --tag ${{ steps.asset_version.outputs.release_tag }} --locked
           ```
 
           ### Manual Download
@@ -762,13 +762,13 @@ jobs:
           ```bash
           # Download the .minisig file for your binary
           # Public key: ${{ env.MINISIGN_PUBLIC_KEY }}
-          minisign -Vm br-${{ steps.asset_version.outputs.asset_version }}-linux_amd64.tar.gz \
+          minisign -Vm agl-${{ steps.asset_version.outputs.asset_version }}-linux_amd64.tar.gz \
             -P '${{ env.MINISIGN_PUBLIC_KEY }}'
           ```
 
           ## Full Changelog
 
-          See [CHANGELOG.md](https://github.com/Dicklesworthstone/beads_rust/blob/main/CHANGELOG.md) for the complete history.
+          See [CHANGELOG.md](https://github.com/PermutationResearch/agent-ledger/blob/main/CHANGELOG.md) for the complete history.
           EOF
           } > RELEASE_NOTES.md
 
@@ -808,23 +808,23 @@ jobs:
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
         with:
           subject-path: |
-            artifacts/br-${{ steps.asset_version.outputs.asset_version }}-*.tar.gz
-            artifacts/br-${{ steps.asset_version.outputs.asset_version }}-*.zip
+            artifacts/agl-${{ steps.asset_version.outputs.asset_version }}-*.tar.gz
+            artifacts/agl-${{ steps.asset_version.outputs.asset_version }}-*.zip
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64  # v3.0.3
         with:
-          name: br ${{ steps.asset_version.outputs.release_tag }}
+          name: agl ${{ steps.asset_version.outputs.release_tag }}
           tag_name: ${{ steps.asset_version.outputs.release_tag }}
           body_path: RELEASE_NOTES.md
           draft: false
           prerelease: ${{ contains(steps.asset_version.outputs.release_tag, '-') }}
           fail_on_unmatched_files: true
           files: |
-            artifacts/br-${{ steps.asset_version.outputs.asset_version }}-*.tar.gz
-            artifacts/br-${{ steps.asset_version.outputs.asset_version }}-*.zip
-            artifacts/br-${{ steps.asset_version.outputs.asset_version }}-*.sha256
-            artifacts/br-${{ steps.asset_version.outputs.asset_version }}-*.minisig
+            artifacts/agl-${{ steps.asset_version.outputs.asset_version }}-*.tar.gz
+            artifacts/agl-${{ steps.asset_version.outputs.asset_version }}-*.zip
+            artifacts/agl-${{ steps.asset_version.outputs.asset_version }}-*.sha256
+            artifacts/agl-${{ steps.asset_version.outputs.asset_version }}-*.minisig
             artifacts/checksums.sha256
             artifacts/sbom.cdx.json
             artifacts/sbom.spdx.json
@@ -865,9 +865,9 @@ jobs:
         run: |
           set -euo pipefail
           version="$(sed -n 's/^version = "\([^"]*\)"/\1/p' Cargo.toml | head -1)"
-          if curl -fsSL -A "beads_rust-release-workflow" \
-               "https://crates.io/api/v1/crates/beads_rust/${version}" >/dev/null 2>&1; then
-            echo "beads_rust ${version} is already on crates.io; nothing to publish."
+          if curl -fsSL -A "agent_ledger-release-workflow" \
+               "https://crates.io/api/v1/crates/agent_ledger/${version}" >/dev/null 2>&1; then
+            echo "agent_ledger ${version} is already on crates.io; nothing to publish."
             exit 0
           fi
           cargo publish --locked --no-verify --token "${CRATES_IO_TOKEN}"
@@ -876,7 +876,7 @@ jobs:
 
   # Post-release canary (bead uze9.4): download the assets exactly as a user
   # would, on a runner of each platform, and drive the published binary
-  # through `br doctor --selftest`, so a broken published build is reported
+  # through `agl doctor --selftest`, so a broken published build is reported
   # by the release run itself. Runs after publication and never blocks it;
   # each platform's receipt is uploaded as a workflow artifact.
   canary:
@@ -927,7 +927,7 @@ jobs:
           set -euo pipefail
           cd canary
           bin=./br
-          [ -x "$bin" ] || bin=./br.exe
+          [ -x "$bin" ] || bin=./agl.exe
           "$bin" --version
           "$bin" doctor --selftest --json | tee "selftest-${{ matrix.name }}.json"
 

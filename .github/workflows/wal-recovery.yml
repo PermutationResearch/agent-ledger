@@ -38,8 +38,8 @@ jobs:
           persist-credentials: false
       - name: Install the repository's CI toolchain
         run: rustup toolchain install nightly-2026-08-31 --profile minimal --component rustfmt,clippy
-      - name: Build br
-        run: cargo +nightly-2026-08-31 build --locked --bin br
+      - name: Build agl
+        run: cargo +nightly-2026-08-31 build --locked --bin agl
       - name: Validate fixtures and native exclusion
         run: python3 tests/e2e_scripts/wal_recovery_556.py --self-test
       - name: Exercise the actual executable

@@ -1,13 +1,13 @@
 //! Reproduction coverage for deterministic merge report note ordering.
 //!
 //! The merge CLI prints `MergeReport.notes` in JSON mode. If the report walks a
-//! `HashSet` of issue IDs, each `br` process can emit the same semantic merge in
+//! `HashSet` of issue IDs, each `agl` process can emit the same semantic merge in
 //! a different byte order. This test exercises the CLI surface repeatedly with
 //! identical DB+JSONL pairs and compares raw stdout bytes.
 
 mod common;
 
-use beads_rust::model::{Issue, IssueType, Priority, Status};
+use agent_ledger::model::{Issue, IssueType, Priority, Status};
 use chrono::{Duration, TimeZone, Utc};
 use common::cli::{BrWorkspace, run_br};
 use serde_json::Value;

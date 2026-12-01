@@ -1,7 +1,7 @@
-//! End-to-end contract tests for the explicit, bounded `br vcs-status`
+//! End-to-end contract tests for the explicit, bounded `agl vcs-status`
 //! diagnostic. These tests intentionally live outside sync safety coverage:
 //! VCS process authority is opt-in through this command or
-//! `br doctor --git-runtime-files`.
+//! `agl doctor --git-runtime-files`.
 //! Runtime-ignore tests also use Git as a fixture oracle for init/doctor;
 //! ordinary init/doctor paths never invoke Git or change the index.
 
@@ -1003,15 +1003,15 @@ fn e2e_vcs_runtime_audit_times_out_an_effective_git_probe_without_repairing_data
 
     // The shared runner rewrites PATH after caller overrides. Set it last on
     // the actual command so this test cannot accidentally use ordinary Git.
-    let mut command = Command::new(assert_cmd::cargo::cargo_bin!("br"));
+    let mut command = Command::new(assert_cmd::cargo::cargo_bin!("agl"));
     for (key, _) in std::env::vars_os() {
         let name = key.to_string_lossy();
         if name.starts_with("BD_")
             || name.starts_with("BEADS_")
             || matches!(
                 name.as_ref(),
-                "BR_DISABLE_READ_ONLY_FAST_OPEN"
-                    | "BR_OUTPUT_FORMAT"
+                "AGL_DISABLE_READ_ONLY_FAST_OPEN"
+                    | "AGL_OUTPUT_FORMAT"
                     | "TOON_DEFAULT_FORMAT"
                     | "TOON_STATS"
             )
@@ -1412,15 +1412,15 @@ fn e2e_runtime_recovery_directories_are_ignored_by_init_and_repair() {
     // probes directly so the rejecting sentinel is the effective Git binary,
     // with the same fixture isolation and per-invocation logs as that runner.
     let run_doctor = |args: &[&str], label: &str| {
-        let mut command = Command::new(assert_cmd::cargo::cargo_bin!("br"));
+        let mut command = Command::new(assert_cmd::cargo::cargo_bin!("agl"));
         for (key, _) in std::env::vars_os() {
             let name = key.to_string_lossy();
             if name.starts_with("BD_")
                 || name.starts_with("BEADS_")
                 || matches!(
                     name.as_ref(),
-                    "BR_DISABLE_READ_ONLY_FAST_OPEN"
-                        | "BR_OUTPUT_FORMAT"
+                    "AGL_DISABLE_READ_ONLY_FAST_OPEN"
+                        | "AGL_OUTPUT_FORMAT"
                         | "TOON_DEFAULT_FORMAT"
                         | "TOON_STATS"
                 )
@@ -1431,7 +1431,7 @@ fn e2e_runtime_recovery_directories_are_ignored_by_init_and_repair() {
         command
             .current_dir(&workspace.root)
             .args(args)
-            .env("BR_HISTORY_MIN_INTERVAL_SECS", "0")
+            .env("AGL_HISTORY_MIN_INTERVAL_SECS", "0")
             .env("HOME", &workspace.root)
             .env("RUST_LOG", "error")
             .env("NO_COLOR", "1")
@@ -1455,7 +1455,7 @@ fn e2e_runtime_recovery_directories_are_ignored_by_init_and_repair() {
         eprintln!(
             "{}",
             serde_json::json!({"kind": "cli_harness", "workspace": workspace.root,
-                "label": label, "binary": assert_cmd::cargo::cargo_bin!("br"),
+                "label": label, "binary": assert_cmd::cargo::cargo_bin!("agl"),
                 "args": args, "exit": output.status.code(),
                 "duration_ms": duration.as_millis(), "stdout": stdout, "stderr": stderr})
         );
@@ -1959,7 +1959,7 @@ fn e2e_vcs_status_honors_linked_worktree_effective_config() {
         "[core]\n\tautocrlf = true\n\tfilemode = true\n",
     )
     .expect("linked-worktree global config");
-    // Pin every git configuration scope br's effective-config probes can
+    // Pin every git configuration scope agl's effective-config probes can
     // observe. `HOME` alone is not hermetic: without these overrides the
     // probes still read the host's /etc/gitconfig (or the git prefix's
     // system config) and any `$XDG_CONFIG_HOME/git/config`, so host-level

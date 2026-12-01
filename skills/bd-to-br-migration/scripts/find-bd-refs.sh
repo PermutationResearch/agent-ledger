@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Find files containing bd (beads) references that need migration to br
+# Find files containing bd (beads) references that need migration to agl
 # Usage: ./find-bd-refs.sh [path]
 #
 # Exit codes:
@@ -10,7 +10,7 @@ set -euo pipefail
 
 path="${1:-.}"
 
-echo "=== bd → br Migration Discovery ==="
+echo "=== bd → agl Migration Discovery ==="
 echo "Scanning: $path"
 echo ""
 

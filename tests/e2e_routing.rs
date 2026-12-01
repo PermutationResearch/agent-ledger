@@ -83,7 +83,7 @@ fn write_single_issue_jsonl(workspace: &BrWorkspace, issue: &Value) {
 }
 
 fn last_touched_path(workspace: &BrWorkspace) -> PathBuf {
-    beads_rust::util::last_touched_path(&workspace.root.join(".beads"))
+    agent_ledger::util::last_touched_path(&workspace.root.join(".beads"))
 }
 
 fn switch_workspace_to_custom_database(workspace: &BrWorkspace, database_name: &str) {
@@ -2860,7 +2860,7 @@ fn e2e_routing_deferred_claim_preserves_both_workspaces() {
     let snapshot = || {
         [&local, &external].map(|workspace| {
             let storage =
-                beads_rust::storage::SqliteStorage::open(&workspace.root.join(".beads/beads.db"))
+                agent_ledger::storage::SqliteStorage::open(&workspace.root.join(".beads/beads.db"))
                     .unwrap();
             (
                 fs::read(workspace.root.join(".beads/issues.jsonl")).unwrap(),
@@ -3605,7 +3605,7 @@ fn e2e_routing_not_initialized_error() {
     );
     assert!(
         list.stdout.contains("not initialized")
-            || list.stdout.contains("br init")
+            || list.stdout.contains("agl init")
             || list.stdout.contains("NotInitialized"),
         "Expected clear error about initialization, got: {}",
         list.stderr
@@ -3631,7 +3631,7 @@ fn e2e_routing_invalid_beads_dir_env() {
     // Should fall back to discovery and fail with not initialized
     assert!(
         list.stdout.contains("not initialized")
-            || list.stdout.contains("br init")
+            || list.stdout.contains("agl init")
             || list.stdout.contains("NotInitialized")
             || list.stdout.contains("not found"),
         "Expected clear error, got: {}",

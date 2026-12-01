@@ -1,6 +1,6 @@
-//! `beads_rust` - Agent-first issue tracker library
+//! `agent_ledger` - Agent-first issue tracker library
 //!
-//! This crate provides the core functionality for the `br` CLI tool,
+//! This crate provides the core functionality for the `agl` CLI tool,
 //! a Rust port of the classic beads issue tracker.
 //!
 //! # Architecture

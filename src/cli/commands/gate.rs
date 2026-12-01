@@ -1,7 +1,7 @@
-//! Workflow gate engine commands (`br gate`), issue #312 layer 2.
+//! Workflow gate engine commands (`agl gate`), issue #312 layer 2.
 //!
-//! `br gate report <id> --gate <name> --provider <name> --status pass|fail`
-//! records a gate result; `br gate list <id>` shows recorded results and, when
+//! `agl gate report <id> --gate <name> --provider <name> --status pass|fail`
+//! records a gate result; `agl gate list <id>` shows recorded results and, when
 //! the project configures `workflow.gates`, the computed required-gate status
 //! for each guarded transition out of the issue's current status.
 //!
@@ -24,7 +24,7 @@ use serde::Serialize;
 use std::collections::BTreeMap;
 use std::path::Path;
 
-/// JSON payload for `br gate report`.
+/// JSON payload for `agl gate report`.
 #[derive(Debug, Serialize)]
 struct GateReportOutput {
     id: i64,
@@ -57,7 +57,7 @@ struct GatedTransitionStatus {
     satisfied: bool,
 }
 
-/// JSON payload for `br gate list`.
+/// JSON payload for `agl gate list`.
 #[derive(Debug, Serialize)]
 struct GateListOutput {
     issue_id: String,

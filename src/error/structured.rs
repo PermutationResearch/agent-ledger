@@ -442,7 +442,7 @@ impl StructuredError {
         let similar = find_similar_ids(searched_id, existing_ids, 3);
 
         let hint = if similar.is_empty() {
-            Some("Run 'br list' to see available issues.".to_string())
+            Some("Run 'agl list' to see available issues.".to_string())
         } else if similar.len() == 1 {
             Some(format!("Did you mean '{}'?", similar[0]))
         } else {
@@ -514,8 +514,8 @@ impl StructuredError {
     pub fn not_initialized() -> Self {
         Self {
             code: ErrorCode::NotInitialized,
-            message: "Beads not initialized: run 'br init' first".to_string(),
-            hint: Some("Run: br init".to_string()),
+            message: "Beads not initialized: run 'agl init' first".to_string(),
+            hint: Some("Run: agl init".to_string()),
             retryable: false,
             context: None,
         }
@@ -1010,7 +1010,7 @@ impl StructuredError {
         // Generate additional hints based on context
         match err {
             BeadsError::IssueNotFound { .. } => {
-                Some("Run 'br list' to see available issues.".to_string())
+                Some("Run 'agl list' to see available issues.".to_string())
             }
             BeadsError::InvalidStatus { status } => {
                 detect_status_intent(status).map(|detected| flag_value_hint("status", detected))
@@ -1029,13 +1029,13 @@ impl StructuredError {
                 Some(format!("Use --force to delete '{id}' anyway."))
             }
             BeadsError::UpdatePreconditionFailed { id, .. } => Some(format!(
-                "Re-read it (`br show {id} --json`), reapply your edit to the current value, and \
+                "Re-read it (`agl show {id} --json`), reapply your edit to the current value, and \
                  retry with the new --if-unchanged token."
             )),
             BeadsError::NothingToDo { reason } => Some(skip_reason_hint(reason)),
             BeadsError::CloseIncomplete { summary, .. } => Some(skip_reason_hint(summary)),
             BeadsError::ShuttingDown => {
-                Some("Retry after starting a fresh br process.".to_string())
+                Some("Retry after starting a fresh agl process.".to_string())
             }
             BeadsError::JsonlParse { line, .. } => Some(format!(
                 "Check line {line} of the JSONL file for syntax errors."
@@ -1569,7 +1569,7 @@ mod tests {
     fn test_structured_error_not_initialized() {
         let err = StructuredError::not_initialized();
         assert_eq!(err.code, ErrorCode::NotInitialized);
-        assert!(err.hint.as_ref().unwrap().contains("br init"));
+        assert!(err.hint.as_ref().unwrap().contains("agl init"));
     }
 
     #[test]

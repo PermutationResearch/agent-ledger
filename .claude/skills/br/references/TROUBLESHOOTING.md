@@ -1,9 +1,9 @@
-# br Troubleshooting
+# agl Troubleshooting
 
 ## The Doctor Command
 
 ```bash
-br doctor                            # Run full diagnostics
+agl doctor                            # Run full diagnostics
 ```
 
 Checks:
@@ -20,21 +20,21 @@ Checks:
 ### "Database locked"
 
 ```bash
-# Check for other br processes
-pgrep -f "br "
+# Check for other agl processes
+pgrep -f "agl "
 
 # Force close and retry
-br sync --status  # Safe read-only check
+agl sync --status  # Safe read-only check
 ```
 
 ### "Issue not found"
 
 ```bash
 # Check if issue exists
-br list --json | jq '.issues[] | select(.id == "<id>")'
+agl list --json | jq '.issues[] | select(.id == "<id>")'
 
 # Check for similar IDs
-br search "keyword" --json
+agl search "keyword" --json
 ```
 
 ### "Prefix mismatch"
@@ -44,7 +44,7 @@ br search "keyword" --json
 br config get id.prefix
 
 # Import with validation skip (careful!)
-br sync --import-only --skip-prefix-validation
+agl sync --import-only --skip-prefix-validation
 ```
 
 ### Worktree Error
@@ -54,7 +54,7 @@ If you get `failed to create worktree: 'main' is already checked out`:
 ```bash
 git branch beads-sync main
 git push -u origin beads-sync
-br config set sync.branch beads-sync
+agl config set sync.branch beads-sync
 ```
 
 Always use a dedicated sync branch that you never check out directly.
@@ -66,10 +66,10 @@ Always use a dedicated sync branch that you never check out directly.
 git status .beads/
 
 # 2. If conflicts, resolve manually then:
-br sync --import-only
+agl sync --import-only
 
 # 3. If database seems stale:
-br doctor
+agl doctor
 ```
 
 ---
@@ -78,13 +78,13 @@ br doctor
 
 ```bash
 # Verbose output
-br -v list
+agl -v list
 
 # Debug output
-br -vv list
+agl -vv list
 
 # Full trace logs
-RUST_LOG=debug br list
+RUST_LOG=debug agl list
 ```
 
 ---
@@ -92,9 +92,9 @@ RUST_LOG=debug br list
 ## Quick Health Check
 
 ```bash
-br doctor                    # Full diagnostics
-br dep cycles                # Must be empty
-br config list               # Check settings
-which br                     # Verify br is installed
-br version                   # Check version
+agl doctor                    # Full diagnostics
+agl dep cycles                # Must be empty
+agl config list               # Check settings
+which agl                     # Verify agl is installed
+agl version                   # Check version
 ```

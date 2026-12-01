@@ -31,7 +31,7 @@ concurrency:
 jobs:
   qualify:
     name: Qualify WAL recovery contention on Linux
-    if: github.repository == 'Dicklesworthstone/beads_rust' && github.ref == 'refs/heads/main'
+    if: github.repository == 'PermutationResearch/agent-ledger' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     env:
@@ -71,7 +71,7 @@ jobs:
           test "$(git -C "$baseline_dir" rev-parse HEAD:src/cli/commands/doctor_subsystems/schema_migration.rs)" = f5dd019571cd9e9146b534fa52132c46771718d1
           (
             cd "$baseline_dir"
-            cargo build --locked --bin br --target-dir "$baseline_target"
+            cargo build --locked --bin agl --target-dir "$baseline_target"
           )
           git -C "$baseline_dir" diff --exit-code HEAD
           # The triggering revision's harness must still demonstrate the bug

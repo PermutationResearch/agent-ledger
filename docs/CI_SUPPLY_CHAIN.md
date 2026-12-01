@@ -13,7 +13,7 @@ All workflow changes must preserve these rules:
 - Every updatable external action must have one `.github/action-pin-upstreams.jsonl` policy row.
 - Local actions such as `./path/to/action` are exempt from the action-pin inventory.
 - Workflow shell fragments that affect releases, installers, checksums, artifacts, or cross-repo notifications need focused local harness coverage.
-- `br` does not perform workflow git operations, releases, pull requests, network dispatches, or upstream lookups automatically. Any live upstream lookup is an explicit operator command.
+- `agl` does not perform workflow git operations, releases, pull requests, network dispatches, or upstream lookups automatically. Any live upstream lookup is an explicit operator command.
 
 Branch names in third-party action upstreams are not this repository's integration branch policy. This repository works on `main`; legacy branch mirroring is a push responsibility and must not be reintroduced as a workflow trigger target.
 
@@ -129,7 +129,7 @@ collection or enforcement fails. Missing per-workload budgets, failed samples,
 unmatched provenance and unstable A/A controls are inconclusive, with exit 2;
 regressions exit 1. Only complete, matched passing comparisons exit 0. The
 benchmark shell controls live in `tests/workflow_action_pins.rs`. Calibrated
-budgets belong in `BR_PERF_BUDGETS_JSON`; changing them requires reviewing the
+budgets belong in `AGL_PERF_BUDGETS_JSON`; changing them requires reviewing the
 retained measurements, rather than accepting a failed run as the next baseline.
 
 Runner matching includes `host_boot_id`, read directly from Linux
@@ -142,7 +142,7 @@ the current gate; historical timings remain observations, not matched-run proof.
 Build jobs stage the upload bundle in `${{ runner.temp }}/br-perf-artifacts`,
 outside the cached Cargo target directory. A restored `target/perf-artifacts`
 caused run `34042595559` to stop at packaging after successful compilation.
-Packaging sets `BR_PERF_ARTIFACT_DIR` at step scope, where GitHub permits the
+Packaging sets `AGL_PERF_ARTIFACT_DIR` at step scope, where GitHub permits the
 `runner` context; upload uses the same path. Packaging still refuses an existing
 staging directory instead of replacing its contents.
 

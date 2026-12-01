@@ -244,7 +244,7 @@ pub const WAL_INDEX_QUARANTINE_SUPPORTED: bool = cfg!(any(
 /// engine must read the on-disk index *and* the quarantine must be possible;
 /// on other Unix targets (FreeBSD, NetBSD, ...) entering recovery could only
 /// fail as unsupported and wedge every command, so startup leaves the family
-/// to the engine and `br doctor migrate-schema recover` reports the
+/// to the engine and `agl doctor migrate-schema recover` reports the
 /// limitation explicitly (GH #520 follow-up).
 pub const STARTUP_WAL_INDEX_RECOVERY: bool =
     ENGINE_READS_ON_DISK_WAL_INDEX && WAL_INDEX_QUARANTINE_SUPPORTED;
@@ -341,7 +341,7 @@ pub fn stock_empty_index_present(path: &Path) -> io::Result<bool> {
 ///
 /// This is the state any engine that kept its index in process memory leaves
 /// behind: br 0.6.0 (fsqlite 0.3.x) never wrote the header, and when it runs
-/// against a family a newer br already opened, it restarts the WAL without
+/// against a family a newer agl already opened, it restarts the WAL without
 /// updating the header the newer engine wrote (GH #521).
 ///
 /// Only a quiescent header counts (both 48-byte copies identical); a torn or
@@ -430,7 +430,7 @@ pub(super) fn warn_if_poisoned(path: &str) {
             diagnostic = "WAL_INDEX_POISONED",
             "initialized zero-page WAL index observed beside a valid WAL header; \
              close database users, preserve the complete family, and run \
-             `br doctor migrate-schema recover` on a supported native Unix host. \
+             `agl doctor migrate-schema recover` on a supported native Unix host. \
              Do not rebuild from potentially stale JSONL or delete the WAL"
         );
     }
@@ -1200,7 +1200,7 @@ pub mod tests {
         }
     }
 
-    const CRASH_STAGE_ENV: &str = "BR_TEST_507_CRASH_STAGE";
+    const CRASH_STAGE_ENV: &str = "AGL_TEST_507_CRASH_STAGE";
 
     thread_local! {
         static FAILURE_STAGE: std::cell::Cell<Option<&'static str>> =
@@ -2529,7 +2529,7 @@ pub mod tests {
     #[test]
     #[ignore = "subprocess worker for recovery_survives_abrupt_process_exit"]
     fn recovery_crash_worker() {
-        let db = PathBuf::from(std::env::var_os("BR_TEST_507_CRASH_DATABASE").unwrap());
+        let db = PathBuf::from(std::env::var_os("AGL_TEST_507_CRASH_DATABASE").unwrap());
         let retained = File::open(&db).unwrap();
         let recovered = Connection::open_existing_with_expected_identity(
             db.to_string_lossy().into_owned(),
@@ -2568,7 +2568,7 @@ pub mod tests {
                     "--nocapture",
                     "--test-threads=1",
                 ])
-                .env("BR_TEST_507_CRASH_DATABASE", &db)
+                .env("AGL_TEST_507_CRASH_DATABASE", &db)
                 .env(CRASH_STAGE_ENV, stage)
                 .output()
                 .unwrap();

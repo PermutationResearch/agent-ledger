@@ -1,6 +1,6 @@
 //! E2E sync tests with detailed logging and artifact preservation.
 //!
-//! These tests run br sync in temp repos, capture stdout/stderr/tracing logs,
+//! These tests run agl sync in temp repos, capture stdout/stderr/tracing logs,
 //! and archive artifacts (before/after file tree snapshots, JSONL outputs).
 //!
 //! Design goals:
@@ -162,7 +162,7 @@ impl DirectorySnapshot {
                     if let Ok(contents) = fs::read(&path) {
                         let mut digest = Sha256::new();
                         digest.update(&contents);
-                        let hash = beads_rust::util::hex_encode(&digest.finalize());
+                        let hash = agent_ledger::util::hex_encode(&digest.finalize());
                         files.insert(rel_path, hash);
                     }
                 } else if path.is_dir() {
@@ -971,23 +971,23 @@ fn e2e_staleness_detects_real_content_change() {
     );
 }
 
-/// Regression test for issue #248: `br sync --import-only --force` left the
+/// Regression test for issue #248: `agl sync --import-only --force` left the
 /// on-disk SQLite file in a state where C sqlite3's `PRAGMA integrity_check`
 /// reported "database disk image is malformed (11)" and where a subsequent
-/// `br close` could fail with "Issue not found" / corrupt the DB further.
+/// `agl close` could fail with "Issue not found" / corrupt the DB further.
 ///
 /// The root cause was that the force/rebuild path drops and recreates the
 /// data tables before bulk-inserting from JSONL, but (unlike the
-/// `rebuild_database_family` chokepoint used by `br doctor --repair` and auto
+/// `rebuild_database_family` chokepoint used by `agl doctor --repair` and auto
 /// recovery) it did not run a post-import `VACUUM` + `REINDEX`.  On larger
 /// imports this left partial-index rows missing and B-tree freeblock
 /// accounting anomalies that only surfaced when a later write transaction
 /// looked up an issue by id (issues #237, #245, #246 covered the adjacent
 /// paths).  This test exports ~220 issues to JSONL, removes the DB, runs
-/// `br sync --import-only --force`, and asserts that:
+/// `agl sync --import-only --force`, and asserts that:
 ///   1. The rebuilt DB passes the strict C-sqlite3 `PRAGMA integrity_check`
 ///      (frankensqlite-generated files must be readable by upstream sqlite).
-///   2. A subsequent `br close` on a non-zero-blocker issue succeeds and
+///   2. A subsequent `agl close` on a non-zero-blocker issue succeeds and
 ///      the DB still passes `integrity_check` afterwards.
 #[test]
 #[allow(clippy::too_many_lines)]
@@ -1093,7 +1093,7 @@ fn e2e_sync_import_force_preserves_integrity_and_close_works() {
          output: {integrity_before_close}"
     );
 
-    // Probe #2: a regular `br close` on an issue visible to `br show`
+    // Probe #2: a regular `agl close` on an issue visible to `agl show`
     // must succeed without tripping the mutation-path "Issue not found"
     // code path and without further corrupting the DB.
     let show = run_br(&workspace, ["show", &last_id], "show_before_close");
@@ -1151,10 +1151,10 @@ fn e2e_sync_import_force_preserves_integrity_and_close_works() {
 
 /// Regression coverage for the "rebuilt alternate DB" workflow seen during
 /// real planning sessions: create a sibling DB via
-/// `br --db <alt> sync --import-only --rebuild`, then continue working
+/// `agl --db <alt> sync --import-only --rebuild`, then continue working
 /// against that alternate DB family. Historically this was the matrix where
-/// freshly-created ids would sometimes appear in `br list` yet fail in
-/// `br show` / `br update` / `br dep add` with `Issue not found`.
+/// freshly-created ids would sometimes appear in `agl list` yet fail in
+/// `agl show` / `agl update` / `agl dep add` with `Issue not found`.
 ///
 /// The test keeps the rebuilt DB as the active target, then repeatedly:
 ///   1. creates a fresh bead in the rebuilt DB,

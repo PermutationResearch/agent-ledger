@@ -3,7 +3,7 @@
 > [docs/ARCHITECTURE.md](../ARCHITECTURE.md) section "As built" records what
 > exists and why.
 
-# Proposed Architecture for `br` (beads_rust)
+# Proposed Architecture for `agl` (agent_ledger)
 
 ## Using Rust Best Practices from xf & cass
 
@@ -16,7 +16,7 @@
 
 ## Executive Summary
 
-This document proposes the optimal architecture for `br`, the Rust port of the beads issue tracker. It synthesizes proven patterns from two production Rust CLI projects (xf and cass) with the authoritative specification in `EXISTING_BEADS_STRUCTURE_AND_ARCHITECTURE.md`.
+This document proposes the optimal architecture for `agl`, the Rust port of the beads issue tracker. It synthesizes proven patterns from two production Rust CLI projects (xf and cass) with the authoritative specification in `EXISTING_BEADS_STRUCTURE_AND_ARCHITECTURE.md`.
 
 **Key Design Principles:**
 
@@ -82,7 +82,7 @@ These are **hard constraints** that the architecture must honor:
 ### 1.1 Directory Layout
 
 ```
-beads_rust/
+agent_ledger/
 ├── Cargo.toml                 # Workspace root (single crate for v1)
 ├── Cargo.lock
 ├── rust-toolchain.toml        # Edition 2024, nightly
@@ -171,7 +171,7 @@ beads_rust/
 │   │   ├── mod.rs
 │   │   ├── crud_test.rs
 │   │   ├── jsonl_test.rs
-│   │   └── conformance/       # bd ↔ br parity tests
+│   │   └── conformance/       # bd ↔ agl parity tests
 │   └── fixtures/
 │       └── sample_issues.jsonl
 └── benches/
@@ -202,14 +202,14 @@ beads_rust/
 
 ```toml
 [package]
-name = "beads_rust"
+name = "agent_ledger"
 version = "0.1.0"
 edition = "2024"
 rust-version = "1.85"
-default-run = "br"
+default-run = "agl"
 
 [[bin]]
-name = "br"
+name = "agl"
 path = "src/main.rs"
 
 [dependencies]
@@ -316,7 +316,7 @@ unsafe_code = "forbid"
 use std::path::PathBuf;
 use thiserror::Error;
 
-/// Primary error type for beads_rust operations.
+/// Primary error type for agent_ledger operations.
 ///
 /// Design: Structured variants for common cases, with `Other` for
 /// wrapped anyhow errors during migration.
@@ -382,7 +382,7 @@ pub enum BeadsError {
     #[error("Configuration error: {0}")]
     Config(String),
 
-    #[error("Beads not initialized: run 'br init' first")]
+    #[error("Beads not initialized: run 'agl init' first")]
     NotInitialized,
 
     // === I/O Errors ===
@@ -498,8 +498,8 @@ impl BeadsError {
     #[must_use]
     pub fn suggestion(&self) -> Option<&'static str> {
         match self {
-            Self::NotInitialized => Some("Run: br init"),
-            Self::DatabaseNotFound { .. } => Some("Check path or run: br init"),
+            Self::NotInitialized => Some("Run: agl init"),
+            Self::DatabaseNotFound { .. } => Some("Check path or run: agl init"),
             Self::AmbiguousId { .. } => Some("Provide more characters of the ID"),
             Self::HasDependents { .. } => Some("Use --force or --cascade to delete anyway"),
             Self::PrefixMismatch { .. } => Some("Use --rename-on-import to remap IDs"),
@@ -528,11 +528,11 @@ impl BeadsError {
 use clap::{Parser, Subcommand, ValueEnum, Args};
 use std::path::PathBuf;
 
-/// br - Beads issue tracker (Rust port)
+/// agl - Beads issue tracker (Rust port)
 ///
 /// A non-invasive, SQLite + JSONL issue tracking system.
 #[derive(Parser, Debug)]
-#[command(name = "br")]
+#[command(name = "agl")]
 #[command(version = concat!(
     env!("CARGO_PKG_VERSION"),
     " (", env!("VERGEN_BUILD_DATE"), ")",
@@ -540,12 +540,12 @@ use std::path::PathBuf;
 #[command(about = "Beads issue tracker - Rust edition")]
 #[command(after_help = r#"
 EXAMPLES:
-    br init                      Initialize beads in current directory
-    br create "Fix login bug"    Create a new task
-    br list                      Show open issues
-    br ready                     Show issues ready to work on
-    br show bd-abc123            Show issue details
-    br close bd-abc123           Close an issue
+    agl init                      Initialize beads in current directory
+    agl create "Fix login bug"    Create a new task
+    agl list                      Show open issues
+    agl ready                     Show issues ready to work on
+    agl show bd-abc123            Show issue details
+    agl close bd-abc123           Close an issue
 "#)]
 pub struct Cli {
     // === Global Options ===
@@ -579,7 +579,7 @@ pub struct Cli {
     pub no_color: bool,
 
     /// Identity/actor for operations
-    #[arg(long, env = "BR_ACTOR", global = true)]
+    #[arg(long, env = "AGL_ACTOR", global = true)]
     pub actor: Option<String>,
 
     #[command(subcommand)]
@@ -1167,7 +1167,7 @@ impl Cli {
     /// Generate machine-readable help as JSON.
     pub fn robot_help_json() -> serde_json::Value {
         serde_json::json!({
-            "name": "br",
+            "name": "agl",
             "version": env!("CARGO_PKG_VERSION"),
             "commands": [
                 {"name": "init", "description": "Initialize .beads in current directory"},
@@ -2320,7 +2320,7 @@ pub fn load_config(beads_dir: Option<&Path>) -> Result<Config> {
 
 /// Get the user config directory path.
 fn user_config_path() -> Option<PathBuf> {
-    dirs::config_dir().map(|p| p.join("br").join("config.toml"))
+    dirs::config_dir().map(|p| p.join("agl").join("config.toml"))
 }
 
 /// Load a TOML config file.
@@ -2344,7 +2344,7 @@ use std::path::PathBuf;
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
 #[serde(default)]
 pub struct Config {
-    /// Issue ID prefix (e.g., "bd", "br")
+    /// Issue ID prefix (e.g., "bd", "agl")
     pub issue_prefix: Option<String>,
 
     /// Default priority for new issues
@@ -2456,10 +2456,10 @@ impl Config {
 
     /// Apply environment variable overrides.
     pub fn apply_env_overrides(&mut self) {
-        if let Ok(prefix) = std::env::var("BR_ISSUE_PREFIX") {
+        if let Ok(prefix) = std::env::var("AGL_ISSUE_PREFIX") {
             self.issue_prefix = Some(prefix);
         }
-        if let Ok(actor) = std::env::var("BR_ACTOR") {
+        if let Ok(actor) = std::env::var("AGL_ACTOR") {
             self.actor = Some(actor);
         }
         // Legacy env var support
@@ -2903,7 +2903,7 @@ pub const DEFAULT_DEBOUNCE_MS: u64 = 500;
 | Rapid successive commands | Debounce prevents thrashing |
 | `--no-auto-flush` flag | Skip automatic export |
 
-**Note:** Unlike bd, br has **no daemon** for background auto-flush. All exports happen within the command lifecycle, debounced to prevent write churn.
+**Note:** Unlike bd, agl has **no daemon** for background auto-flush. All exports happen within the command lifecycle, debounced to prevent write churn.
 
 ---
 
@@ -3021,7 +3021,7 @@ tests/
 │   ├── list_test.rs        # List with filters
 │   ├── deps_test.rs        # Dependency management
 │   ├── jsonl_test.rs       # Import/export round-trip
-│   └── conformance/        # bd ↔ br parity
+│   └── conformance/        # bd ↔ agl parity
 │       ├── mod.rs
 │       ├── create_parity.rs
 │       ├── list_parity.rs
@@ -3039,7 +3039,7 @@ tests/
 ```rust
 // tests/common/mod.rs
 
-use beads_rust::storage::{SqliteStorage, Storage};
+use agent_ledger::storage::{SqliteStorage, Storage};
 use tempfile::TempDir;
 
 /// Create a temporary storage for testing.
@@ -3051,12 +3051,12 @@ pub fn temp_storage() -> (TempDir, SqliteStorage) {
 }
 
 /// Create a sample issue.
-pub fn sample_issue(id: &str, title: &str) -> beads_rust::model::Issue {
-    beads_rust::model::Issue::new(id.into(), title.into())
+pub fn sample_issue(id: &str, title: &str) -> agent_ledger::model::Issue {
+    agent_ledger::model::Issue::new(id.into(), title.into())
 }
 
 /// Create issues from fixtures.
-pub fn load_fixture(name: &str) -> Vec<beads_rust::model::Issue> {
+pub fn load_fixture(name: &str) -> Vec<agent_ledger::model::Issue> {
     let path = format!("tests/fixtures/{name}");
     let content = std::fs::read_to_string(&path).unwrap();
     content
@@ -3072,8 +3072,8 @@ pub fn load_fixture(name: &str) -> Vec<beads_rust::model::Issue> {
 ```rust
 // tests/integration/crud_test.rs
 
-use beads_rust::storage::Storage;
-use beads_rust::model::{Issue, Status};
+use agent_ledger::storage::Storage;
+use agent_ledger::model::{Issue, Status};
 
 mod common;
 
@@ -3131,7 +3131,7 @@ use predicates::prelude::*;
 use tempfile::TempDir;
 
 fn br_cmd() -> Command {
-    Command::cargo_bin("br").unwrap()
+    Command::cargo_bin("agl").unwrap()
 }
 
 #[test]
@@ -3276,7 +3276,7 @@ cl = "clippy"
 - [ ] `storage/sqlite.rs` with schema and basic CRUD
 - [ ] `error/` module with BeadsError and ResultExt
 - [ ] Basic CLI skeleton with clap
-- [ ] `br init` command working
+- [ ] `agl init` command working
 
 **Tests**:
 - [ ] Model validation tests
@@ -3288,12 +3288,12 @@ cl = "clippy"
 **Goals**: Essential CRUD and query commands
 
 **Deliverables**:
-- [ ] `br create` with all flags
-- [ ] `br update` with field updates
-- [ ] `br close` / `br reopen`
-- [ ] `br list` with filters
-- [ ] `br show` with details
-- [ ] `br ready` / `br blocked`
+- [ ] `agl create` with all flags
+- [ ] `agl update` with field updates
+- [ ] `agl close` / `agl reopen`
+- [ ] `agl list` with filters
+- [ ] `agl show` with details
+- [ ] `agl ready` / `agl blocked`
 - [ ] ID resolution (partial IDs)
 
 **Tests**:
@@ -3306,10 +3306,10 @@ cl = "clippy"
 **Goals**: Dependencies, labels, comments, search
 
 **Deliverables**:
-- [ ] `br dep add/remove/list/tree`
-- [ ] `br label add/remove/list/list-all`
-- [ ] `br comments add/list`
-- [ ] `br search` with text matching
+- [ ] `agl dep add/remove/list/tree`
+- [ ] `agl label add/remove/list/list-all`
+- [ ] `agl comments add/list`
+- [ ] `agl search` with text matching
 - [ ] Blocked cache implementation
 - [ ] Cycle detection
 
@@ -3323,12 +3323,12 @@ cl = "clippy"
 **Goals**: JSONL import/export, configuration
 
 **Deliverables**:
-- [ ] `br export` to JSONL
-- [ ] `br import` from JSONL
-- [ ] `br sync --flush-only` / `--import-only`
+- [ ] `agl export` to JSONL
+- [ ] `agl import` from JSONL
+- [ ] `agl sync --flush-only` / `--import-only`
 - [ ] Collision detection
 - [ ] Prefix mismatch handling
-- [ ] `br config get/set/list`
+- [ ] `agl config get/set/list`
 - [ ] Layered config loading
 
 **Tests**:
@@ -3341,10 +3341,10 @@ cl = "clippy"
 **Goals**: Parity with bd, production readiness
 
 **Deliverables**:
-- [ ] `br doctor` (read-only diagnostics)
-- [ ] `br info` / `br where` / `br version`
-- [ ] `br count` / `br stats` / `br stale`
-- [ ] `br defer` / `br undefer`
+- [ ] `agl doctor` (read-only diagnostics)
+- [ ] `agl info` / `agl where` / `agl version`
+- [ ] `agl count` / `agl stats` / `agl stale`
+- [ ] `agl defer` / `agl undefer`
 - [ ] Conformance tests against bd
 - [ ] Documentation
 - [ ] Performance benchmarks
@@ -3364,12 +3364,12 @@ cl = "clippy"
 #!/bin/bash
 # scripts/conformance_test.sh
 
-# Run same command on both bd and br, compare JSON output
+# Run same command on both bd and agl, compare JSON output
 
 test_command() {
     local cmd="$1"
     local bd_out=$(bd $cmd --json 2>/dev/null)
-    local br_out=$(br $cmd --json 2>/dev/null)
+    local br_out=$(agl $cmd --json 2>/dev/null)
 
     # Normalize volatile fields (timestamps, hashes)
     bd_normalized=$(echo "$bd_out" | jq 'walk(if type == "object" then del(.updated_at, .content_hash) else . end)')
@@ -3407,7 +3407,7 @@ fn test_schema_matches_bd() {
 
 #[test]
 fn test_jsonl_field_order() {
-    // Export from bd, import to br, re-export
+    // Export from bd, import to agl, re-export
     // Verify field ordering matches
 }
 ```
@@ -3490,7 +3490,7 @@ Key shapes:
 
 ## Appendix C: Success Criteria
 
-`br` is considered **correct** when all of the following are true:
+`agl` is considered **correct** when all of the following are true:
 
 | Criterion | Verification |
 |-----------|-------------|
@@ -3522,6 +3522,6 @@ These features are **explicitly excluded** from br:
 
 ---
 
-*This architecture is designed to be the optimal foundation for `br`, combining proven patterns from xf and cass with the authoritative beads specification.*
+*This architecture is designed to be the optimal foundation for `agl`, combining proven patterns from xf and cass with the authoritative beads specification.*
 
 *Document version: 1.1*

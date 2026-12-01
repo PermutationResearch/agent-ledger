@@ -4,6 +4,6 @@ expression: normalized
 ---
 error: unrecognized subcommand 'info'
 
-Usage: br [OPTIONS] <COMMAND>
+Usage: agl [OPTIONS] <COMMAND>
 
 For more information, try '--help'.

@@ -1,4 +1,4 @@
-//! E2E tests for `br create --slug` round-trip + slugged-ID tolerance in
+//! E2E tests for `agl create --slug` round-trip + slugged-ID tolerance in
 //! downstream commands (orphans, show, update, close).
 //!
 //! Created 2026-05-09 for beads_rust-l6xl (audit-driven snapshot + slug
@@ -26,8 +26,8 @@ fn extract_id_from_create_stdout(stdout: &str) -> Option<String> {
     None
 }
 
-/// l6xl AC: full round-trip — `br create --slug "feature x"`, capture the
-/// returned ID, confirm `br show <id> --json` returns the same ID and a
+/// l6xl AC: full round-trip — `agl create --slug "feature x"`, capture the
+/// returned ID, confirm `agl show <id> --json` returns the same ID and a
 /// title field that contains the user-provided text.
 #[test]
 fn e2e_create_with_slug_then_show_renders_slug_in_id() {

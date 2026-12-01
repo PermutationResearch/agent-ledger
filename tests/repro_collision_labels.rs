@@ -1,6 +1,6 @@
-use beads_rust::model::{Issue, IssueType, Priority, Status};
-use beads_rust::storage::SqliteStorage;
-use beads_rust::sync::{ImportConfig, import_from_jsonl};
+use agent_ledger::model::{Issue, IssueType, Priority, Status};
+use agent_ledger::storage::SqliteStorage;
+use agent_ledger::sync::{ImportConfig, import_from_jsonl};
 use chrono::Utc;
 use std::fs;
 use tempfile::TempDir;

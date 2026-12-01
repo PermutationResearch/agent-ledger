@@ -131,5 +131,5 @@ tighten them is more blocks, not a smaller number.
 
 These budgets are frozen *before* any held-out A/B is opened, which is the
 order the bead requires. They are committed here rather than left in the
-uncommitted `vars.BR_PERF_BUDGETS_JSON` repository variable whose emptiness made
+uncommitted `vars.AGL_PERF_BUDGETS_JSON` repository variable whose emptiness made
 CI run 34047413559 exit 2.

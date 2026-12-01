@@ -4,7 +4,7 @@
 
 mod common;
 
-use beads_rust::franken_sync::{Connection, SqliteValue};
+use agent_ledger::franken_sync::{Connection, SqliteValue};
 use common::cli::{BrWorkspace, run_br};
 use flate2::read::GzDecoder;
 use serde_json::Value;
@@ -211,7 +211,7 @@ fn resolving_the_conflict_allows_a_lossless_retry_and_export() {
     assert!(Path::new(receipt["backup"].as_str().unwrap()).is_dir());
     assert_eq!(
         header_version(&db),
-        u32::try_from(beads_rust::storage::schema::CURRENT_SCHEMA_VERSION).unwrap()
+        u32::try_from(agent_ledger::storage::schema::CURRENT_SCHEMA_VERSION).unwrap()
     );
     assert_stored_governance(&db);
     let local = show(&workspace, "leg-u4i");

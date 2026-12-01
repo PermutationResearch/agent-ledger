@@ -1,12 +1,12 @@
-use beads_rust::cli::commands;
-use beads_rust::cli::{Cli, Commands, OutputFormat, command_requests_robot_json};
-use beads_rust::config;
-use beads_rust::logging::init_logging;
-use beads_rust::output::OutputContext;
-use beads_rust::sync::{
+use agent_ledger::cli::commands;
+use agent_ledger::cli::{Cli, Commands, OutputFormat, command_requests_robot_json};
+use agent_ledger::config;
+use agent_ledger::logging::init_logging;
+use agent_ledger::output::OutputContext;
+use agent_ledger::sync::{
     auto_import_if_stale, auto_import_probe, auto_import_probe_refreshing_witnesses,
 };
-use beads_rust::{BeadsError, Result, StructuredError};
+use agent_ledger::{BeadsError, Result, StructuredError};
 use clap::{CommandFactory, Parser};
 use clap_complete::CompleteEnv;
 use std::ffi::OsStr;
@@ -20,7 +20,7 @@ use std::sync::Arc;
 static GLOBAL_ALLOCATOR: mimalloc::MiMalloc = mimalloc::MiMalloc;
 
 #[cfg(not(test))]
-const DISABLE_READ_ONLY_FAST_OPEN_ENV: &str = "BR_DISABLE_READ_ONLY_FAST_OPEN";
+const DISABLE_READ_ONLY_FAST_OPEN_ENV: &str = "AGL_DISABLE_READ_ONLY_FAST_OPEN";
 
 fn main() {
     CompleteEnv::with_factory(Cli::command).complete();
@@ -30,7 +30,7 @@ fn main() {
     // and lets `SqliteStorage::Drop` flush the WAL (#270). The handler
     // is process-global and idempotent, so calling it from clap's
     // completion subprocess (above) would also be safe.
-    beads_rust::shutdown::install();
+    agent_ledger::shutdown::install();
 
     let cli = Cli::parse();
     let json_error_mode = should_render_errors_as_json(&cli);
@@ -43,10 +43,10 @@ fn main() {
     // Text-mode commands are Unix filters: a reader that closes the pipe
     // early must end the process quietly, not as a SIGABRT core dump (#434).
     if should_restore_default_sigpipe(&cli, json_error_mode) {
-        beads_rust::shutdown::restore_default_sigpipe();
+        agent_ledger::shutdown::restore_default_sigpipe();
     }
     if let Commands::Sync(args) = &cli.command
-        && let Err(error) = beads_rust::cli::commands::sync::validate_sync_mode_args(args)
+        && let Err(error) = agent_ledger::cli::commands::sync::validate_sync_mode_args(args)
     {
         handle_error(&error, json_error_mode, color_error_mode);
     }
@@ -55,7 +55,7 @@ fn main() {
     // Error exits must run their destructors too: a partial batch can commit
     // writes before returning an error, leaving WAL frames to checkpoint.
     match run(cli, json_error_mode) {
-        Ok(exit_code) => beads_rust::shutdown::exit_process(exit_code),
+        Ok(exit_code) => agent_ledger::shutdown::exit_process(exit_code),
         Err(error) => handle_error(&error, json_error_mode, color_error_mode),
     }
 }
@@ -81,7 +81,7 @@ fn run(cli: Cli, json_error_mode: bool) -> Result<i32> {
     // The last-touched file records who touched the issue so an id-less
     // mutation never silently acts on another actor's work (GitHub #518).
     if let Some(layer) = ctx.config.as_ref() {
-        beads_rust::util::set_process_actor(&config::resolve_actor(layer));
+        agent_ledger::util::set_process_actor(&config::resolve_actor(layer));
     }
 
     let mut storage_enabled = ctx.is_initialized() && !ctx.no_db();
@@ -91,7 +91,7 @@ fn run(cli: Cli, json_error_mode: bool) -> Result<i32> {
     let needs_preopened_storage_context = should_auto_import_now || should_auto_flush_now;
     let mut should_preopen_storage =
         should_preopen_storage(storage_enabled, needs_preopened_storage_context);
-    // `br serve` runs a long-lived MCP server that opens storage and performs
+    // `agl serve` runs a long-lived MCP server that opens storage and performs
     // import/flush around each request itself. A preopened storage context
     // would own the database-family authority for the server's whole
     // lifetime, deadlocking the server's own same-process per-request
@@ -136,7 +136,7 @@ fn run(cli: Cli, json_error_mode: bool) -> Result<i32> {
                 &paths.db_path,
             )?) {
         let authority = Arc::new(
-            beads_rust::sync::blocking_database_family_write_lock_with_timeout(
+            agent_ledger::sync::blocking_database_family_write_lock_with_timeout(
                 beads_dir,
                 &paths.db_path,
                 ctx.startup_write_lock_timeout(&cli.command),
@@ -184,7 +184,7 @@ fn run(cli: Cli, json_error_mode: bool) -> Result<i32> {
             let authority = match startup_recovery_lock.as_ref() {
                 Some(authority) => Arc::clone(authority),
                 None => Arc::new(
-                    beads_rust::sync::blocking_database_family_write_lock_with_timeout(
+                    agent_ledger::sync::blocking_database_family_write_lock_with_timeout(
                         &beads_dir,
                         &paths.db_path,
                         ctx.startup_write_lock_timeout(&cli.command),
@@ -306,7 +306,7 @@ fn run(cli: Cli, json_error_mode: bool) -> Result<i32> {
             .as_deref()
             .zip(ctx.paths.as_ref())
             .map(|(beads_dir, paths)| {
-                beads_rust::sync::blocking_database_family_write_lock_with_timeout(
+                agent_ledger::sync::blocking_database_family_write_lock_with_timeout(
                     beads_dir,
                     &paths.db_path,
                     lock_timeout,
@@ -316,7 +316,7 @@ fn run(cli: Cli, json_error_mode: bool) -> Result<i32> {
             Some(Ok(lock)) => Some(lock),
             Some(Err(e)) => {
                 // Round-3 fresh-eyes (`beads_rust-sexc`): when the
-                // contended command is `br doctor --repair`, surface the
+                // contended command is `agl doctor --repair`, surface the
                 // structured `ConcurrencyLost` (exit code 5) documented
                 // in `doctor_subsystems::exit_codes` instead of the
                 // generic lock-acquisition error. Other commands
@@ -339,8 +339,8 @@ fn run(cli: Cli, json_error_mode: bool) -> Result<i32> {
                         if json_error_mode {
                             let payload = serde_json::json!({
                                 "ok": false,
-                                "exit_code": beads_rust::cli::commands::doctor_subsystems::exit_codes::DoctorExitCode::ConcurrencyLost.as_i32(),
-                                "code": beads_rust::cli::commands::doctor_subsystems::exit_codes::DoctorExitCode::ConcurrencyLost.as_str(),
+                                "exit_code": agent_ledger::cli::commands::doctor_subsystems::exit_codes::DoctorExitCode::ConcurrencyLost.as_i32(),
+                                "code": agent_ledger::cli::commands::doctor_subsystems::exit_codes::DoctorExitCode::ConcurrencyLost.as_str(),
                                 "message": format!(
                                     "Refusing {command_name}: workspace write lock at {lock_display} is held by another process",
                                 ),
@@ -357,11 +357,11 @@ fn run(cli: Cli, json_error_mode: bool) -> Result<i32> {
                         } else {
                             eprintln!(
                                 "Refusing {command_name}: workspace write lock at {lock_display} is held by another process. \
-                                 Wait for the other br invocation to finish or pass --lock-timeout to wait longer. \
+                                 Wait for the other agl invocation to finish or pass --lock-timeout to wait longer. \
                                  Underlying error: {e}",
                             );
                         }
-                        return Ok(beads_rust::cli::commands::doctor_subsystems::exit_codes::DoctorExitCode::ConcurrencyLost.as_i32());
+                        return Ok(agent_ledger::cli::commands::doctor_subsystems::exit_codes::DoctorExitCode::ConcurrencyLost.as_i32());
                     }
                     if doctor_args.subcommand.is_none() {
                         if is_unwritable_write_lock_open_error(&lock_path, &e) {
@@ -486,7 +486,7 @@ fn run(cli: Cli, json_error_mode: bool) -> Result<i32> {
         overrides.mark_database_family_lock_held(beads_dir, write_lock);
     }
 
-    // `br serve` only acquires startup authority for the pending-merge
+    // `agl serve` only acquires startup authority for the pending-merge
     // mutation gate above. The server outlives startup, its bootstrap and
     // MCP mutation handlers take the same `.write.lock` flock through fresh
     // descriptors (a same-process conflict, not reentrant), and holding the
@@ -542,7 +542,7 @@ fn run(cli: Cli, json_error_mode: bool) -> Result<i32> {
         {
             let lock_timeout = ctx.write_lock_timeout();
             auto_import_write_lock = match ctx.beads_dir.as_deref().map(|beads_dir| {
-                beads_rust::sync::blocking_database_family_write_lock_with_timeout(
+                agent_ledger::sync::blocking_database_family_write_lock_with_timeout(
                     beads_dir,
                     &paths.db_path,
                     lock_timeout,
@@ -581,7 +581,7 @@ fn run(cli: Cli, json_error_mode: bool) -> Result<i32> {
             {
                 let lock_timeout = ctx.write_lock_timeout();
                 auto_import_write_lock = match ctx.beads_dir.as_deref().map(|beads_dir| {
-                    beads_rust::sync::blocking_database_family_write_lock_with_timeout(
+                    agent_ledger::sync::blocking_database_family_write_lock_with_timeout(
                         beads_dir,
                         &paths.db_path,
                         lock_timeout,
@@ -653,7 +653,7 @@ fn run(cli: Cli, json_error_mode: bool) -> Result<i32> {
             let sync_lock = match ctx
                 .beads_dir
                 .as_deref()
-                .map(beads_rust::sync::try_sync_lock)
+                .map(agent_ledger::sync::try_sync_lock)
             {
                 Some(Ok(Some(lock))) => Some(lock),
                 Some(Ok(None)) => {
@@ -824,7 +824,7 @@ fn run(cli: Cli, json_error_mode: bool) -> Result<i32> {
             }
         }
         Commands::Coordination { command } => match command {
-            beads_rust::cli::CoordinationCommands::Status(args) => {
+            agent_ledger::cli::CoordinationCommands::Status(args) => {
                 if let (Some(res), Some(beads_dir)) =
                     (storage_result.as_ref(), ctx.beads_dir.as_ref())
                 {
@@ -921,7 +921,7 @@ fn run(cli: Cli, json_error_mode: bool) -> Result<i32> {
         Commands::Version(args) => commands::version::execute(&args, &output_ctx),
 
         #[cfg(feature = "mcp")]
-        Commands::Serve(args) => beads_rust::mcp::run_serve(&args, &overrides),
+        Commands::Serve(args) => agent_ledger::mcp::run_serve(&args, &overrides),
 
         #[cfg(feature = "self_update")]
         Commands::Upgrade(args) => commands::upgrade::execute(&args, &output_ctx),
@@ -1035,7 +1035,7 @@ fn run(cli: Cli, json_error_mode: bool) -> Result<i32> {
     // every local — including `storage_result` — drop on the way out
     // of `run`, so `SqliteStorage::Drop` checkpoints the WAL before
     // the process exits (#270).
-    if let Some(exit_code) = beads_rust::shutdown::exit_code() {
+    if let Some(exit_code) = agent_ledger::shutdown::exit_code() {
         drop(storage_result);
         drop(overrides);
         drop(ctx);
@@ -1048,7 +1048,7 @@ fn run(cli: Cli, json_error_mode: bool) -> Result<i32> {
         && !ctx.no_auto_flush()
         && let (Some(res), Some(paths)) = (storage_result.as_mut(), ctx.paths.as_ref())
     {
-        let sync_lock = match beads_rust::sync::try_sync_lock(&paths.beads_dir) {
+        let sync_lock = match agent_ledger::sync::try_sync_lock(&paths.beads_dir) {
             Ok(Some(lock)) => Some(lock),
             Ok(None) => {
                 let err = BeadsError::Config(format!(
@@ -1074,7 +1074,7 @@ fn run(cli: Cli, json_error_mode: bool) -> Result<i32> {
             }
         };
 
-        // The history knobs (`sync.history_enabled`, BR_HISTORY_MIN_INTERVAL_SECS)
+        // The history knobs (`sync.history_enabled`, AGL_HISTORY_MIN_INTERVAL_SECS)
         // are resolved once here and handed to the exporter; auto-flush must
         // never snapshot with `HistoryConfig::default()` (GitHub #484).
         let history = res.resolved_history_config();
@@ -1100,7 +1100,7 @@ fn run(cli: Cli, json_error_mode: bool) -> Result<i32> {
         }
     }
 
-    if let Some(err) = beads_rust::output::take_output_serialization_failure() {
+    if let Some(err) = agent_ledger::output::take_output_serialization_failure() {
         drop(storage_result);
         drop(overrides);
         drop(ctx);
@@ -1113,7 +1113,7 @@ fn run(cli: Cli, json_error_mode: bool) -> Result<i32> {
     // non-zero exit code (e.g. `dep cycles` with cycles present, or `create -f`
     // that dropped declared dependency edges) — see #368. Drop storage first so
     // `SqliteStorage::Drop` checkpoints the WAL before the process exits (#270).
-    if let Some(exit_code) = beads_rust::output::take_pending_exit_code() {
+    if let Some(exit_code) = agent_ledger::output::take_pending_exit_code() {
         drop(storage_result);
         drop(overrides);
         drop(ctx);
@@ -1207,7 +1207,7 @@ impl StartupContext {
 
     fn write_lock_timeout(&self) -> Option<u64> {
         self.configured_write_lock_timeout()
-            .or(Some(beads_rust::sync::default_write_lock_timeout_ms()))
+            .or(Some(agent_ledger::sync::default_write_lock_timeout_ms()))
     }
 
     fn startup_write_lock_timeout(&self, command: &Commands) -> Option<u64> {
@@ -1223,29 +1223,29 @@ fn command_is_doctor_repair(command: &Commands) -> bool {
     matches!(command, Commands::Doctor(args) if (args.repair || args.repair_indexes) && !args.robot_triage)
 }
 
-const fn doctor_subcommand_needs_write_lock(args: &beads_rust::cli::DoctorArgs) -> bool {
+const fn doctor_subcommand_needs_write_lock(args: &agent_ledger::cli::DoctorArgs) -> bool {
     if args.selftest || args.bundle.is_some() {
         return false;
     }
     match &args.subcommand {
         None
         | Some(
-            beads_rust::cli::DoctorSubcommand::Undo(_)
-            | beads_rust::cli::DoctorSubcommand::MigrateSchema(_),
+            agent_ledger::cli::DoctorSubcommand::Undo(_)
+            | agent_ledger::cli::DoctorSubcommand::MigrateSchema(_),
         ) => true,
         Some(
-            beads_rust::cli::DoctorSubcommand::Capabilities(_)
-            | beads_rust::cli::DoctorSubcommand::RobotDocs(_)
-            | beads_rust::cli::DoctorSubcommand::Health(_)
-            | beads_rust::cli::DoctorSubcommand::Ls(_)
-            | beads_rust::cli::DoctorSubcommand::Explain(_),
+            agent_ledger::cli::DoctorSubcommand::Capabilities(_)
+            | agent_ledger::cli::DoctorSubcommand::RobotDocs(_)
+            | agent_ledger::cli::DoctorSubcommand::Health(_)
+            | agent_ledger::cli::DoctorSubcommand::Ls(_)
+            | agent_ledger::cli::DoctorSubcommand::Explain(_),
         ) => false,
     }
 }
 
 fn open_storage_from_ctx(
     ctx: &mut StartupContext,
-    write_authority: Option<&Arc<beads_rust::sync::DatabaseFamilyWriteLock>>,
+    write_authority: Option<&Arc<agent_ledger::sync::DatabaseFamilyWriteLock>>,
 ) -> Result<config::OpenStorageResult> {
     let startup = ctx.startup.take().ok_or(BeadsError::NotInitialized)?;
     if let Some(write_authority) = write_authority {
@@ -1269,7 +1269,7 @@ fn resolve_auto_import_expected_prefix(
 }
 
 fn execute_create_command(
-    args: &beads_rust::cli::CreateArgs,
+    args: &agent_ledger::cli::CreateArgs,
     overrides: &config::CliOverrides,
     output_ctx: &OutputContext,
     storage_result: &mut Option<config::OpenStorageResult>,
@@ -1284,7 +1284,7 @@ const fn should_preopen_storage(
     storage_enabled && needs_preopened_storage_context
 }
 
-const fn sync_mode_opens_storage(args: &beads_rust::cli::SyncArgs) -> bool {
+const fn sync_mode_opens_storage(args: &agent_ledger::cli::SyncArgs) -> bool {
     args.flush_only || args.import_only || args.merge || args.reconcile || args.status
 }
 
@@ -1336,23 +1336,23 @@ const fn is_mutating_command(cmd: &Commands) -> bool {
         | Commands::Undefer(_) => true,
         Commands::Dep { command } => matches!(
             command,
-            beads_rust::cli::DepCommands::Add(_)
-                | beads_rust::cli::DepCommands::Import(_)
-                | beads_rust::cli::DepCommands::Remove(_)
+            agent_ledger::cli::DepCommands::Add(_)
+                | agent_ledger::cli::DepCommands::Import(_)
+                | agent_ledger::cli::DepCommands::Remove(_)
         ),
         Commands::Label { command } => matches!(
             command,
-            beads_rust::cli::LabelCommands::Add(_)
-                | beads_rust::cli::LabelCommands::Remove(_)
-                | beads_rust::cli::LabelCommands::Rename(_)
+            agent_ledger::cli::LabelCommands::Add(_)
+                | agent_ledger::cli::LabelCommands::Remove(_)
+                | agent_ledger::cli::LabelCommands::Rename(_)
         ),
         Commands::Comments(args) => matches!(
             args.command.as_ref(),
-            Some(beads_rust::cli::CommentCommands::Add(_))
+            Some(agent_ledger::cli::CommentCommands::Add(_))
         ),
         Commands::Epic { command } => matches!(
             command,
-            beads_rust::cli::EpicCommands::CloseEligible(args) if !args.dry_run
+            agent_ledger::cli::EpicCommands::CloseEligible(args) if !args.dry_run
         ),
         Commands::Orphans(args) => args.fix,
         _ => false,
@@ -1386,39 +1386,39 @@ const fn command_must_refuse_during_pending_merge(cmd: &Commands) -> bool {
             ((!args.robot_triage && (args.repair || args.repair_indexes)) && !args.dry_run)
                 || matches!(
                     args.subcommand.as_ref(),
-                    Some(beads_rust::cli::DoctorSubcommand::Undo(undo)) if !undo.dry_run
+                    Some(agent_ledger::cli::DoctorSubcommand::Undo(undo)) if !undo.dry_run
                 )
                 || matches!(
                     args.subcommand.as_ref(),
-                    Some(beads_rust::cli::DoctorSubcommand::MigrateSchema(_))
+                    Some(agent_ledger::cli::DoctorSubcommand::MigrateSchema(_))
                 )
         }
         Commands::Gate { command } => {
-            matches!(command, beads_rust::cli::GateCommands::Report(_))
+            matches!(command, agent_ledger::cli::GateCommands::Report(_))
         }
         Commands::Capacity { command } => is_mutating_capacity_command(command),
         Commands::Query { command } => matches!(
             command,
-            beads_rust::cli::QueryCommands::Save(_) | beads_rust::cli::QueryCommands::Delete(_)
+            agent_ledger::cli::QueryCommands::Save(_) | agent_ledger::cli::QueryCommands::Delete(_)
         ),
         Commands::Config { command } => matches!(
             command,
-            beads_rust::cli::ConfigCommands::Set { .. }
-                | beads_rust::cli::ConfigCommands::Delete { .. }
-                | beads_rust::cli::ConfigCommands::Edit
+            agent_ledger::cli::ConfigCommands::Set { .. }
+                | agent_ledger::cli::ConfigCommands::Delete { .. }
+                | agent_ledger::cli::ConfigCommands::Edit
         ),
         Commands::History(args) => matches!(
             args.command,
             Some(
-                beads_rust::cli::HistoryCommands::Restore { .. }
-                    | beads_rust::cli::HistoryCommands::Prune { .. }
+                agent_ledger::cli::HistoryCommands::Restore { .. }
+                    | agent_ledger::cli::HistoryCommands::Prune { .. }
             )
         ),
         Commands::Audit { command } => matches!(
             command,
-            beads_rust::cli::AuditCommands::Record(_)
-                | beads_rust::cli::AuditCommands::Coordination(_)
-                | beads_rust::cli::AuditCommands::Label(_)
+            agent_ledger::cli::AuditCommands::Record(_)
+                | agent_ledger::cli::AuditCommands::Coordination(_)
+                | agent_ledger::cli::AuditCommands::Label(_)
         ),
         Commands::Agents(args) => !args.dry_run && (args.add || args.remove || args.update),
         #[cfg(feature = "mcp")]
@@ -1429,12 +1429,12 @@ const fn command_must_refuse_during_pending_merge(cmd: &Commands) -> bool {
 
 /// Keep capacity mutation classification exhaustive so a future subcommand
 /// cannot silently bypass the pending-merge refusal gate.
-const fn is_mutating_capacity_command(command: &beads_rust::cli::CapacityCommands) -> bool {
+const fn is_mutating_capacity_command(command: &agent_ledger::cli::CapacityCommands) -> bool {
     match command {
-        beads_rust::cli::CapacityCommands::Exempt(_)
-        | beads_rust::cli::CapacityCommands::Renew(_)
-        | beads_rust::cli::CapacityCommands::Revoke(_) => true,
-        beads_rust::cli::CapacityCommands::Exemptions(_) => false,
+        agent_ledger::cli::CapacityCommands::Exempt(_)
+        | agent_ledger::cli::CapacityCommands::Renew(_)
+        | agent_ledger::cli::CapacityCommands::Revoke(_) => true,
+        agent_ledger::cli::CapacityCommands::Exemptions(_) => false,
     }
 }
 
@@ -1477,7 +1477,7 @@ fn pending_sync_merge_refusal_error(state: &commands::doctor::PendingSyncMergeSt
     let receipt = state.receipt_id.as_deref().unwrap_or("unvalidated");
     BeadsError::SyncConflict {
         message: format!(
-            "Refusing non-merge mutation while pending sync-merge state is {} (phase={phase}, receipt={receipt}): {}. Run `br sync --merge` to resume and verify artifact reconciliation first",
+            "Refusing non-merge mutation while pending sync-merge state is {} (phase={phase}, receipt={receipt}): {}. Run `agl sync --merge` to resume and verify artifact reconciliation first",
             state.condition_name(),
             state.diagnostic
         ),
@@ -1494,12 +1494,12 @@ fn stale_schema_observational_refusal(found: u32) -> BeadsError {
     BeadsError::WithContext {
         context: format!(
             "the tracker database is on schema {found} and explicitly read-only invocations \
-             never upgrade it; any ordinary br command upgrades it automatically when nothing \
+             never upgrade it; any ordinary agl command upgrades it automatically when nothing \
              exists only in the database, or run `{}`",
             commands::doctor_subsystems::schema_heal::HEAL_COMMAND
         ),
         source: Box::new(BeadsError::SchemaMismatch {
-            expected: beads_rust::storage::schema::CURRENT_SCHEMA_VERSION,
+            expected: agent_ledger::storage::schema::CURRENT_SCHEMA_VERSION,
             found: i32::try_from(found).unwrap_or(i32::MAX),
         }),
     }
@@ -1510,7 +1510,7 @@ fn pending_sync_merge_no_db_refusal_error(
 ) -> BeadsError {
     BeadsError::SyncConflict {
         message: format!(
-            "Refusing no-DB JSONL mutation while pending sync-merge state is {}: {}. The database saga owns this JSONL generation; rerun `br sync --merge` without `--no-db` to reconcile it first",
+            "Refusing no-DB JSONL mutation while pending sync-merge state is {}: {}. The database saga owns this JSONL generation; rerun `agl sync --merge` without `--no-db` to reconcile it first",
             state.condition_name(),
             state.diagnostic
         ),
@@ -1533,7 +1533,7 @@ fn inspect_pending_sync_merge_for_startup(
 
 fn inspect_pending_sync_merge_for_startup_under_authority(
     db_path: &Path,
-    authority: &Arc<beads_rust::sync::DatabaseFamilyWriteLock>,
+    authority: &Arc<agent_ledger::sync::DatabaseFamilyWriteLock>,
 ) -> Result<Option<commands::doctor::PendingSyncMergeState>> {
     // Binding an exactly absent database under the held family authority
     // makes that absence definitive for the startup gate. The subsequent
@@ -1557,7 +1557,7 @@ fn reopen_and_reprobe_fast_open_auto_import_under_authority(
     storage_result: &mut Option<config::OpenStorageResult>,
     paths: &config::ConfigPaths,
     overrides: &config::CliOverrides,
-    authority: &Arc<beads_rust::sync::DatabaseFamilyWriteLock>,
+    authority: &Arc<agent_ledger::sync::DatabaseFamilyWriteLock>,
     allow_external_jsonl: bool,
 ) -> Result<FastOpenAutoImportReprobe> {
     let mut canonical_overrides = overrides.clone();
@@ -1674,7 +1674,7 @@ fn emit_pending_sync_merge_warning(
             "code": "sync_merge_pending",
             "message": "Read-only command is proceeding with auto-import and auto-flush disabled because a sync merge is pending",
             "pending_sync_merge": state,
-            "remediation": "Run `br sync --merge` before any tracker mutation."
+            "remediation": "Run `agl sync --merge` before any tracker mutation."
         });
         eprintln!(
             "{}",
@@ -1683,7 +1683,7 @@ fn emit_pending_sync_merge_warning(
     } else {
         eprintln!(
             "warning: pending sync merge is {} (phase={}, receipt={}): {}. \
-             Read-only command will proceed with automatic sync disabled; run `br sync --merge` before mutating.",
+             Read-only command will proceed with automatic sync disabled; run `agl sync --merge` before mutating.",
             state.condition_name(),
             state.phase.as_deref().unwrap_or("unknown"),
             state.receipt_id.as_deref().unwrap_or("unvalidated"),
@@ -1700,7 +1700,7 @@ fn pending_merge_inspection_failure(error: &BeadsError) -> String {
     if error.is_busy_recovery() {
         format!(
             "{error}. {}",
-            beads_rust::error::WAL_INDEX_RECOVERY_REMEDIATION
+            agent_ledger::error::WAL_INDEX_RECOVERY_REMEDIATION
         )
     } else {
         error.to_string()
@@ -1710,9 +1710,9 @@ fn pending_merge_inspection_failure(error: &BeadsError) -> String {
 fn emit_pending_sync_merge_inspection_warning(error: &BeadsError, json_mode: bool) {
     if json_mode {
         let remediation = if error.is_busy_recovery() {
-            beads_rust::error::WAL_INDEX_RECOVERY_REMEDIATION
+            agent_ledger::error::WAL_INDEX_RECOVERY_REMEDIATION
         } else {
-            "Run `br doctor --json` and restore read-only database-family access before mutating."
+            "Run `agl doctor --json` and restore read-only database-family access before mutating."
         };
         let payload = serde_json::json!({
             "level": "warning",
@@ -1728,7 +1728,7 @@ fn emit_pending_sync_merge_inspection_warning(error: &BeadsError, json_mode: boo
     } else {
         eprintln!(
             "warning: could not prove that no sync merge is pending ({error}). \
-             Read-only command will proceed with automatic sync disabled; do not mutate until `br doctor` succeeds."
+             Read-only command will proceed with automatic sync disabled; do not mutate until `agl doctor` succeeds."
         );
     }
 }
@@ -1767,14 +1767,14 @@ const fn needs_write_lock(cmd: &Commands) -> bool {
         // `finalize_export` inside a `with_write_transaction`, updating dirty
         // flags, export hashes, and metadata (jsonl_content_hash,
         // last_export_time, needs_flush). Without the `.write.lock`, a
-        // concurrent `br sync --flush-only` racing with another process's
+        // concurrent `agl sync --flush-only` racing with another process's
         // auto-flush (or a second `--flush-only`) can trip fsqlite's
         // concurrent-write deadlock that this lock was specifically added
         // to prevent (issue #243). `--status` only renders status after open,
         // but opening storage can still apply schema/runtime defaults or
         // recover the DB family, so it must also serialize before open.
-        // `br sync --witness` hashes JSONL and returns before opening SQLite, so
-        // it also should not block behind DB writers. Bare `br sync` is invalid
+        // `agl sync --witness` hashes JSONL and returns before opening SQLite, so
+        // it also should not block behind DB writers. Bare `agl sync` is invalid
         // and fails validation before storage open, so it should not block on
         // `.write.lock` just to report an argument error.
         // Doctor inspects a live SQLite DB family via snapshot copy + rollback
@@ -1808,15 +1808,15 @@ const fn needs_write_lock(cmd: &Commands) -> bool {
         Commands::Sync(args) => sync_mode_opens_storage(args),
         Commands::Config { command } => !matches!(
             command,
-            beads_rust::cli::ConfigCommands::Path
-                | beads_rust::cli::ConfigCommands::Edit
-                | beads_rust::cli::ConfigCommands::Schema { .. }
+            agent_ledger::cli::ConfigCommands::Path
+                | agent_ledger::cli::ConfigCommands::Edit
+                | agent_ledger::cli::ConfigCommands::Schema { .. }
         ),
         Commands::History(args) => matches!(
             args.command,
             Some(
-                beads_rust::cli::HistoryCommands::Restore { .. }
-                    | beads_rust::cli::HistoryCommands::Prune { .. }
+                agent_ledger::cli::HistoryCommands::Restore { .. }
+                    | agent_ledger::cli::HistoryCommands::Prune { .. }
             )
         ),
         _ => false,
@@ -1899,13 +1899,13 @@ const fn supports_read_only_fast_open(cmd: &Commands) -> bool {
         | Commands::Lint(_)
         | Commands::Changelog(_)
         | Commands::Graph(_)
-        | Commands::Orphans(beads_rust::cli::OrphansArgs { fix: false, .. })
-        | Commands::Comments(beads_rust::cli::CommentsArgs {
-            command: None | Some(beads_rust::cli::CommentCommands::List(_)),
+        | Commands::Orphans(agent_ledger::cli::OrphansArgs { fix: false, .. })
+        | Commands::Comments(agent_ledger::cli::CommentsArgs {
+            command: None | Some(agent_ledger::cli::CommentCommands::List(_)),
             ..
         })
         | Commands::Epic {
-            command: beads_rust::cli::EpicCommands::Status(_),
+            command: agent_ledger::cli::EpicCommands::Status(_),
         } => true,
         Commands::Dep { command } => is_read_only_dep_command(command),
         Commands::Label { command } => is_read_only_label_listing(command),
@@ -1938,12 +1938,12 @@ const fn supports_auto_import_read_only_probe(cmd: &Commands) -> bool {
         | Commands::Stale(_)
         | Commands::Changelog(_)
         | Commands::Graph(_)
-        | Commands::Comments(beads_rust::cli::CommentsArgs {
-            command: None | Some(beads_rust::cli::CommentCommands::List(_)),
+        | Commands::Comments(agent_ledger::cli::CommentsArgs {
+            command: None | Some(agent_ledger::cli::CommentCommands::List(_)),
             ..
         })
         | Commands::Epic {
-            command: beads_rust::cli::EpicCommands::Status(_),
+            command: agent_ledger::cli::EpicCommands::Status(_),
         } => true,
         Commands::Lint(args) => args.ids.is_empty(),
         Commands::Label { command } => is_read_only_label_listing(command),
@@ -1954,34 +1954,34 @@ const fn supports_auto_import_read_only_probe(cmd: &Commands) -> bool {
     }
 }
 
-const fn is_read_only_dep_command(command: &beads_rust::cli::DepCommands) -> bool {
+const fn is_read_only_dep_command(command: &agent_ledger::cli::DepCommands) -> bool {
     match command {
-        beads_rust::cli::DepCommands::List(_)
-        | beads_rust::cli::DepCommands::Tree(_)
-        | beads_rust::cli::DepCommands::Cycles(_) => true,
-        beads_rust::cli::DepCommands::Add(_)
-        | beads_rust::cli::DepCommands::Import(_)
-        | beads_rust::cli::DepCommands::Remove(_) => false,
+        agent_ledger::cli::DepCommands::List(_)
+        | agent_ledger::cli::DepCommands::Tree(_)
+        | agent_ledger::cli::DepCommands::Cycles(_) => true,
+        agent_ledger::cli::DepCommands::Add(_)
+        | agent_ledger::cli::DepCommands::Import(_)
+        | agent_ledger::cli::DepCommands::Remove(_) => false,
     }
 }
 
-const fn is_read_only_label_listing(command: &beads_rust::cli::LabelCommands) -> bool {
+const fn is_read_only_label_listing(command: &agent_ledger::cli::LabelCommands) -> bool {
     match command {
-        beads_rust::cli::LabelCommands::ListAll
-        | beads_rust::cli::LabelCommands::List(beads_rust::cli::LabelListArgs { issue: None }) => {
+        agent_ledger::cli::LabelCommands::ListAll
+        | agent_ledger::cli::LabelCommands::List(agent_ledger::cli::LabelListArgs { issue: None }) => {
             true
         }
-        beads_rust::cli::LabelCommands::Add(_)
-        | beads_rust::cli::LabelCommands::Remove(_)
-        | beads_rust::cli::LabelCommands::List(_)
-        | beads_rust::cli::LabelCommands::Rename(_) => false,
+        agent_ledger::cli::LabelCommands::Add(_)
+        | agent_ledger::cli::LabelCommands::Remove(_)
+        | agent_ledger::cli::LabelCommands::List(_)
+        | agent_ledger::cli::LabelCommands::Rename(_) => false,
     }
 }
 
-const fn is_read_only_query_command(command: &beads_rust::cli::QueryCommands) -> bool {
+const fn is_read_only_query_command(command: &agent_ledger::cli::QueryCommands) -> bool {
     match command {
-        beads_rust::cli::QueryCommands::Run(_) | beads_rust::cli::QueryCommands::List => true,
-        beads_rust::cli::QueryCommands::Save(_) | beads_rust::cli::QueryCommands::Delete(_) => {
+        agent_ledger::cli::QueryCommands::Run(_) | agent_ledger::cli::QueryCommands::List => true,
+        agent_ledger::cli::QueryCommands::Save(_) | agent_ledger::cli::QueryCommands::Delete(_) => {
             false
         }
     }
@@ -1993,11 +1993,11 @@ fn command_requested_output_format(cmd: &Commands) -> Option<OutputFormat> {
         Commands::Search(args) => args.filters.format,
         Commands::Show(args) => args.format.map(Into::into),
         Commands::Coordination { command } => match command {
-            beads_rust::cli::CoordinationCommands::Status(args) => args.format.map(Into::into),
+            agent_ledger::cli::CoordinationCommands::Status(args) => args.format.map(Into::into),
         },
         Commands::Capabilities(args) => args.format.map(Into::into),
         Commands::RobotDocs { command } => match command {
-            beads_rust::cli::RobotDocsCommands::Guide(args) => args.format.map(Into::into),
+            agent_ledger::cli::RobotDocsCommands::Guide(args) => args.format.map(Into::into),
         },
         Commands::Ready(args) => args.format.map(Into::into),
         Commands::Scheduler(args) => args.format.map(Into::into),
@@ -2005,18 +2005,18 @@ fn command_requested_output_format(cmd: &Commands) -> Option<OutputFormat> {
         Commands::Stats(args) | Commands::Status(args) => args.format.map(Into::into),
         Commands::Schema(args) => args.format.map(Into::into),
         Commands::Dep { command } => match command {
-            beads_rust::cli::DepCommands::List(args) => args.format.map(Into::into),
-            beads_rust::cli::DepCommands::Tree(_)
-            | beads_rust::cli::DepCommands::Add(_)
-            | beads_rust::cli::DepCommands::Import(_)
-            | beads_rust::cli::DepCommands::Remove(_)
-            | beads_rust::cli::DepCommands::Cycles(_) => None,
+            agent_ledger::cli::DepCommands::List(args) => args.format.map(Into::into),
+            agent_ledger::cli::DepCommands::Tree(_)
+            | agent_ledger::cli::DepCommands::Add(_)
+            | agent_ledger::cli::DepCommands::Import(_)
+            | agent_ledger::cli::DepCommands::Remove(_)
+            | agent_ledger::cli::DepCommands::Cycles(_) => None,
         },
         Commands::Query { command } => match command {
-            beads_rust::cli::QueryCommands::Run(args) => args.filters.format,
-            beads_rust::cli::QueryCommands::Save(_)
-            | beads_rust::cli::QueryCommands::List
-            | beads_rust::cli::QueryCommands::Delete(_) => None,
+            agent_ledger::cli::QueryCommands::Run(args) => args.filters.format,
+            agent_ledger::cli::QueryCommands::Save(_)
+            | agent_ledger::cli::QueryCommands::List
+            | agent_ledger::cli::QueryCommands::Delete(_) => None,
         },
         _ => None,
     }
@@ -2039,14 +2039,14 @@ fn should_render_errors_as_json(cli: &Cli) -> bool {
 }
 
 /// Whether this invocation should let a closed stdout pipe terminate the
-/// process the way every other Unix filter does (`br list | head`), instead
+/// process the way every other Unix filter does (`agl list | head`), instead
 /// of panicking inside `println!` and aborting with SIGABRT under
 /// `panic = "abort"` (#434).
 ///
 /// `structured_output` is the same verdict that routes errors to JSON: when
 /// it is set, output streams through the JSON/TOON writers, which already
 /// classify a broken pipe as a non-error and exit 0, so that contract is
-/// preserved. `br serve` keeps `EPIPE` as an error so its stdio transport can
+/// preserved. `agl serve` keeps `EPIPE` as an error so its stdio transport can
 /// shut the server down cooperatively. Everything else prints through bare
 /// `println!` sites that cannot classify `EPIPE`, so the kernel's default
 /// `SIGPIPE` action is the only disposition that ends them cleanly.
@@ -2102,7 +2102,7 @@ fn handle_error(err: &BeadsError, json_mode: bool, color_mode: bool) -> ! {
         eprintln!("{}", structured.to_human(color_mode));
     }
 
-    beads_rust::shutdown::exit_process(exit_code);
+    agent_ledger::shutdown::exit_process(exit_code);
 }
 
 fn emit_read_only_doctor_write_lock_diagnostic(
@@ -2117,10 +2117,10 @@ fn emit_read_only_doctor_write_lock_diagnostic(
     let lock_display = lock_path.display().to_string();
     let remediation = format!("`chmod u+w {lock_display}` (preserve the existing lock file)");
     let message = format!(
-        "{lock_display} is not writable by owner; br doctor cannot acquire the startup workspace lock for live inspection"
+        "{lock_display} is not writable by owner; agl doctor cannot acquire the startup workspace lock for live inspection"
     );
     let exit_code =
-        beads_rust::cli::commands::doctor_subsystems::exit_codes::DoctorExitCode::FindingsPresent;
+        agent_ledger::cli::commands::doctor_subsystems::exit_codes::DoctorExitCode::FindingsPresent;
 
     if json_mode {
         let payload = if robot_triage {
@@ -2144,7 +2144,7 @@ fn emit_read_only_doctor_write_lock_diagnostic(
         );
     } else {
         eprintln!(
-            "br doctor found an issue before live inspection could start:\n\
+            "agl doctor found an issue before live inspection could start:\n\
              permissions.write_lock: warn\n\
              {message}\n\
              Remediation: {remediation}\n\
@@ -2187,7 +2187,7 @@ fn emit_read_only_doctor_live_write_lock_diagnostic(
         "Workspace advisory lock at {lock_display} is owned by another process; doctor did not inspect live state"
     );
     let exit_code =
-        beads_rust::cli::commands::doctor_subsystems::exit_codes::DoctorExitCode::ConcurrencyLost;
+        agent_ledger::cli::commands::doctor_subsystems::exit_codes::DoctorExitCode::ConcurrencyLost;
 
     if json_mode {
         let payload = if robot_triage {
@@ -2201,7 +2201,7 @@ fn emit_read_only_doctor_live_write_lock_diagnostic(
         );
     } else {
         eprintln!(
-            "br doctor could not begin live inspection:\n\
+            "agl doctor could not begin live inspection:\n\
              write_lock: warn\n\
              {message}\n\
              Wait for the owning process to finish and retry. Do not move or delete the lock inode.\n\
@@ -2225,7 +2225,7 @@ fn read_only_doctor_live_write_lock_triage_payload(
         "P1",
         "live_owner",
         None,
-        beads_rust::cli::commands::doctor_subsystems::exit_codes::DoctorExitCode::ConcurrencyLost,
+        agent_ledger::cli::commands::doctor_subsystems::exit_codes::DoctorExitCode::ConcurrencyLost,
     )
 }
 
@@ -2243,7 +2243,7 @@ fn read_only_doctor_write_lock_triage_payload(
         "P2",
         "owner_not_writable",
         Some(remediation),
-        beads_rust::cli::commands::doctor_subsystems::exit_codes::DoctorExitCode::FindingsPresent,
+        agent_ledger::cli::commands::doctor_subsystems::exit_codes::DoctorExitCode::FindingsPresent,
     )
 }
 
@@ -2256,9 +2256,9 @@ fn read_only_doctor_startup_triage_payload(
     severity: &str,
     reason: &str,
     remediation: Option<&str>,
-    exit_code: beads_rust::cli::commands::doctor_subsystems::exit_codes::DoctorExitCode,
+    exit_code: agent_ledger::cli::commands::doctor_subsystems::exit_codes::DoctorExitCode,
 ) -> serde_json::Value {
-    use beads_rust::cli::commands::doctor_subsystems::surface::{
+    use agent_ledger::cli::commands::doctor_subsystems::surface::{
         TriageFinding, build_triage_envelope,
     };
 
@@ -2282,9 +2282,9 @@ fn read_only_doctor_startup_triage_payload(
                 "message": message,
             }],
             "actions_planned": [],
-            "recommended_command": "br doctor",
-            "capabilities_url": "br doctor capabilities --format json",
-            "robot_docs_command": "br doctor robot-docs",
+            "recommended_command": "agl doctor",
+            "capabilities_url": "agl doctor capabilities --format json",
+            "robot_docs_command": "agl doctor robot-docs",
             "quick_ref": {"healthy": 0, "warn": 1, "error": 0},
             "serialization_error": serialization_error.to_string(),
         })
@@ -2331,7 +2331,7 @@ fn read_only_doctor_live_write_lock_payload(
     startup_error: &str,
 ) -> serde_json::Value {
     let exit_code =
-        beads_rust::cli::commands::doctor_subsystems::exit_codes::DoctorExitCode::ConcurrencyLost;
+        agent_ledger::cli::commands::doctor_subsystems::exit_codes::DoctorExitCode::ConcurrencyLost;
     serde_json::json!({
         "ok": false,
         "exit_code": exit_code.as_i32(),
@@ -2480,8 +2480,8 @@ mod tests {
     use std::fs;
     use tempfile::TempDir;
 
-    fn make_create_args() -> beads_rust::cli::CreateArgs {
-        beads_rust::cli::CreateArgs {
+    fn make_create_args() -> agent_ledger::cli::CreateArgs {
+        agent_ledger::cli::CreateArgs {
             title: Some("test-title".to_string()),
             title_flag: None,
             type_: None,
@@ -2514,7 +2514,7 @@ mod tests {
 
     #[test]
     fn parse_global_flags_and_command() {
-        let cli = Cli::parse_from(["br", "--json", "-vv", "list"]);
+        let cli = Cli::parse_from(["agl", "--json", "-vv", "list"]);
         assert!(cli.json);
         assert_eq!(cli.verbose, 2);
         assert!(!cli.quiet);
@@ -2523,7 +2523,7 @@ mod tests {
 
     #[test]
     fn parse_create_title_positional() {
-        let cli = Cli::parse_from(["br", "create", "FixBug"]);
+        let cli = Cli::parse_from(["agl", "create", "FixBug"]);
         match cli.command {
             Commands::Create(args) => {
                 assert_eq!(args.title.as_deref(), Some("FixBug"));
@@ -2555,7 +2555,7 @@ mod tests {
     #[test]
     fn build_overrides_maps_flags() {
         let cli = Cli::parse_from([
-            "br",
+            "agl",
             "--json",
             "--no-color",
             "--allow-stale",
@@ -2576,7 +2576,7 @@ mod tests {
 
     #[test]
     fn build_overrides_omits_absent_startup_bool_flags() {
-        let cli = Cli::parse_from(["br", "list"]);
+        let cli = Cli::parse_from(["agl", "list"]);
         let overrides = build_cli_overrides(&cli);
 
         // Absent CLI bool flags must not produce Some(false) overrides — that
@@ -2594,8 +2594,8 @@ mod tests {
     #[test]
     fn doctor_repair_startup_write_lock_fails_fast_by_default() {
         let ctx = StartupContext::empty(config::CliOverrides::default());
-        let doctor_repair = Cli::parse_from(["br", "doctor", "--repair", "--dry-run"]);
-        let doctor_read_only = Cli::parse_from(["br", "doctor"]);
+        let doctor_repair = Cli::parse_from(["agl", "doctor", "--repair", "--dry-run"]);
+        let doctor_read_only = Cli::parse_from(["agl", "doctor"]);
 
         assert_eq!(
             ctx.startup_write_lock_timeout(&doctor_repair.command),
@@ -2604,7 +2604,7 @@ mod tests {
         );
         assert_eq!(
             ctx.startup_write_lock_timeout(&doctor_read_only.command),
-            Some(beads_rust::sync::default_write_lock_timeout_ms()),
+            Some(agent_ledger::sync::default_write_lock_timeout_ms()),
             "plain doctor should keep the normal startup lock timeout"
         );
     }
@@ -2612,7 +2612,7 @@ mod tests {
     #[test]
     fn doctor_repair_startup_write_lock_honors_explicit_timeout() {
         let cli = Cli::parse_from([
-            "br",
+            "agl",
             "--lock-timeout",
             "2500",
             "doctor",
@@ -2842,57 +2842,57 @@ mod tests {
 
     #[test]
     fn read_only_fast_open_supports_explicit_opt_out_and_default_safe_probe() {
-        let list = Cli::parse_from(["br", "list"]);
+        let list = Cli::parse_from(["agl", "list"]);
         assert!(build_cli_overrides(&list).read_only_fast_open);
 
-        let list_with_lock_timeout = Cli::parse_from(["br", "--lock-timeout", "50", "list"]);
+        let list_with_lock_timeout = Cli::parse_from(["agl", "--lock-timeout", "50", "list"]);
         assert!(build_cli_overrides(&list_with_lock_timeout).read_only_fast_open);
 
-        let stats = Cli::parse_from(["br", "stats"]);
+        let stats = Cli::parse_from(["agl", "stats"]);
         assert!(!build_cli_overrides(&stats).read_only_fast_open);
 
-        let stats_no_auto = Cli::parse_from(["br", "--no-auto-import", "--no-auto-flush", "stats"]);
+        let stats_no_auto = Cli::parse_from(["agl", "--no-auto-import", "--no-auto-flush", "stats"]);
         assert!(build_cli_overrides(&stats_no_auto).read_only_fast_open);
 
-        let stats_no_activity = Cli::parse_from(["br", "stats", "--no-activity"]);
+        let stats_no_activity = Cli::parse_from(["agl", "stats", "--no-activity"]);
         assert!(build_cli_overrides(&stats_no_activity).read_only_fast_open);
 
-        let status = Cli::parse_from(["br", "status"]);
+        let status = Cli::parse_from(["agl", "status"]);
         assert!(!build_cli_overrides(&status).read_only_fast_open);
 
         let status_no_auto =
-            Cli::parse_from(["br", "--no-auto-import", "--no-auto-flush", "status"]);
+            Cli::parse_from(["agl", "--no-auto-import", "--no-auto-flush", "status"]);
         assert!(build_cli_overrides(&status_no_auto).read_only_fast_open);
 
-        let status_no_activity = Cli::parse_from(["br", "status", "--no-activity"]);
+        let status_no_activity = Cli::parse_from(["agl", "status", "--no-activity"]);
         assert!(build_cli_overrides(&status_no_activity).read_only_fast_open);
 
-        let sync_status = Cli::parse_from(["br", "sync", "--status"]);
+        let sync_status = Cli::parse_from(["agl", "sync", "--status"]);
         assert!(build_cli_overrides(&sync_status).read_only_fast_open);
 
-        let sync_reconcile_dry_run = Cli::parse_from(["br", "sync", "--reconcile", "--dry-run"]);
+        let sync_reconcile_dry_run = Cli::parse_from(["agl", "sync", "--reconcile", "--dry-run"]);
         assert!(
             build_cli_overrides(&sync_reconcile_dry_run).read_only_fast_open,
             "the reconcile planner is observational and must not wait behind the writer lock"
         );
 
-        let sync_reconcile_apply = Cli::parse_from(["br", "sync", "--reconcile"]);
+        let sync_reconcile_apply = Cli::parse_from(["agl", "sync", "--reconcile"]);
         assert!(!build_cli_overrides(&sync_reconcile_apply).read_only_fast_open);
 
-        let sync_flush = Cli::parse_from(["br", "sync", "--flush-only"]);
+        let sync_flush = Cli::parse_from(["agl", "sync", "--flush-only"]);
         assert!(!build_cli_overrides(&sync_flush).read_only_fast_open);
 
-        let sync_import = Cli::parse_from(["br", "sync", "--import-only"]);
+        let sync_import = Cli::parse_from(["agl", "sync", "--import-only"]);
         assert!(!build_cli_overrides(&sync_import).read_only_fast_open);
 
-        let ready = Cli::parse_from(["br", "--no-auto-import", "--no-auto-flush", "ready"]);
+        let ready = Cli::parse_from(["agl", "--no-auto-import", "--no-auto-flush", "ready"]);
         assert!(build_cli_overrides(&ready).read_only_fast_open);
     }
 
     #[test]
     fn read_only_fast_open_classifies_auxiliary_read_and_write_commands() {
         let changelog = Cli::parse_from([
-            "br",
+            "agl",
             "--no-auto-import",
             "--no-auto-flush",
             "changelog",
@@ -2901,7 +2901,7 @@ mod tests {
         assert!(build_cli_overrides(&changelog).read_only_fast_open);
 
         let comments_list = Cli::parse_from([
-            "br",
+            "agl",
             "--no-auto-import",
             "--no-auto-flush",
             "comments",
@@ -2911,7 +2911,7 @@ mod tests {
         assert!(build_cli_overrides(&comments_list).read_only_fast_open);
 
         let comments_shorthand = Cli::parse_from([
-            "br",
+            "agl",
             "--no-auto-import",
             "--no-auto-flush",
             "comments",
@@ -2919,17 +2919,17 @@ mod tests {
         ]);
         assert!(build_cli_overrides(&comments_shorthand).read_only_fast_open);
 
-        let label_list_all = Cli::parse_from(["br", "label", "list-all"]);
+        let label_list_all = Cli::parse_from(["agl", "label", "list-all"]);
         assert!(build_cli_overrides(&label_list_all).read_only_fast_open);
 
-        let label_list_unique = Cli::parse_from(["br", "label", "list"]);
+        let label_list_unique = Cli::parse_from(["agl", "label", "list"]);
         assert!(build_cli_overrides(&label_list_unique).read_only_fast_open);
 
-        let count = Cli::parse_from(["br", "count", "--by", "status"]);
+        let count = Cli::parse_from(["agl", "count", "--by", "status"]);
         assert!(build_cli_overrides(&count).read_only_fast_open);
 
         let label_list_issue = Cli::parse_from([
-            "br",
+            "agl",
             "--no-auto-import",
             "--no-auto-flush",
             "label",
@@ -2939,11 +2939,11 @@ mod tests {
         assert!(!build_cli_overrides(&label_list_issue).read_only_fast_open);
 
         let comments_no_auto_import =
-            Cli::parse_from(["br", "--no-auto-import", "comments", "list", "bd-abc"]);
+            Cli::parse_from(["agl", "--no-auto-import", "comments", "list", "bd-abc"]);
         assert!(build_cli_overrides(&comments_no_auto_import).read_only_fast_open);
 
         let mutating = Cli::parse_from([
-            "br",
+            "agl",
             "--no-auto-import",
             "--no-auto-flush",
             "create",
@@ -2952,7 +2952,7 @@ mod tests {
         assert!(!build_cli_overrides(&mutating).read_only_fast_open);
 
         let label_add = Cli::parse_from([
-            "br",
+            "agl",
             "--no-auto-import",
             "--no-auto-flush",
             "label",
@@ -2964,7 +2964,7 @@ mod tests {
         assert!(!build_cli_overrides(&label_add).read_only_fast_open);
 
         let comments_add = Cli::parse_from([
-            "br",
+            "agl",
             "--no-auto-import",
             "--no-auto-flush",
             "comments",
@@ -2994,65 +2994,65 @@ mod tests {
 
     #[test]
     fn default_read_commands_fast_open_only_for_safe_auto_import_probe() {
-        let ready = Cli::parse_from(["br", "ready"]);
+        let ready = Cli::parse_from(["agl", "ready"]);
         assert!(build_cli_overrides(&ready).read_only_fast_open);
 
-        let blocked = Cli::parse_from(["br", "blocked"]);
+        let blocked = Cli::parse_from(["agl", "blocked"]);
         assert!(build_cli_overrides(&blocked).read_only_fast_open);
 
-        let show = Cli::parse_from(["br", "show", "br-123"]);
+        let show = Cli::parse_from(["agl", "show", "br-123"]);
         assert!(build_cli_overrides(&show).read_only_fast_open);
 
-        let comments_list = Cli::parse_from(["br", "comments", "list", "br-123"]);
+        let comments_list = Cli::parse_from(["agl", "comments", "list", "br-123"]);
         assert!(build_cli_overrides(&comments_list).read_only_fast_open);
 
-        let search = Cli::parse_from(["br", "search", "needle"]);
+        let search = Cli::parse_from(["agl", "search", "needle"]);
         assert!(build_cli_overrides(&search).read_only_fast_open);
 
-        let stale = Cli::parse_from(["br", "stale"]);
+        let stale = Cli::parse_from(["agl", "stale"]);
         assert!(build_cli_overrides(&stale).read_only_fast_open);
 
-        let lint = Cli::parse_from(["br", "lint"]);
+        let lint = Cli::parse_from(["agl", "lint"]);
         assert!(build_cli_overrides(&lint).read_only_fast_open);
 
-        let lint_issue = Cli::parse_from(["br", "lint", "br-123"]);
+        let lint_issue = Cli::parse_from(["agl", "lint", "br-123"]);
         assert!(!build_cli_overrides(&lint_issue).read_only_fast_open);
 
-        let changelog = Cli::parse_from(["br", "changelog"]);
+        let changelog = Cli::parse_from(["agl", "changelog"]);
         assert!(build_cli_overrides(&changelog).read_only_fast_open);
 
-        let graph = Cli::parse_from(["br", "graph", "--all"]);
+        let graph = Cli::parse_from(["agl", "graph", "--all"]);
         assert!(build_cli_overrides(&graph).read_only_fast_open);
 
-        let orphans = Cli::parse_from(["br", "orphans"]);
+        let orphans = Cli::parse_from(["agl", "orphans"]);
         assert!(
             !build_cli_overrides(&orphans).read_only_fast_open,
             "bare orphans owns a command-local auto-import and cannot receive preopened fast storage"
         );
 
-        let epic_status = Cli::parse_from(["br", "epic", "status"]);
+        let epic_status = Cli::parse_from(["agl", "epic", "status"]);
         assert!(build_cli_overrides(&epic_status).read_only_fast_open);
 
-        let dep_tree = Cli::parse_from(["br", "dep", "tree", "br-123"]);
+        let dep_tree = Cli::parse_from(["agl", "dep", "tree", "br-123"]);
         assert!(build_cli_overrides(&dep_tree).read_only_fast_open);
 
-        let dep_list = Cli::parse_from(["br", "dep", "list", "br-123"]);
+        let dep_list = Cli::parse_from(["agl", "dep", "list", "br-123"]);
         assert!(build_cli_overrides(&dep_list).read_only_fast_open);
 
-        let dep_cycles = Cli::parse_from(["br", "dep", "cycles"]);
+        let dep_cycles = Cli::parse_from(["agl", "dep", "cycles"]);
         assert!(build_cli_overrides(&dep_cycles).read_only_fast_open);
 
-        let query_run = Cli::parse_from(["br", "query", "run", "mine", "--format", "json"]);
+        let query_run = Cli::parse_from(["agl", "query", "run", "mine", "--format", "json"]);
         assert!(build_cli_overrides(&query_run).read_only_fast_open);
 
-        let query_list = Cli::parse_from(["br", "query", "list"]);
+        let query_list = Cli::parse_from(["agl", "query", "list"]);
         assert!(build_cli_overrides(&query_list).read_only_fast_open);
     }
 
     #[test]
     fn read_only_fast_open_covers_read_only_query_commands() {
         let query_run = Cli::parse_from([
-            "br",
+            "agl",
             "--no-auto-import",
             "--no-auto-flush",
             "query",
@@ -3064,15 +3064,15 @@ mod tests {
         assert!(build_cli_overrides(&query_run).read_only_fast_open);
 
         let query_list =
-            Cli::parse_from(["br", "--no-auto-import", "--no-auto-flush", "query", "list"]);
+            Cli::parse_from(["agl", "--no-auto-import", "--no-auto-flush", "query", "list"]);
         assert!(build_cli_overrides(&query_list).read_only_fast_open);
 
         let no_auto_import_only =
-            Cli::parse_from(["br", "--no-auto-import", "query", "run", "mine"]);
+            Cli::parse_from(["agl", "--no-auto-import", "query", "run", "mine"]);
         assert!(build_cli_overrides(&no_auto_import_only).read_only_fast_open);
 
         let query_save = Cli::parse_from([
-            "br",
+            "agl",
             "--no-auto-import",
             "--no-auto-flush",
             "query",
@@ -3084,7 +3084,7 @@ mod tests {
         assert!(!build_cli_overrides(&query_save).read_only_fast_open);
 
         let query_delete = Cli::parse_from([
-            "br",
+            "agl",
             "--no-auto-import",
             "--no-auto-flush",
             "query",
@@ -3097,7 +3097,7 @@ mod tests {
     #[test]
     fn read_only_fast_open_covers_lint_command() {
         let lint = Cli::parse_from([
-            "br",
+            "agl",
             "--no-auto-import",
             "--no-auto-flush",
             "lint",
@@ -3109,7 +3109,7 @@ mod tests {
     #[test]
     fn read_only_fast_open_covers_epic_status_only() {
         let status = Cli::parse_from([
-            "br",
+            "agl",
             "--no-auto-import",
             "--no-auto-flush",
             "epic",
@@ -3118,7 +3118,7 @@ mod tests {
         assert!(build_cli_overrides(&status).read_only_fast_open);
 
         let close_eligible = Cli::parse_from([
-            "br",
+            "agl",
             "--no-auto-import",
             "--no-auto-flush",
             "epic",
@@ -3131,7 +3131,7 @@ mod tests {
     #[test]
     fn read_only_fast_open_covers_graph_and_read_only_dep_commands() {
         let dep_tree = Cli::parse_from([
-            "br",
+            "agl",
             "--no-auto-import",
             "--no-auto-flush",
             "dep",
@@ -3141,11 +3141,11 @@ mod tests {
         assert!(build_cli_overrides(&dep_tree).read_only_fast_open);
 
         let dep_cycles =
-            Cli::parse_from(["br", "--no-auto-import", "--no-auto-flush", "dep", "cycles"]);
+            Cli::parse_from(["agl", "--no-auto-import", "--no-auto-flush", "dep", "cycles"]);
         assert!(build_cli_overrides(&dep_cycles).read_only_fast_open);
 
         let graph_all = Cli::parse_from([
-            "br",
+            "agl",
             "--no-auto-import",
             "--no-auto-flush",
             "graph",
@@ -3154,7 +3154,7 @@ mod tests {
         assert!(build_cli_overrides(&graph_all).read_only_fast_open);
 
         let dep_add = Cli::parse_from([
-            "br",
+            "agl",
             "--no-auto-import",
             "--no-auto-flush",
             "dep",
@@ -3165,7 +3165,7 @@ mod tests {
         assert!(!build_cli_overrides(&dep_add).read_only_fast_open);
 
         let dep_import = Cli::parse_from([
-            "br",
+            "agl",
             "--no-auto-import",
             "--no-auto-flush",
             "dep",
@@ -3177,11 +3177,11 @@ mod tests {
 
     #[test]
     fn read_only_fast_open_covers_non_fix_orphans_scan() {
-        let orphans = Cli::parse_from(["br", "--no-auto-import", "--no-auto-flush", "orphans"]);
+        let orphans = Cli::parse_from(["agl", "--no-auto-import", "--no-auto-flush", "orphans"]);
         assert!(build_cli_overrides(&orphans).read_only_fast_open);
 
         let orphans_json = Cli::parse_from([
-            "br",
+            "agl",
             "--no-auto-import",
             "--no-auto-flush",
             "orphans",
@@ -3190,7 +3190,7 @@ mod tests {
         assert!(build_cli_overrides(&orphans_json).read_only_fast_open);
 
         let orphans_fix = Cli::parse_from([
-            "br",
+            "agl",
             "--no-auto-import",
             "--no-auto-flush",
             "orphans",
@@ -3217,7 +3217,7 @@ mod tests {
 
     #[test]
     fn initialized_non_database_command_skips_startup_authority_and_pending_gate() {
-        let command = Cli::parse_from(["br", "completions", "bash"]).command;
+        let command = Cli::parse_from(["agl", "completions", "bash"]).command;
 
         assert!(
             !needs_write_lock(&command),
@@ -3235,7 +3235,7 @@ mod tests {
 
     #[test]
     fn read_only_no_db_command_remains_database_lock_free() {
-        let command = Cli::parse_from(["br", "--no-db", "list"]).command;
+        let command = Cli::parse_from(["agl", "--no-db", "list"]).command;
         let jsonl_write = no_db_jsonl_write_intent(&command);
 
         assert!(
@@ -3255,7 +3255,7 @@ mod tests {
 
     #[test]
     fn file_only_pending_mutation_still_acquires_database_authority_for_gate() {
-        let command = Cli::parse_from(["br", "config", "edit"]).command;
+        let command = Cli::parse_from(["agl", "config", "edit"]).command;
         assert!(
             !needs_write_lock(&command),
             "config edit does not ordinarily open the database"
@@ -3279,7 +3279,7 @@ mod tests {
         let db_path = beads_dir.join("beads.db");
         let jsonl_path = beads_dir.join("issues.jsonl");
         let authority = Arc::new(
-            beads_rust::sync::blocking_database_family_write_lock_with_timeout(
+            agent_ledger::sync::blocking_database_family_write_lock_with_timeout(
                 &beads_dir,
                 &db_path,
                 Some(1_000),
@@ -3335,11 +3335,11 @@ mod tests {
         let paths = bootstrap.paths.clone();
         drop(bootstrap);
 
-        let fast_overrides = build_cli_overrides(&Cli::parse_from(["br", "ready"]));
+        let fast_overrides = build_cli_overrides(&Cli::parse_from(["agl", "ready"]));
         let mut fast_storage =
             Some(config::open_storage_with_cli(&beads_dir, &fast_overrides).expect("fast storage"));
         let authority = Arc::new(
-            beads_rust::sync::blocking_database_family_write_lock_with_timeout(
+            agent_ledger::sync::blocking_database_family_write_lock_with_timeout(
                 &beads_dir,
                 &paths.db_path,
                 Some(1_000),
@@ -3385,7 +3385,7 @@ mod tests {
         let mut fast_storage =
             Some(config::open_storage_with_cli(&beads_dir, &fast_overrides).expect("fast storage"));
         let authority = Arc::new(
-            beads_rust::sync::blocking_database_family_write_lock_with_timeout(
+            agent_ledger::sync::blocking_database_family_write_lock_with_timeout(
                 &beads_dir,
                 &paths.db_path,
                 Some(1_000),
@@ -3449,7 +3449,7 @@ mod tests {
         let original_inode = fs::metadata(&paths.db_path)
             .expect("original metadata")
             .ino();
-        let fast_overrides = build_cli_overrides(&Cli::parse_from(["br", "ready"]));
+        let fast_overrides = build_cli_overrides(&Cli::parse_from(["agl", "ready"]));
         let mut fast_storage = Some(
             config::open_storage_with_cli(&beads_dir, &fast_overrides)
                 .expect("open original database read-only"),
@@ -3460,7 +3460,7 @@ mod tests {
         let replacement_dir = temp.path().join("replacement");
         fs::create_dir(&replacement_dir).expect("create replacement directory");
         let mut replacement =
-            beads_rust::storage::SqliteStorage::open(&replacement_dir.join("beads.db"))
+            agent_ledger::storage::SqliteStorage::open(&replacement_dir.join("beads.db"))
                 .expect("create staged replacement");
         replacement
             .set_metadata("fast_open_inode_marker", "replacement")
@@ -3508,7 +3508,7 @@ mod tests {
         );
 
         let authority = Arc::new(
-            beads_rust::sync::blocking_database_family_write_lock_with_timeout(
+            agent_ledger::sync::blocking_database_family_write_lock_with_timeout(
                 &beads_dir,
                 &paths.db_path,
                 Some(1_000),
@@ -3558,11 +3558,11 @@ mod tests {
         fs::write(&paths.jsonl_path, b"{\"id\":\"br-route-drift\"}\n")
             .expect("write first routed JSONL");
 
-        let fast_overrides = build_cli_overrides(&Cli::parse_from(["br", "ready"]));
+        let fast_overrides = build_cli_overrides(&Cli::parse_from(["agl", "ready"]));
         let mut fast_storage =
             Some(config::open_storage_with_cli(&beads_dir, &fast_overrides).expect("fast storage"));
         let authority = Arc::new(
-            beads_rust::sync::blocking_database_family_write_lock_with_timeout(
+            agent_ledger::sync::blocking_database_family_write_lock_with_timeout(
                 &beads_dir,
                 &paths.db_path,
                 Some(1_000),
@@ -3605,11 +3605,11 @@ mod tests {
         drop(bootstrap);
         fs::create_dir(&paths.jsonl_path).expect("plant non-regular JSONL path");
 
-        let fast_overrides = build_cli_overrides(&Cli::parse_from(["br", "ready"]));
+        let fast_overrides = build_cli_overrides(&Cli::parse_from(["agl", "ready"]));
         let mut fast_storage =
             Some(config::open_storage_with_cli(&beads_dir, &fast_overrides).expect("fast storage"));
         let authority = Arc::new(
-            beads_rust::sync::blocking_database_family_write_lock_with_timeout(
+            agent_ledger::sync::blocking_database_family_write_lock_with_timeout(
                 &beads_dir,
                 &paths.db_path,
                 Some(1_000),
@@ -3641,14 +3641,14 @@ mod tests {
             fs::create_dir_all(&beads_dir).unwrap();
             let db_path = beads_dir.join("beads.db");
             let jsonl_path = beads_dir.join("issues.jsonl");
-            let mut storage = beads_rust::storage::SqliteStorage::open(&db_path).unwrap();
+            let mut storage = agent_ledger::storage::SqliteStorage::open(&db_path).unwrap();
             storage.set_metadata(key, value).unwrap();
             drop(storage);
             fs::write(&jsonl_path, b"{\"id\":\"br-existing\"}\n").unwrap();
             let database_before = fs::read(&db_path).unwrap();
             let jsonl_before = fs::read(&jsonl_path).unwrap();
             let authority = Arc::new(
-                beads_rust::sync::blocking_database_family_write_lock_with_timeout(
+                agent_ledger::sync::blocking_database_family_write_lock_with_timeout(
                     &beads_dir,
                     &db_path,
                     Some(1_000),
@@ -3683,7 +3683,7 @@ mod tests {
     #[test]
     fn caller_write_lock_scope_is_path_specific() {
         let mut overrides = build_cli_overrides(&Cli::parse_from([
-            "br",
+            "agl",
             "--no-auto-import",
             "--no-auto-flush",
             "list",
@@ -3694,7 +3694,7 @@ mod tests {
         std::fs::create_dir_all(&beads_dir).expect("create beads dir");
         let database_path = beads_dir.join("beads.db");
         let guard = Arc::new(
-            beads_rust::sync::blocking_database_family_write_lock_with_timeout(
+            agent_ledger::sync::blocking_database_family_write_lock_with_timeout(
                 &beads_dir,
                 &database_path,
                 Some(0),
@@ -3726,21 +3726,21 @@ mod tests {
     #[test]
     fn is_mutating_command_detects_mutations() {
         let create_cmd = Commands::Create(make_create_args());
-        let list_cmd = Commands::List(beads_rust::cli::ListArgs::default());
+        let list_cmd = Commands::List(agent_ledger::cli::ListArgs::default());
         assert!(is_mutating_command(&create_cmd));
         assert!(!is_mutating_command(&list_cmd));
     }
 
     #[test]
     fn is_mutating_command_distinguishes_read_only_subcommands() {
-        let dep_list = Cli::parse_from(["br", "dep", "list", "bd-123"]).command;
-        let dep_add = Cli::parse_from(["br", "dep", "add", "bd-123", "bd-456"]).command;
-        let label_list = Cli::parse_from(["br", "label", "list"]).command;
-        let label_add = Cli::parse_from(["br", "label", "add", "bd-123", "--label", "ops"]).command;
-        let comments_list = Cli::parse_from(["br", "comments", "bd-123"]).command;
-        let comments_add = Cli::parse_from(["br", "comments", "add", "bd-123", "hello"]).command;
-        let orphans = Cli::parse_from(["br", "orphans"]).command;
-        let orphans_fix = Cli::parse_from(["br", "orphans", "--fix"]).command;
+        let dep_list = Cli::parse_from(["agl", "dep", "list", "bd-123"]).command;
+        let dep_add = Cli::parse_from(["agl", "dep", "add", "bd-123", "bd-456"]).command;
+        let label_list = Cli::parse_from(["agl", "label", "list"]).command;
+        let label_add = Cli::parse_from(["agl", "label", "add", "bd-123", "--label", "ops"]).command;
+        let comments_list = Cli::parse_from(["agl", "comments", "bd-123"]).command;
+        let comments_add = Cli::parse_from(["agl", "comments", "add", "bd-123", "hello"]).command;
+        let orphans = Cli::parse_from(["agl", "orphans"]).command;
+        let orphans_fix = Cli::parse_from(["agl", "orphans", "--fix"]).command;
 
         assert!(!is_mutating_command(&dep_list));
         assert!(is_mutating_command(&dep_add));
@@ -3754,16 +3754,16 @@ mod tests {
 
     #[test]
     fn sync_is_not_auto_imported_or_auto_flushed() {
-        let sync_cmd = Cli::parse_from(["br", "sync"]).command;
+        let sync_cmd = Cli::parse_from(["agl", "sync"]).command;
         assert!(!is_mutating_command(&sync_cmd));
         assert!(!should_auto_import(&sync_cmd));
     }
 
     #[test]
     fn pending_merge_guard_allows_only_merge_resume_among_sync_mutations() {
-        let merge = Cli::parse_from(["br", "sync", "--merge"]).command;
-        let force_db = Cli::parse_from(["br", "sync", "--merge", "--force-db"]).command;
-        let force_jsonl = Cli::parse_from(["br", "sync", "--merge", "--force-jsonl"]).command;
+        let merge = Cli::parse_from(["agl", "sync", "--merge"]).command;
+        let force_db = Cli::parse_from(["agl", "sync", "--merge", "--force-db"]).command;
+        let force_jsonl = Cli::parse_from(["agl", "sync", "--merge", "--force-jsonl"]).command;
         for command in [&merge, &force_db, &force_jsonl] {
             assert!(command_is_sync_merge(command));
             assert!(
@@ -3777,10 +3777,10 @@ mod tests {
         }
 
         let mutations = vec![
-            Cli::parse_from(["br", "sync", "--flush-only"]).command,
-            Cli::parse_from(["br", "sync", "--import-only"]).command,
-            Cli::parse_from(["br", "sync", "--reconcile"]).command,
-            Cli::parse_from(["br", "sync", "--reconcile-additive", "--apply"]).command,
+            Cli::parse_from(["agl", "sync", "--flush-only"]).command,
+            Cli::parse_from(["agl", "sync", "--import-only"]).command,
+            Cli::parse_from(["agl", "sync", "--reconcile"]).command,
+            Cli::parse_from(["agl", "sync", "--reconcile-additive", "--apply"]).command,
         ];
         for command in &mutations {
             assert!(!command_is_sync_merge(command), "{command:?}");
@@ -3798,13 +3798,13 @@ mod tests {
     #[test]
     fn pending_merge_guard_covers_every_non_sync_mutation_family() {
         let mutations = vec![
-            Cli::parse_from(["br", "create", "fixture"]).command,
-            Cli::parse_from(["br", "update", "bd-one", "--title", "changed"]).command,
-            Cli::parse_from(["br", "delete", "bd-one"]).command,
-            Cli::parse_from(["br", "dep", "add", "bd-one", "bd-two"]).command,
-            Cli::parse_from(["br", "label", "add", "bd-one", "--label", "p0"]).command,
+            Cli::parse_from(["agl", "create", "fixture"]).command,
+            Cli::parse_from(["agl", "update", "bd-one", "--title", "changed"]).command,
+            Cli::parse_from(["agl", "delete", "bd-one"]).command,
+            Cli::parse_from(["agl", "dep", "add", "bd-one", "bd-two"]).command,
+            Cli::parse_from(["agl", "label", "add", "bd-one", "--label", "p0"]).command,
             Cli::parse_from([
-                "br",
+                "agl",
                 "gate",
                 "report",
                 "bd-one",
@@ -3817,7 +3817,7 @@ mod tests {
             ])
             .command,
             Cli::parse_from([
-                "br",
+                "agl",
                 "capacity",
                 "exempt",
                 "bd-one",
@@ -3830,7 +3830,7 @@ mod tests {
             ])
             .command,
             Cli::parse_from([
-                "br",
+                "agl",
                 "capacity",
                 "renew",
                 "bd-one",
@@ -3841,7 +3841,7 @@ mod tests {
             ])
             .command,
             Cli::parse_from([
-                "br",
+                "agl",
                 "capacity",
                 "revoke",
                 "bd-one",
@@ -3851,15 +3851,15 @@ mod tests {
                 "operator",
             ])
             .command,
-            Cli::parse_from(["br", "query", "save", "mine"]).command,
-            Cli::parse_from(["br", "config", "set", "sync.auto_flush=true"]).command,
-            Cli::parse_from(["br", "config", "edit"]).command,
-            Cli::parse_from(["br", "history", "restore", "fixture.jsonl", "--force"]).command,
-            Cli::parse_from(["br", "audit", "record", "--kind", "tool_call"]).command,
-            Cli::parse_from(["br", "doctor", "--repair"]).command,
-            Cli::parse_from(["br", "doctor", "--repair-indexes"]).command,
-            Cli::parse_from(["br", "doctor", "undo", "latest"]).command,
-            Cli::parse_from(["br", "agents", "--add", "--force"]).command,
+            Cli::parse_from(["agl", "query", "save", "mine"]).command,
+            Cli::parse_from(["agl", "config", "set", "sync.auto_flush=true"]).command,
+            Cli::parse_from(["agl", "config", "edit"]).command,
+            Cli::parse_from(["agl", "history", "restore", "fixture.jsonl", "--force"]).command,
+            Cli::parse_from(["agl", "audit", "record", "--kind", "tool_call"]).command,
+            Cli::parse_from(["agl", "doctor", "--repair"]).command,
+            Cli::parse_from(["agl", "doctor", "--repair-indexes"]).command,
+            Cli::parse_from(["agl", "doctor", "undo", "latest"]).command,
+            Cli::parse_from(["agl", "agents", "--add", "--force"]).command,
         ];
 
         for command in &mutations {
@@ -3877,21 +3877,21 @@ mod tests {
     #[test]
     fn pending_merge_guard_preserves_read_only_commands() {
         let read_only = vec![
-            Cli::parse_from(["br", "list"]).command,
-            Cli::parse_from(["br", "show", "bd-one"]).command,
-            Cli::parse_from(["br", "sync", "--status"]).command,
-            Cli::parse_from(["br", "sync", "--witness"]).command,
-            Cli::parse_from(["br", "sync", "--reconcile", "--dry-run"]).command,
-            Cli::parse_from(["br", "sync", "--reconcile-additive"]).command,
-            Cli::parse_from(["br", "gate", "list", "bd-one"]).command,
-            Cli::parse_from(["br", "capacity", "exemptions", "bd-one"]).command,
-            Cli::parse_from(["br", "query", "list"]).command,
-            Cli::parse_from(["br", "config", "list"]).command,
-            Cli::parse_from(["br", "history", "list"]).command,
-            Cli::parse_from(["br", "audit", "summary"]).command,
-            Cli::parse_from(["br", "doctor", "--repair", "--dry-run"]).command,
-            Cli::parse_from(["br", "doctor", "undo", "latest", "--dry-run"]).command,
-            Cli::parse_from(["br", "agents", "--add", "--dry-run"]).command,
+            Cli::parse_from(["agl", "list"]).command,
+            Cli::parse_from(["agl", "show", "bd-one"]).command,
+            Cli::parse_from(["agl", "sync", "--status"]).command,
+            Cli::parse_from(["agl", "sync", "--witness"]).command,
+            Cli::parse_from(["agl", "sync", "--reconcile", "--dry-run"]).command,
+            Cli::parse_from(["agl", "sync", "--reconcile-additive"]).command,
+            Cli::parse_from(["agl", "gate", "list", "bd-one"]).command,
+            Cli::parse_from(["agl", "capacity", "exemptions", "bd-one"]).command,
+            Cli::parse_from(["agl", "query", "list"]).command,
+            Cli::parse_from(["agl", "config", "list"]).command,
+            Cli::parse_from(["agl", "history", "list"]).command,
+            Cli::parse_from(["agl", "audit", "summary"]).command,
+            Cli::parse_from(["agl", "doctor", "--repair", "--dry-run"]).command,
+            Cli::parse_from(["agl", "doctor", "undo", "latest", "--dry-run"]).command,
+            Cli::parse_from(["agl", "agents", "--add", "--dry-run"]).command,
         ];
 
         for command in &read_only {
@@ -3909,13 +3909,13 @@ mod tests {
 
     #[test]
     fn no_db_sync_write_intent_covers_jsonl_rewriters_only() {
-        let flush = Cli::parse_from(["br", "sync", "--flush-only"]).command;
-        let merge = Cli::parse_from(["br", "sync", "--merge"]).command;
-        let force_merge = Cli::parse_from(["br", "sync", "--merge", "--force-jsonl"]).command;
-        let import = Cli::parse_from(["br", "sync", "--import-only"]).command;
-        let status = Cli::parse_from(["br", "sync", "--status"]).command;
-        let witness = Cli::parse_from(["br", "sync", "--witness"]).command;
-        let additive_plan = Cli::parse_from(["br", "sync", "--reconcile-additive"]).command;
+        let flush = Cli::parse_from(["agl", "sync", "--flush-only"]).command;
+        let merge = Cli::parse_from(["agl", "sync", "--merge"]).command;
+        let force_merge = Cli::parse_from(["agl", "sync", "--merge", "--force-jsonl"]).command;
+        let import = Cli::parse_from(["agl", "sync", "--import-only"]).command;
+        let status = Cli::parse_from(["agl", "sync", "--status"]).command;
+        let witness = Cli::parse_from(["agl", "sync", "--witness"]).command;
+        let additive_plan = Cli::parse_from(["agl", "sync", "--reconcile-additive"]).command;
 
         assert!(no_db_jsonl_write_intent(&flush));
         assert!(no_db_jsonl_write_intent(&merge));
@@ -3928,40 +3928,40 @@ mod tests {
 
     #[test]
     fn sync_modes_require_write_lock_before_storage_open() {
-        // Regression: `br sync --flush-only` calls `finalize_export` inside a
+        // Regression: `agl sync --flush-only` calls `finalize_export` inside a
         // `with_write_transaction` (clears dirty flags, updates
         // jsonl_content_hash + last_export_time + needs_flush metadata, writes
         // export hashes). That makes it a write-side operation as far as
         // fsqlite is concerned. Previously the `needs_write_lock` match arm
-        // excluded `--flush-only`, leaving two concurrent `br sync
+        // excluded `--flush-only`, leaving two concurrent `agl sync
         // --flush-only` invocations — or one racing a mutating command's
         // auto-flush — to hit the fsqlite concurrent-write deadlock that the
         // `.write.lock` was specifically introduced (issue #243) to prevent.
         //
-        // `br sync --status` is read-only after storage is open, but the open
+        // `agl sync --status` is read-only after storage is open, but the open
         // path can apply runtime metadata defaults, recover from JSONL, or move
         // sidecars. It must therefore serialize before entering `sync::execute`.
-        let flush_only = Cli::parse_from(["br", "sync", "--flush-only"]).command;
-        let status = Cli::parse_from(["br", "sync", "--status"]).command;
-        let witness = Cli::parse_from(["br", "sync", "--witness"]).command;
-        let merge = Cli::parse_from(["br", "sync", "--merge"]).command;
-        let import_only = Cli::parse_from(["br", "sync", "--import-only"]).command;
-        let reconcile_plan = Cli::parse_from(["br", "sync", "--reconcile-additive"]).command;
+        let flush_only = Cli::parse_from(["agl", "sync", "--flush-only"]).command;
+        let status = Cli::parse_from(["agl", "sync", "--status"]).command;
+        let witness = Cli::parse_from(["agl", "sync", "--witness"]).command;
+        let merge = Cli::parse_from(["agl", "sync", "--merge"]).command;
+        let import_only = Cli::parse_from(["agl", "sync", "--import-only"]).command;
+        let reconcile_plan = Cli::parse_from(["agl", "sync", "--reconcile-additive"]).command;
         let reconcile_apply =
-            Cli::parse_from(["br", "sync", "--reconcile-additive", "--apply"]).command;
-        let default_sync = Cli::parse_from(["br", "sync"]).command;
+            Cli::parse_from(["agl", "sync", "--reconcile-additive", "--apply"]).command;
+        let default_sync = Cli::parse_from(["agl", "sync"]).command;
 
         assert!(
             needs_write_lock(&flush_only),
-            "`br sync --flush-only` writes DB metadata and must serialize via .write.lock"
+            "`agl sync --flush-only` writes DB metadata and must serialize via .write.lock"
         );
         assert!(
             needs_write_lock(&status),
-            "`br sync --status` opens storage and must serialize before recovery/schema work"
+            "`agl sync --status` opens storage and must serialize before recovery/schema work"
         );
         assert!(
             !needs_write_lock(&witness),
-            "`br sync --witness` reads JSONL without opening SQLite and should not wait on .write.lock"
+            "`agl sync --witness` reads JSONL without opening SQLite and should not wait on .write.lock"
         );
         assert!(needs_write_lock(&merge));
         assert!(needs_write_lock(&import_only));
@@ -3975,28 +3975,28 @@ mod tests {
         );
         assert!(
             !needs_write_lock(&default_sync),
-            "bare `br sync` fails validation before storage open and should not wait on .write.lock"
+            "bare `agl sync` fails validation before storage open and should not wait on .write.lock"
         );
     }
 
     #[test]
     fn doctor_requires_write_lock_before_live_inspection() {
-        let inspect = Cli::parse_from(["br", "doctor"]).command;
-        let repair = Cli::parse_from(["br", "doctor", "--repair"]).command;
-        let repair_indexes = Cli::parse_from(["br", "doctor", "--repair-indexes"]).command;
+        let inspect = Cli::parse_from(["agl", "doctor"]).command;
+        let repair = Cli::parse_from(["agl", "doctor", "--repair"]).command;
+        let repair_indexes = Cli::parse_from(["agl", "doctor", "--repair-indexes"]).command;
         let capabilities =
-            Cli::parse_from(["br", "doctor", "capabilities", "--format", "json"]).command;
+            Cli::parse_from(["agl", "doctor", "capabilities", "--format", "json"]).command;
         let robot_docs =
-            Cli::parse_from(["br", "doctor", "robot-docs", "--format", "json"]).command;
-        let health = Cli::parse_from(["br", "doctor", "health", "--json"]).command;
-        let ls = Cli::parse_from(["br", "doctor", "ls", "--json"]).command;
+            Cli::parse_from(["agl", "doctor", "robot-docs", "--format", "json"]).command;
+        let health = Cli::parse_from(["agl", "doctor", "health", "--json"]).command;
+        let ls = Cli::parse_from(["agl", "doctor", "ls", "--json"]).command;
         let explain =
-            Cli::parse_from(["br", "doctor", "explain", "permissions.write_lock"]).command;
-        let undo = Cli::parse_from(["br", "doctor", "undo", "latest"]).command;
+            Cli::parse_from(["agl", "doctor", "explain", "permissions.write_lock"]).command;
+        let undo = Cli::parse_from(["agl", "doctor", "undo", "latest"]).command;
 
         assert!(
             needs_write_lock(&inspect),
-            "`br doctor` copies/probes the live DB family and must serialize via .write.lock"
+            "`agl doctor` copies/probes the live DB family and must serialize via .write.lock"
         );
         assert!(needs_write_lock(&repair));
         assert!(needs_write_lock(&repair_indexes));
@@ -4026,14 +4026,14 @@ mod tests {
     #[test]
     fn diagnostic_and_config_commands_skip_auto_import() {
         let cases: &[&[&str]] = &[
-            &["br", "doctor"],
-            &["br", "capabilities"],
-            &["br", "robot-docs", "guide"],
-            &["br", "where"],
-            &["br", "schema"],
-            &["br", "config", "path"],
-            &["br", "history", "list"],
-            &["br", "orphans"],
+            &["agl", "doctor"],
+            &["agl", "capabilities"],
+            &["agl", "robot-docs", "guide"],
+            &["agl", "where"],
+            &["agl", "schema"],
+            &["agl", "config", "path"],
+            &["agl", "history", "list"],
+            &["agl", "orphans"],
         ];
 
         for argv in cases {
@@ -4047,14 +4047,14 @@ mod tests {
 
     #[test]
     fn orphans_defers_auto_import_but_keeps_write_lock_when_initialized() {
-        let command = Cli::parse_from(["br", "orphans"]).command;
+        let command = Cli::parse_from(["agl", "orphans"]).command;
         assert!(!should_auto_import(&command));
         assert!(needs_write_lock(&command));
     }
 
     #[test]
     fn orphans_fix_uses_mutating_flush_pipeline_without_startup_auto_import() {
-        let command = Cli::parse_from(["br", "orphans", "--fix"]).command;
+        let command = Cli::parse_from(["agl", "orphans", "--fix"]).command;
         assert!(is_mutating_command(&command));
         assert!(!should_auto_import(&command));
         assert!(needs_write_lock(&command));
@@ -4063,11 +4063,11 @@ mod tests {
     #[test]
     fn direct_storage_inspection_commands_require_write_lock() {
         let cases: &[&[&str]] = &[
-            &["br", "list"],
-            &["br", "audit", "summary"],
-            &["br", "config", "list"],
-            &["br", "info"],
-            &["br", "where"],
+            &["agl", "list"],
+            &["agl", "audit", "summary"],
+            &["agl", "config", "list"],
+            &["agl", "info"],
+            &["agl", "where"],
         ];
 
         for argv in cases {
@@ -4082,10 +4082,10 @@ mod tests {
     #[test]
     fn config_path_and_edit_do_not_require_db_write_lock() {
         let cases: &[&[&str]] = &[
-            &["br", "config", "path"],
-            &["br", "config", "edit"],
-            &["br", "capabilities"],
-            &["br", "robot-docs", "guide"],
+            &["agl", "config", "path"],
+            &["agl", "config", "edit"],
+            &["agl", "capabilities"],
+            &["agl", "robot-docs", "guide"],
         ];
 
         for argv in cases {
@@ -4186,7 +4186,7 @@ mod tests {
         )
         .expect("rewrite metadata");
 
-        let cli = Cli::parse_from(["br", "--json", "create", "Use preopened storage"]);
+        let cli = Cli::parse_from(["agl", "--json", "create", "Use preopened storage"]);
         let output_ctx = OutputContext::from_args(&cli);
         let Commands::Create(args) = cli.command else {
             unreachable!("expected create command");
@@ -4202,7 +4202,7 @@ mod tests {
         assert!(storage_result.is_none());
 
         let first_storage =
-            beads_rust::storage::SqliteStorage::open(&first_db).expect("open first db");
+            agent_ledger::storage::SqliteStorage::open(&first_db).expect("open first db");
         assert_eq!(first_storage.count_issues().expect("count first db"), 1);
         assert!(
             !second_db.exists(),
@@ -4212,31 +4212,31 @@ mod tests {
 
     #[test]
     fn should_render_errors_as_json_when_command_requests_json_format() {
-        let cli = Cli::parse_from(["br", "list", "--format", "json"]);
+        let cli = Cli::parse_from(["agl", "list", "--format", "json"]);
         assert!(should_render_errors_as_json_with_env(&cli, None));
     }
 
     #[test]
     fn should_render_errors_as_json_for_query_run_json_format() {
-        let cli = Cli::parse_from(["br", "query", "run", "saved", "--format", "json"]);
+        let cli = Cli::parse_from(["agl", "query", "run", "saved", "--format", "json"]);
         assert!(should_render_errors_as_json_with_env(&cli, None));
     }
 
     #[test]
     fn should_render_errors_as_json_for_doctor_robot_triage() {
-        let cli = Cli::parse_from(["br", "doctor", "--robot-triage"]);
+        let cli = Cli::parse_from(["agl", "doctor", "--robot-triage"]);
         assert!(should_render_errors_as_json_with_env(&cli, None));
     }
 
     #[test]
     fn restores_default_sigpipe_for_text_output_commands() {
         for argv in [
-            vec!["br", "list"],
-            vec!["br", "ready"],
-            vec!["br", "lint"],
-            vec!["br", "list", "--format", "csv"],
-            vec!["br", "update", "bd-one", "--priority", "2"],
-            vec!["br", "--quiet", "list"],
+            vec!["agl", "list"],
+            vec!["agl", "ready"],
+            vec!["agl", "lint"],
+            vec!["agl", "list", "--format", "csv"],
+            vec!["agl", "update", "bd-one", "--priority", "2"],
+            vec!["agl", "--quiet", "list"],
         ] {
             let cli = Cli::parse_from(argv.clone());
             let structured = should_render_errors_as_json_with_env(&cli, None);
@@ -4254,14 +4254,14 @@ mod tests {
     #[test]
     fn keeps_sigpipe_ignored_for_structured_output_commands() {
         for (argv, env_format) in [
-            (vec!["br", "list", "--json"], None),
-            (vec!["br", "--json", "list"], None),
-            (vec!["br", "list", "--format", "json"], None),
-            (vec!["br", "list", "--format", "toon"], None),
-            (vec!["br", "ready", "--robot"], None),
-            (vec!["br", "doctor", "--robot-triage"], None),
-            (vec!["br", "list"], Some(OutputFormat::Json)),
-            (vec!["br", "list"], Some(OutputFormat::Toon)),
+            (vec!["agl", "list", "--json"], None),
+            (vec!["agl", "--json", "list"], None),
+            (vec!["agl", "list", "--format", "json"], None),
+            (vec!["agl", "list", "--format", "toon"], None),
+            (vec!["agl", "ready", "--robot"], None),
+            (vec!["agl", "doctor", "--robot-triage"], None),
+            (vec!["agl", "list"], Some(OutputFormat::Json)),
+            (vec!["agl", "list"], Some(OutputFormat::Toon)),
         ] {
             let cli = Cli::parse_from(argv.clone());
             let structured = should_render_errors_as_json_with_env(&cli, env_format);
@@ -4279,23 +4279,23 @@ mod tests {
     #[cfg(feature = "mcp")]
     #[test]
     fn keeps_sigpipe_ignored_for_the_mcp_server() {
-        let cli = Cli::parse_from(["br", "serve"]);
+        let cli = Cli::parse_from(["agl", "serve"]);
         let structured = should_render_errors_as_json_with_env(&cli, None);
         assert!(
             !should_restore_default_sigpipe(&cli, structured),
-            "br serve must see EPIPE as an error so the stdio transport can shut down cooperatively"
+            "agl serve must see EPIPE as an error so the stdio transport can shut down cooperatively"
         );
     }
 
     #[test]
     fn should_render_errors_as_json_when_command_requests_toon_format() {
-        let cli = Cli::parse_from(["br", "list", "--format", "toon"]);
+        let cli = Cli::parse_from(["agl", "list", "--format", "toon"]);
         assert!(should_render_errors_as_json_with_env(&cli, None));
     }
 
     #[test]
     fn should_render_errors_as_json_when_env_requests_json_format() {
-        let cli = Cli::parse_from(["br", "history", "list"]);
+        let cli = Cli::parse_from(["agl", "history", "list"]);
         assert!(should_render_errors_as_json_with_env(
             &cli,
             Some(OutputFormat::Json)
@@ -4304,7 +4304,7 @@ mod tests {
 
     #[test]
     fn should_render_errors_as_json_when_env_requests_toon_format() {
-        let cli = Cli::parse_from(["br", "history", "list"]);
+        let cli = Cli::parse_from(["agl", "history", "list"]);
         assert!(should_render_errors_as_json_with_env(
             &cli,
             Some(OutputFormat::Toon)
@@ -4313,7 +4313,7 @@ mod tests {
 
     #[test]
     fn should_not_render_errors_as_json_without_json_request() {
-        let cli = Cli::parse_from(["br", "history", "list"]);
+        let cli = Cli::parse_from(["agl", "history", "list"]);
         assert!(!should_render_errors_as_json_with_env(&cli, None));
     }
 

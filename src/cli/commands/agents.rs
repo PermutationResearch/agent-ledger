@@ -31,44 +31,44 @@ pub const AGENT_BLURB: &str = r#"<!-- br-agent-instructions-v1 -->
 
 ## Beads Workflow Integration
 
-This project uses [beads_rust](https://github.com/Dicklesworthstone/beads_rust) (`br`/`bd`) for issue tracking. Issues are stored in `.beads/` and tracked in git.
+This project uses [agent_ledger](https://github.com/PermutationResearch/agent-ledger) (`agl`/`bd`) for issue tracking. Issues are stored in `.beads/` and tracked in git.
 
 ### Essential Commands
 
 ```bash
 # View ready issues (open, unblocked, not deferred)
-br ready              # or: bd ready
+agl ready              # or: bd ready
 
 # List and search
-br list --status=open # All open issues
-br show <id>          # Full issue details with dependencies
-br search "keyword"   # Full-text search
+agl list --status=open # All open issues
+agl show <id>          # Full issue details with dependencies
+agl search "keyword"   # Full-text search
 
 # Create and update
-br create --title="..." --description="..." --type=task --priority=2
-br update <id> --status=in_progress
-br close <id> --reason="Completed"
-br close <id1> <id2>  # Close multiple issues at once
+agl create --title="..." --description="..." --type=task --priority=2
+agl update <id> --status=in_progress
+agl close <id> --reason="Completed"
+agl close <id1> <id2>  # Close multiple issues at once
 
 # Sync with git
-br sync --flush-only  # Export DB to JSONL
-br sync --status      # Check sync status
+agl sync --flush-only  # Export DB to JSONL
+agl sync --status      # Check sync status
 ```
 
 ### Workflow Pattern
 
-1. **Start**: Run `br ready` to find actionable work
-2. **Claim**: Use `br update <id> --status=in_progress`
+1. **Start**: Run `agl ready` to find actionable work
+2. **Claim**: Use `agl update <id> --status=in_progress`
 3. **Work**: Implement the task
-4. **Complete**: Use `br close <id>`
-5. **Sync**: Always run `br sync --flush-only` at session end
+4. **Complete**: Use `agl close <id>`
+5. **Sync**: Always run `agl sync --flush-only` at session end
 
 ### Key Concepts
 
-- **Dependencies**: Issues can block other issues. `br ready` shows only open, unblocked work.
+- **Dependencies**: Issues can block other issues. `agl ready` shows only open, unblocked work.
 - **Priority**: P0=critical, P1=high, P2=medium, P3=low, P4=backlog (use numbers 0-4, not words)
 - **Types**: task, bug, feature, epic, chore, docs, question
-- **Blocking**: `br dep add <issue> <depends-on>` to add dependencies
+- **Blocking**: `agl dep add <issue> <depends-on>` to add dependencies
 
 ### Session Protocol
 
@@ -77,16 +77,16 @@ br sync --status      # Check sync status
 ```bash
 git status              # Check what changed
 git add <files>         # Stage code changes
-br sync --flush-only    # Export beads changes to JSONL
+agl sync --flush-only    # Export beads changes to JSONL
 git commit -m "..."     # Commit everything
 git push                # Push to remote
 ```
 
 ### Best Practices
 
-- Check `br ready` at session start to find available work
+- Check `agl ready` at session start to find available work
 - Update status as you work (in_progress → closed)
-- Create new issues with `br create` when you discover tasks
+- Create new issues with `agl create` when you discover tasks
 - Use descriptive titles and set appropriate priority/type
 - Always sync before ending session
 
@@ -103,7 +103,7 @@ pub struct AgentFileDetection {
     pub read_error: Option<String>,
     /// Whether the file contains our blurb (current or legacy).
     pub has_blurb: bool,
-    /// Whether the file has the legacy (bv) blurb format.
+    /// Whether the file has the legacy (aglv) blurb format.
     pub has_legacy_blurb: bool,
     /// Version of the blurb found (0 if none or legacy).
     pub blurb_version: u8,
@@ -177,13 +177,13 @@ const fn inferred_dry_run_action(detection: &AgentFileDetection) -> &'static str
     }
 }
 
-/// Check if content contains the br agent blurb.
+/// Check if content contains the agl agent blurb.
 #[must_use]
 pub fn contains_blurb(content: &str) -> bool {
     contains_marker_block(content, "<!-- br-agent-instructions-v", BLURB_END_MARKER)
 }
 
-/// Check if content contains the legacy bv blurb.
+/// Check if content contains the legacy aglv blurb.
 #[must_use]
 pub fn contains_legacy_blurb(content: &str) -> bool {
     contains_marker_block(
@@ -193,7 +193,7 @@ pub fn contains_legacy_blurb(content: &str) -> bool {
     )
 }
 
-/// Check if content contains any blurb (br or bv).
+/// Check if content contains any blurb (agl or aglv).
 #[must_use]
 pub fn contains_any_blurb(content: &str) -> bool {
     contains_blurb(content) || contains_legacy_blurb(content)
@@ -416,7 +416,7 @@ pub fn append_blurb(content: &str) -> String {
     result
 }
 
-/// Remove an existing br blurb from content.
+/// Remove an existing agl blurb from content.
 #[must_use]
 pub fn remove_blurb(content: &str) -> String {
     let start_marker = "<!-- br-agent-instructions-v";
@@ -428,7 +428,7 @@ pub fn remove_blurb(content: &str) -> String {
     remove_marker_block(content, start_idx, end_idx)
 }
 
-/// Remove legacy bv blurb from content.
+/// Remove legacy aglv blurb from content.
 #[must_use]
 pub fn remove_legacy_blurb(content: &str) -> String {
     if !contains_legacy_blurb(content) {
@@ -525,7 +525,7 @@ fn require_force_for_json_action(force: bool, ctx: &OutputContext) -> Result<()>
     if ctx.is_json() && !force {
         return Err(BeadsError::Validation {
             field: "force".to_string(),
-            reason: "--force is required for mutating `br agents` actions in JSON mode".to_string(),
+            reason: "--force is required for mutating `agl agents` actions in JSON mode".to_string(),
         });
     }
 
@@ -1012,7 +1012,7 @@ fn execute_check(
             search_scope_description(work_dir)
         );
         println!("\nTo add beads workflow instructions:");
-        println!("  br agents --add");
+        println!("  agl agents --add");
         return Ok(());
     }
 
@@ -1025,24 +1025,24 @@ fn execute_check(
         println!("\nStatus: File is unreadable");
         println!("Error: {err}");
     } else if detection.has_legacy_blurb {
-        println!("\nStatus: Contains legacy bv blurb (needs upgrade to br format)");
+        println!("\nStatus: Contains legacy aglv blurb (needs upgrade to agl format)");
         println!("\nTo upgrade:");
-        println!("  br agents --update");
+        println!("  agl agents --update");
     } else if detection.has_blurb {
         if detection.blurb_version < BLURB_VERSION {
             println!(
-                "\nStatus: Contains br blurb v{} (current: v{})",
+                "\nStatus: Contains agl blurb v{} (current: v{})",
                 detection.blurb_version, BLURB_VERSION
             );
             println!("\nTo update:");
-            println!("  br agents --update");
+            println!("  agl agents --update");
         } else {
-            println!("\nStatus: Contains current br blurb v{BLURB_VERSION}");
+            println!("\nStatus: Contains current agl blurb v{BLURB_VERSION}");
         }
     } else {
         println!("\nStatus: No beads workflow instructions found");
         println!("\nTo add:");
-        println!("  br agents --add");
+        println!("  agl agents --add");
     }
 
     Ok(())
@@ -1429,27 +1429,27 @@ fn render_check_rich(
             content.append_styled(err, theme.warning.clone());
         } else if detection.has_legacy_blurb {
             content.append_styled("\u{26A0} ", theme.warning.clone());
-            content.append("Contains legacy bv blurb (needs upgrade to br format)\n\n");
+            content.append("Contains legacy aglv blurb (needs upgrade to agl format)\n\n");
             content.append_styled("To upgrade:\n", theme.dimmed.clone());
-            content.append_styled("  br agents --update", theme.accent.clone());
+            content.append_styled("  agl agents --update", theme.accent.clone());
         } else if detection.has_blurb {
             if detection.blurb_version < BLURB_VERSION {
                 content.append_styled("\u{26A0} ", theme.warning.clone());
                 content.append(&format!(
-                    "Contains br blurb v{} (current: v{})\n\n",
+                    "Contains agl blurb v{} (current: v{})\n\n",
                     detection.blurb_version, BLURB_VERSION
                 ));
                 content.append_styled("To update:\n", theme.dimmed.clone());
-                content.append_styled("  br agents --update", theme.accent.clone());
+                content.append_styled("  agl agents --update", theme.accent.clone());
             } else {
                 content.append_styled("\u{2713} ", theme.success.clone());
-                content.append(&format!("Contains current br blurb v{BLURB_VERSION}"));
+                content.append(&format!("Contains current agl blurb v{BLURB_VERSION}"));
             }
         } else {
             content.append_styled("\u{2717} ", theme.warning.clone());
             content.append("No beads workflow instructions found\n\n");
             content.append_styled("To add:\n", theme.dimmed.clone());
-            content.append_styled("  br agents --add", theme.accent.clone());
+            content.append_styled("  agl agents --add", theme.accent.clone());
         }
     } else {
         content.append_styled("\u{2717} ", theme.warning.clone());
@@ -1460,7 +1460,7 @@ fn render_check_rich(
             "To add beads workflow instructions:\n",
             theme.dimmed.clone(),
         );
-        content.append_styled("  br agents --add", theme.accent.clone());
+        content.append_styled("  agl agents --add", theme.accent.clone());
     }
 
     let panel = Panel::from_rich_text(&content, width)
@@ -1924,7 +1924,7 @@ mod tests {
 
     #[test]
     fn test_update_blurb() {
-        // Test updating legacy bv blurb
+        // Test updating legacy aglv blurb
         let legacy_content = "# Agents\n\n<!-- bv-agent-instructions-v1 -->\nold\n<!-- end-bv-agent-instructions -->\n";
         let result = update_blurb(legacy_content);
         assert!(!result.contains("bv-agent-instructions"));
@@ -2188,7 +2188,7 @@ mod tests {
         );
         assert!(
             !outside_target.exists(),
-            "br agents --add must not create a dangling symlink target"
+            "agl agents --add must not create a dangling symlink target"
         );
         assert!(
             fs::symlink_metadata(&agents_path)

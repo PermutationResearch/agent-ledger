@@ -11,7 +11,7 @@
 # Environment:
 #   HARNESS_ARTIFACTS=1       Enable artifact logging to target/test-artifacts/
 #   HARNESS_PRESERVE_SUCCESS=1  Keep artifacts even on success
-#   BR_BINARY=/path/to/br     Override br binary location
+#   AGL_BINARY=/path/to/br     Override agl binary location
 #   E2E_TIMEOUT=300           Per-test timeout in seconds (default: 180)
 #   E2E_PROFILE=dev           Cargo profile: release (default) or dev. CI uses
 #                             dev: linking six test binaries with the release
@@ -102,7 +102,7 @@ while [[ $# -gt 0 ]]; do
 done
 
 # Ensure build is up to date
-log "Building br binary ($PROFILE profile)..."
+log "Building agl binary ($PROFILE profile)..."
 cd "$PROJECT_ROOT"
 cargo build "${PROFILE_ARGS[@]}" --quiet 2>/dev/null || cargo build "${PROFILE_ARGS[@]}"
 

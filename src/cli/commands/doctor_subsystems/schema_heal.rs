@@ -6,7 +6,7 @@
 //! case — a stale cache whose every issue is already represented in the
 //! git-tracked JSONL — the refusal protects nothing and blocks every command,
 //! including the reviewed migration's own prerequisite (`plan` refuses the
-//! unversioned schema-0 databases written by pre-versioning `br` and Go `bd`).
+//! unversioned schema-0 databases written by pre-versioning `agl` and Go `bd`).
 //!
 //! This module separates the two cases:
 //!
@@ -24,7 +24,7 @@
 //!    a JSONL-rebuild fallback needs the strict audit: with no database-only data
 //!    it rebuilds from the audited snapshot with the old family retained in
 //!    `.br_recovery`. With database-only data, automatic rebuilding refuses and
-//!    names the explicit `br doctor migrate-schema heal`, which does the same
+//!    names the explicit `agl doctor migrate-schema heal`, which does the same
 //!    upgrade but re-adds the database-only issues as unflushed changes so the
 //!    next flush exports them. A malformed issue or relation is never silently
 //!    omitted from that audit. A rebuild that cannot restore an unreadable
@@ -57,7 +57,7 @@ use crate::sync::{DatabaseFamilyWriteLock, JsonlSourceSnapshot, PreservedIssue};
 const DB_ONLY_IDS_SHOWN: usize = 10;
 
 /// The explicit command every refusal names.
-pub const HEAL_COMMAND: &str = "br doctor migrate-schema heal";
+pub const HEAL_COMMAND: &str = "agl doctor migrate-schema heal";
 
 /// Why an issue row counts as database-only.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
@@ -213,7 +213,7 @@ pub enum HealMode {
     /// Ordinary command startup: prefer a reviewed lossless migration;
     /// rebuild only when the audit is clean and no orphan relations are lost.
     Automatic,
-    /// `br doctor migrate-schema heal`: always re-add restorable database-only
+    /// `agl doctor migrate-schema heal`: always re-add restorable database-only
     /// issues. `discard_db_only` authorizes backup-only retention of unreadable
     /// payloads and orphan relations, not omission of recoverable issues.
     Explicit { discard_db_only: bool },
@@ -251,7 +251,7 @@ impl HealOutcome {
             "rebuilt it from the JSONL"
         };
         let mut line = format!(
-            "br: tracker database was on schema {} (this br uses {}); {how} — backup at {}",
+            "br: tracker database was on schema {} (this agl uses {}); {how} — backup at {}",
             self.from_version, self.to_version, self.backup
         );
         if !self.restored_db_only.is_empty() {
@@ -1133,7 +1133,7 @@ pub fn heal_stale_schema(ctx: &HealContext<'_>, mode: HealMode) -> Result<HealRe
         return Err(BeadsError::Config(format!(
             "cannot heal the schema-{from_version} database: there is no issues.jsonl to rebuild \
              from and {migration}. Export it with the \
-             br release that wrote it (`br sync --flush-only`), then rerun `{HEAL_COMMAND}`"
+             agl release that wrote it (`agl sync --flush-only`), then rerun `{HEAL_COMMAND}`"
         )));
     };
     // A successful reviewed migration above preserves raw rows. A JSONL
@@ -1327,7 +1327,7 @@ fn emit_migration_dry_run_without_audit(
     let action = reviewed_migration_action(from_version, current_version());
     let note = "No migration was run. The JSONL rebuild audit failed; a reviewed migration \
                 can still be attempted without it. Rebuilding remains refused until a fresh \
-                audit proves it safe. Use `br doctor migrate-schema plan` to inspect the \
+                audit proves it safe. Use `agl doctor migrate-schema plan` to inspect the \
                 migration's own checks.";
     if json {
         println!(
@@ -1355,7 +1355,7 @@ fn emit_migration_dry_run_without_audit(
 /// Human-readable `heal --dry-run` report.
 fn print_dry_run_audit(audit: &StaleSchemaAudit, action: &str) {
     println!(
-        "Database schema {} (this br uses {}); {} issue(s) in the database, {} in the JSONL.",
+        "Database schema {} (this agl uses {}); {} issue(s) in the database, {} in the JSONL.",
         audit.from_version, audit.to_version, audit.db_issue_count, audit.jsonl_issue_count
     );
     if let Some(reason) = &audit.unprovable {
@@ -1403,7 +1403,7 @@ fn print_dry_run_audit(audit: &StaleSchemaAudit, action: &str) {
     }
 }
 
-/// Execute `br doctor migrate-schema heal`.
+/// Execute `agl doctor migrate-schema heal`.
 ///
 /// # Errors
 ///
@@ -1481,7 +1481,7 @@ pub fn execute_heal(
                     println!("  kept only in backup: {id}");
                 }
                 if !outcome.restored_db_only.is_empty() {
-                    println!("Run `br sync --flush-only` to export the re-added issues.");
+                    println!("Run `agl sync --flush-only` to export the re-added issues.");
                 }
             }
             Ok(())

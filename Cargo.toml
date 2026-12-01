@@ -1,12 +1,12 @@
 [package]
-name = "beads_rust"
+name = "agent_ledger"
 version = "0.7.6"
 edition = "2024"
 rust-version = "1.89"
 autobenches = false
 description = "Agent-first issue tracker (SQLite + JSONL)"
 license-file = "LICENSE"
-repository = "https://github.com/Dicklesworthstone/beads_rust"
+repository = "https://github.com/PermutationResearch/agent-ledger"
 keywords = ["cli", "issue-tracker", "sqlite", "agent"]
 categories = ["command-line-utilities", "development-tools"]
 readme = "README.md"
@@ -33,7 +33,7 @@ exclude = [
 ]
 
 [[bin]]
-name = "br"
+name = "agl"
 path = "src/main.rs"
 
 [dependencies]
@@ -41,17 +41,17 @@ path = "src/main.rs"
 clap = { version = "4.6.7", features = ["derive", "env", "unstable-ext"] }
 clap_complete = { version = "4.6.11", features = ["unstable-dynamic"] }
 
-# Database (pure-Rust SQLite with concurrent writer support). br never links a
+# Database (pure-Rust SQLite with concurrent writer support). agl never links a
 # C SQLite: the storage engine is FrankenSQLite, memory-safe Rust end to end.
 # NOTE: transitive fsqlite workspace deps listed explicitly so rch syncs them
-# Default features minus `json`: br issues no JSON1 SQL. fsqlite-core still
+# Default features minus `json`: agl issues no JSON1 SQL. fsqlite-core still
 # depends on fsqlite-ext-json internally, but the 0.3.9+ extension enables
 # only serde_json's `preserve_order`; the old viral `arbitrary_precision`
-# feature no longer affects br's JSON/TOON serializers.
+# feature no longer affects agl's JSON/TOON serializers.
 # GH#533/GH#538: pin the entire engine to one audited published release
 # (=0.4.10, frankensqlite tag v0.4.10 = 92aeb2b97, which carries the
 # trusted-sharing validator and builds on macOS) so the namespace policy used
-# by br's preflight and by its engine cannot diverge, and crates.io and git
+# by agl's preflight and by its engine cannot diverge, and crates.io and git
 # installs resolve the same engine.
 fsqlite = { version = "=0.4.10", default-features = false, features = [
     "native",
@@ -138,7 +138,7 @@ fastmcp-rust = { version = "=0.13.0", optional = true }
 self_update = { version = "1.3.0", features = ["reqwest", "rustls", "github", "progress-bar", "archive-tar", "compression-tar-gz"], default-features = false, optional = true }
 self-replace = { version = "1.5.0", optional = true }
 tar = "0.4"
-# gzip for `br doctor --bundle` archives (the tests read them back too)
+# gzip for `agl doctor --bundle` archives (the tests read them back too)
 flate2 = "1.1"
 
 # Cooperative shutdown so SIGINT/SIGTERM/SIGHUP unwind through main and let
@@ -232,12 +232,12 @@ self_update = [
 # The SQLite family is pinned exactly (=0.4.10) to the published release
 # that carries the trusted-group namespace API.
 # This lets
-# `cargo install --git https://github.com/Dicklesworthstone/beads_rust.git beads_rust --locked`
+# `cargo install --git https://github.com/PermutationResearch/agent-ledger.git agent_ledger --locked`
 # work without requiring sibling `frankensqlite` or `fastmcp_rust`
 # checkouts (issue #250 bug 1).
 #
 # Local co-development: contributors who want to hack on frankensqlite
-# or fastmcp_rust alongside beads_rust can add a workspace-level
+# or fastmcp_rust alongside agent_ledger can add a workspace-level
 # `.cargo/config.toml` with their own `[patch.crates-io]` table.  See
 # `scripts/dev-local-frankensqlite.toml` for a ready-to-copy template.
 
@@ -246,7 +246,7 @@ self_update = [
 # `sync::db_inode_lock` for the SQLite-compatible database-inode range lock
 # (no safe wrapper exists on macOS/Windows, GitHub #412) and
 # `shutdown::restore_default_sigpipe_unix` for the one-line `signal(SIGPIPE,
-# SIG_DFL)` that keeps `br list | head` from aborting (GitHub #434), and
+# SIG_DFL)` that keeps `agl list | head` from aborting (GitHub #434), and
 # `shutdown::exit_process` for the Windows `TerminateProcess` exit path (#439).
 unsafe_code = "deny"
 

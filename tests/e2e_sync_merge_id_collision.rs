@@ -1,7 +1,7 @@
 //! GitHub #512: two clones of one workspace each add a child to the same
 //! parent. Child ids come from per-database counters, so both mint
 //! `<parent>.1`. Publishing one clone's ledger over the other's and running
-//! `br sync --merge` must keep both children and both parent comments, and
+//! `agl sync --merge` must keep both children and both parent comments, and
 //! the other clone must be able to take the merged ledger back without
 //! losing or duplicating anything.
 
@@ -84,7 +84,7 @@ fn parent_of(workspace: &BrWorkspace, id: &str) -> String {
         .to_string()
 }
 
-/// Ids an issue depends on, as `br show --json` reports them.
+/// Ids an issue depends on, as `agl show --json` reports them.
 fn dependency_targets(workspace: &BrWorkspace, id: &str) -> Vec<String> {
     let run = ok(
         run_br(workspace, ["show", id, "--json"], "show_deps"),
@@ -247,7 +247,7 @@ fn e2e_import_refuses_a_ledger_that_would_drop_a_local_child() {
         import.stderr
     );
     assert!(
-        import.stderr.contains("ID collision") && import.stderr.contains("br sync --merge"),
+        import.stderr.contains("ID collision") && import.stderr.contains("agl sync --merge"),
         "stderr={}",
         import.stderr
     );
@@ -357,7 +357,7 @@ fn e2e_sync_merge_relocates_the_local_child_with_its_relations() {
 }
 
 /// An empty issues.jsonl (a truncated file, an empty checkout) must not make
-/// `br sync --merge` delete every issue: deletions leave tombstones, so an
+/// `agl sync --merge` delete every issue: deletions leave tombstones, so an
 /// empty ledger is refused unless the deletion is explicitly accepted.
 #[test]
 fn e2e_sync_merge_refuses_an_empty_jsonl_that_would_delete_everything() {

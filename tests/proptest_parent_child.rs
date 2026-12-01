@@ -8,8 +8,8 @@
 
 #![allow(clippy::items_after_statements)]
 
-use beads_rust::model::{DependencyType, Issue, IssueType, Priority, Status};
-use beads_rust::storage::SqliteStorage;
+use agent_ledger::model::{DependencyType, Issue, IssueType, Priority, Status};
+use agent_ledger::storage::SqliteStorage;
 use chrono::Utc;
 use proptest::prelude::*;
 

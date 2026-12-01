@@ -8,8 +8,8 @@
 
 mod common;
 
-use beads_rust::model::{Dependency, DependencyType, EventType, Status};
-use beads_rust::storage::{ReadyFilters, ReadySortPolicy, SqliteStorage};
+use agent_ledger::model::{Dependency, DependencyType, EventType, Status};
+use agent_ledger::storage::{ReadyFilters, ReadySortPolicy, SqliteStorage};
 #[allow(unused_imports)]
 use common::ordering::{
     assert_contains_exactly_one, assert_hybrid_ordered, assert_no_duplicate_ids,
@@ -1132,7 +1132,7 @@ fn blocked_cache_reflects_status_changes() {
     assert!(blocked_ids.contains(&blocked.id));
 
     // Close the blocker
-    let update = beads_rust::storage::IssueUpdate {
+    let update = agent_ledger::storage::IssueUpdate {
         status: Some(Status::Closed),
         ..Default::default()
     };
@@ -1482,7 +1482,7 @@ fn test_dep_add_each_supported_type_against_full_matrix() {
 // DIRECTIONAL BATCH QUERIES (beads_rust-mf72)
 // ============================================================================
 
-/// `get_blocking_dependencies_for_issue_ids` backs `br graph --dependencies`
+/// `get_blocking_dependencies_for_issue_ids` backs `agl graph --dependencies`
 /// and must be the exact inverse of the dependents query that backs the
 /// default walk. Asserting the inverse relation — rather than each query's
 /// rows independently — is what keeps the two graph directions consistent.
@@ -1514,7 +1514,7 @@ fn blocking_dependencies_batch_is_the_inverse_of_blocking_dependents() {
 
     let neighbours = |map: &std::collections::HashMap<
         String,
-        Vec<beads_rust::format::IssueWithDependencyMetadata>,
+        Vec<agent_ledger::format::IssueWithDependencyMetadata>,
     >,
                       id: &str|
      -> Vec<String> {

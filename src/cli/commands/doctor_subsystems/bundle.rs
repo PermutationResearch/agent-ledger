@@ -1,10 +1,10 @@
-//! `br doctor --bundle <out.tar.gz>`: the incident-evidence capture that
+//! `agl doctor --bundle <out.tar.gz>`: the incident-evidence capture that
 //! `docs/reliability/HEALTH_CONTRACT.md` and `docs/TROUBLESHOOTING.md` ask
 //! reporters to assemble by hand (bead v7o2.4).
 //!
 //! The bundle is a gzip'd tar with:
 //!
-//! - `manifest.json` — schema, br version, engine block, platform, member
+//! - `manifest.json` — schema, agl version, engine block, platform, member
 //!   list with the exit code of every captured command;
 //! - `doctor.json`, `doctor-repair-dry-run.json`, `health.json`,
 //!   `sync-status.json`, `where.json`, `config-list.txt`, `version.txt` —
@@ -84,7 +84,7 @@ pub struct BundleMember {
     pub exit_code: Option<i32>,
 }
 
-/// What `br doctor --bundle` prints (JSON) after writing the archive.
+/// What `agl doctor --bundle` prints (JSON) after writing the archive.
 #[derive(Debug, Serialize)]
 pub struct BundleReceipt {
     pub schema: &'static str,
@@ -163,7 +163,7 @@ impl Bundle {
     }
 }
 
-/// Run `br doctor --bundle`.
+/// Run `agl doctor --bundle`.
 ///
 /// # Errors
 ///
@@ -183,7 +183,7 @@ pub fn execute(args: &DoctorArgs, cli: &config::CliOverrides, ctx: &OutputContex
         .parent()
         .map_or_else(|| PathBuf::from("."), Path::to_path_buf);
     let exe = std::env::current_exe().map_err(|err| {
-        BeadsError::validation("bundle", format!("cannot locate the br executable: {err}"))
+        BeadsError::validation("bundle", format!("cannot locate the agl executable: {err}"))
     })?;
     let display_path = out_path.display().to_string();
     let gzip_extension = out_path
@@ -306,7 +306,7 @@ fn capture_commands(bundle: &mut Bundle, exe: &Path, root: &Path, beads_dir: &Pa
             .args(argv)
             .env("BEADS_DIR", beads_dir)
             .env("NO_COLOR", "1")
-            .env_remove("BR_OUTPUT_FORMAT")
+            .env_remove("AGL_OUTPUT_FORMAT")
             .env_remove("TOON_DEFAULT_FORMAT")
             .output();
         match output {

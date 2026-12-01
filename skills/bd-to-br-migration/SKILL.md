@@ -1,13 +1,13 @@
 ---
 name: bd-to-br-migration
 description: >-
-  Migrate docs from bd (beads) to br (beads_rust). Use when updating AGENTS.md,
-  converting bd commands, "bd sync" → "br sync --flush-only", or beads migration.
+  Migrate docs from bd (beads) to agl (agent_ledger). Use when updating AGENTS.md,
+  converting bd commands, "bd sync" → "agl sync --flush-only", or beads migration.
 ---
 
 <!-- TOC: Philosophy | THE EXACT PROMPT | Decision Tree | Command Map | Transform Patterns | Validation Loop | Risk Tiers | References -->
 
-# bd → br Migration
+# bd → agl Migration
 
 > **Core Philosophy:** One behavioral change, mechanical transforms. The ONLY difference is git handling—everything else is find-replace.
 
@@ -20,18 +20,18 @@ Incomplete migrations leave broken docs. Agents follow stale `bd sync` instructi
 ## THE EXACT PROMPT — Single File Migration
 
 ```
-Migrate this file from bd (beads) to br (beads_rust).
+Migrate this file from bd (beads) to agl (agent_ledger).
 
 Apply transforms IN THIS ORDER (order matters):
-1. Section headers: "bd (beads)" → "br (beads_rust)"
+1. Section headers: "bd (beads)" → "agl (agent_ledger)"
 2. Add non-invasive note after beads section header
-3. Commands: `bd X` → `br X` for ready/list/show/create/update/close/dep/stats
-4. Sync command: `bd sync` → `br sync --flush-only`
+3. Commands: `bd X` → `agl X` for ready/list/show/create/update/close/dep/stats
+4. Sync command: `bd sync` → `agl sync --flush-only`
 5. Add git steps after EVERY sync:
    git add .beads/
    git commit -m "sync beads"
 6. Issue IDs: bd-### → br-### in thread_ids, subjects, reasons, commits
-7. Links: beads_viewer → beads_rust (if present)
+7. Links: agent-ledger-viewer → agent_ledger (if present)
 
 Remove completely:
 - Daemon references
@@ -41,19 +41,19 @@ Remove completely:
 
 Keep unchanged:
 - SQLite/WAL cautions
-- bv integration
+- aglv integration
 - Priority system (P0-P4)
 
 VERIFY after editing:
 grep -c '`bd ' file.md     # Must be 0
 grep -c 'bd sync' file.md  # Must be 0
-grep -c 'br sync --flush-only' file.md  # Must be > 0
+grep -c 'agl sync --flush-only' file.md  # Must be > 0
 ```
 
 ### Why This Prompt Works
 
 - **Ordered transforms**: Dependencies exist (sync must change before adding git steps)
-- **Explicit removals**: Daemon/RPC don't exist in br—leaving them confuses agents
+- **Explicit removals**: Daemon/RPC don't exist in agl—leaving them confuses agents
 - **Keep list**: Prevents accidental removal of still-valid patterns
 - **Built-in verification**: Grep commands catch missed transforms
 - **No degrees of freedom**: This is a LOW freedom task—exact transforms required
@@ -90,9 +90,9 @@ What are you migrating?
 
 ```
 ┌─────────────────────────────────────────────────────────────────┐
-│                    bd (Go)              br (Rust)               │
+│                    bd (Go)              agl (Rust)               │
 ├─────────────────────────────────────────────────────────────────┤
-│  bd sync                     →    br sync --flush-only          │
+│  bd sync                     →    agl sync --flush-only          │
 │  (auto-commits to git)            (exports JSONL only)          │
 │                                                                 │
 │                              +    git add .beads/               │
@@ -106,17 +106,17 @@ Everything else is literally s/bd/br/g
 
 ## Command Map
 
-| bd | br | Change Type |
+| bd | agl | Change Type |
 |----|-----|-------------|
-| `bd ready` | `br ready` | Name only |
-| `bd list` | `br list` | Name only |
-| `bd show <id>` | `br show <id>` | Name only |
-| `bd create` | `br create` | Name only |
-| `bd update` | `br update` | Name only |
-| `bd close` | `br close` | Name only |
-| `bd dep add` | `br dep add` | Name only |
-| `bd stats` | `br stats` | Name only |
-| `bd sync` | `br sync --flush-only` + git | **BEHAVIORAL** |
+| `bd ready` | `agl ready` | Name only |
+| `bd list` | `agl list` | Name only |
+| `bd show <id>` | `agl show <id>` | Name only |
+| `bd create` | `agl create` | Name only |
+| `bd update` | `agl update` | Name only |
+| `bd close` | `agl close` | Name only |
+| `bd dep add` | `agl dep add` | Name only |
+| `bd stats` | `agl stats` | Name only |
+| `bd sync` | `agl sync --flush-only` + git | **BEHAVIORAL** |
 
 ---
 
@@ -127,7 +127,7 @@ Everything else is literally s/bd/br/g
 **Add immediately after any beads section header:**
 
 ```markdown
-**Note:** `br` is non-invasive and never executes git commands. After `br sync --flush-only`, you must manually run `git add .beads/ && git commit`.
+**Note:** `agl` is non-invasive and never executes git commands. After `agl sync --flush-only`, you must manually run `git add .beads/ && git commit`.
 ```
 
 ### Pattern 2: Sync Command Transform
@@ -139,7 +139,7 @@ bd sync
 
 **After:**
 ```bash
-br sync --flush-only
+agl sync --flush-only
 git add .beads/
 git commit -m "sync beads"
 ```
@@ -156,7 +156,7 @@ git push
 **After:**
 ```bash
 git add <files>
-br sync --flush-only
+agl sync --flush-only
 git add .beads/
 git commit -m "..."
 git push
@@ -209,7 +209,7 @@ grep -c 'bd sync' file.md
 grep -c 'bd ready' file.md
 
 # MUST return > 0 (if file has sync sections):
-grep -c 'br sync --flush-only' file.md
+grep -c 'agl sync --flush-only' file.md
 grep -c 'git add .beads/' file.md
 ```
 
@@ -219,7 +219,7 @@ grep -c 'git add .beads/' file.md
 
 | Operation | Risk | Freedom |
 |-----------|------|---------|
-| Command renames (`bd` → `br`) | Low | Mechanical—no judgment |
+| Command renames (`bd` → `agl`) | Low | Mechanical—no judgment |
 | Sync transform + git steps | Medium | MUST add git steps |
 | Removing daemon refs | Medium | Verify not removing valid content |
 | Bulk migration (10+ files) | High | Use subagents with verification |
@@ -239,10 +239,10 @@ This is a **deterministic transformation**. There is ONE correct output for each
 
 | Pattern | Why Remove | Verify Absent |
 |---------|------------|---------------|
-| "bd daemon" | br has no daemon | `grep -i daemon` |
-| "auto-commits" | br never commits | `grep -i "auto.*commit"` |
-| "git hooks" | br installs none | `grep -i "hook"` |
-| "RPC mode" | br has no RPC | `grep -i "rpc"` |
+| "bd daemon" | agl has no daemon | `grep -i daemon` |
+| "auto-commits" | agl never commits | `grep -i "auto.*commit"` |
+| "git hooks" | agl installs none | `grep -i "hook"` |
+| "RPC mode" | agl has no RPC | `grep -i "rpc"` |
 
 ---
 
@@ -250,8 +250,8 @@ This is a **deterministic transformation**. There is ONE correct output for each
 
 | Pattern | Why Keep |
 |---------|----------|
-| SQLite/WAL cautions | br still uses WAL |
-| bv integration | Works with both |
+| SQLite/WAL cautions | agl still uses WAL |
+| aglv integration | Works with both |
 | Priority P0-P4 | Same system |
 | Issue types | Same system |
 | Dependency tracking | Same system |
@@ -276,23 +276,23 @@ Key invariants:
 5. `bd sync` commits changes
 ```
 
-### After (br)
+### After (agl)
 ```markdown
-## Issue Tracking with br (beads_rust)
+## Issue Tracking with agl (agent_ledger)
 
-**Note:** `br` is non-invasive and never executes git commands. After `br sync --flush-only`, you must manually run `git add .beads/ && git commit`.
+**Note:** `agl` is non-invasive and never executes git commands. After `agl sync --flush-only`, you must manually run `git add .beads/ && git commit`.
 
 Key invariants:
 - `.beads/` is authoritative
 
 ### Agent workflow:
-1. `br ready` to find work
-2. `br update <id> --status in_progress`
+1. `agl ready` to find work
+2. `agl update <id> --status in_progress`
 3. Implement
-4. `br close <id>`
+4. `agl close <id>`
 5. Sync and commit:
    ```bash
-   br sync --flush-only
+   agl sync --flush-only
    git add .beads/
    git commit -m "sync beads"
    ```

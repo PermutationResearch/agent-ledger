@@ -2,7 +2,7 @@ use std::fs;
 
 mod common;
 
-use beads_rust::storage::SqliteStorage;
+use agent_ledger::storage::SqliteStorage;
 use common::cli::{BrWorkspace, run_br, run_br_with_env};
 
 #[test]
@@ -481,7 +481,7 @@ fn e2e_create_normalizes_runtime_issue_prefix_from_project_config() {
 
 // =============================================================================
 // Config key registry (beads_rust-iw7k.3): unknown keys warn instead of
-// silently doing nothing, `br config schema` lists what br reads, and the
+// silently doing nothing, `agl config schema` lists what agl reads, and the
 // doctor flags unknown keys already sitting in config.yaml.
 // =============================================================================
 

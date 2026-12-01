@@ -4,7 +4,7 @@
 
 mod common;
 
-use beads_rust::franken_sync::{Connection, SqliteValue};
+use agent_ledger::franken_sync::{Connection, SqliteValue};
 use common::cli::{BrWorkspace, extract_json_payload, run_br};
 use flate2::read::GzDecoder;
 use serde_json::Value;
@@ -104,7 +104,7 @@ fn assert_current(db: &Path) {
     assert_eq!(
         query_copy(db, "PRAGMA user_version")[0][0].as_integer(),
         Some(i64::from(
-            beads_rust::storage::schema::CURRENT_SCHEMA_VERSION
+            agent_ledger::storage::schema::CURRENT_SCHEMA_VERSION
         ))
     );
 }

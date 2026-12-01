@@ -1,6 +1,6 @@
 # Fuzz Targets
 
-This directory contains cargo-fuzz targets for `beads_rust`.
+This directory contains cargo-fuzz targets for `agent_ledger`.
 
 Run the JSONL import harness in bounded mode:
 
@@ -39,7 +39,7 @@ The harnesses create isolated temporary workspaces and must not read or write
 the repository's real `.beads/` directory.
 
 The `merge_issue` target feeds randomized base/local/external triples into the
-same sync merge logic used by `br sync --merge`. It checks deterministic
+same sync merge logic used by `agl sync --merge`. It checks deterministic
 termination, kept-issue content hashes, explicit conflict reporting for manual
 resolution, documented `--force-db`/`--force-jsonl` winners, and tombstone
 protection in the one-issue `three_way_merge` path. Hand-written JSON seeds live

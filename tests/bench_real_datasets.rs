@@ -70,15 +70,15 @@ pub struct RunMetrics {
     pub stderr_len: usize,
 }
 
-/// Comparison of br vs bd for a single operation.
+/// Comparison of agl vs bd for a single operation.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Comparison {
     pub label: String,
     pub br: RunMetrics,
     pub bd: RunMetrics,
-    /// br/bd duration ratio (< 1.0 means br is faster)
+    /// br/bd duration ratio (< 1.0 means agl is faster)
     pub duration_ratio: f64,
-    /// br/bd RSS ratio (< 1.0 means br uses less memory)
+    /// br/bd RSS ratio (< 1.0 means agl uses less memory)
     pub rss_ratio: Option<f64>,
 }
 
@@ -119,11 +119,11 @@ pub struct BenchmarkSummary {
     pub geomean_duration_ratio: f64,
     /// Geometric mean of RSS ratios (br/bd)
     pub geomean_rss_ratio: Option<f64>,
-    /// Number of operations where br was faster
+    /// Number of operations where agl was faster
     pub br_faster_count: usize,
     /// Number of operations where bd was faster
     pub bd_faster_count: usize,
-    /// Total br time (ms)
+    /// Total agl time (ms)
     pub total_br_ms: u128,
     /// Total bd time (ms)
     pub total_bd_ms: u128,
@@ -458,12 +458,12 @@ fn benchmark_create_workloads(
             "bd",
         );
 
-        ensure_command_succeeded(&br, &format!("br create_{i}"))?;
+        ensure_command_succeeded(&br, &format!("agl create_{i}"))?;
         ensure_command_succeeded(&bd, &format!("bd create_{i}"))?;
 
         let br_id = extract_issue_id(&br.stdout).map_err(|error| {
             format!(
-                "failed to capture created br issue id for create_{i}: {error}; stderr: {}",
+                "failed to capture created agl issue id for create_{i}: {error}; stderr: {}",
                 br.stderr.trim()
             )
         })?;
@@ -532,7 +532,7 @@ fn benchmark_update_workloads(
             "bd",
         );
 
-        ensure_command_succeeded(&br, &format!("br update_{i}"))?;
+        ensure_command_succeeded(&br, &format!("agl update_{i}"))?;
         ensure_command_succeeded(&bd, &format!("bd update_{i}"))?;
         comparisons.push(make_comparison(
             &format!("update_{i}"),
@@ -571,7 +571,7 @@ fn benchmark_close_workloads(
             "bd",
         );
 
-        ensure_command_succeeded(&br, &format!("br close_{i}"))?;
+        ensure_command_succeeded(&br, &format!("agl close_{i}"))?;
         ensure_command_succeeded(&bd, &format!("bd close_{i}"))?;
         comparisons.push(make_comparison(
             &format!("close_{i}"),
@@ -614,7 +614,7 @@ fn run_write_workloads(
     Ok(comparisons)
 }
 
-/// Create a comparison from br and bd metrics.
+/// Create a comparison from agl and bd metrics.
 fn make_comparison(label: &str, br: RunMetrics, bd: RunMetrics) -> Comparison {
     let duration_ratio = if bd.duration_ms > 0 {
         br.duration_ms as f64 / bd.duration_ms as f64
@@ -738,7 +738,7 @@ fn print_comparison_table(benchmark: &DatasetBenchmark) {
     let bd_time = benchmark.summary.total_bd_ms;
 
     println!("{dash}");
-    println!("Summary: br faster in {faster}/{total_ops} ops, geomean ratio: {geomean:.2}x");
+    println!("Summary: agl faster in {faster}/{total_ops} ops, geomean ratio: {geomean:.2}x");
     println!("Total time: br={br_time}ms, bd={bd_time}ms");
     println!();
 }
@@ -771,9 +771,9 @@ fn benchmark_dataset(
         return Err(format!("Source integrity check failed: {}", before.message));
     }
 
-    // Create isolated copies for br and bd
+    // Create isolated copies for agl and bd
     let br_isolated = IsolatedDataset::from_dataset(dataset)
-        .map_err(|e| format!("Failed to create br workspace: {e}"))?;
+        .map_err(|e| format!("Failed to create agl workspace: {e}"))?;
     let bd_isolated = IsolatedDataset::from_dataset(dataset)
         .map_err(|e| format!("Failed to create bd workspace: {e}"))?;
 
@@ -829,7 +829,7 @@ fn benchmark_all_datasets() {
         Ok(b) => b,
         Err(e) => {
             eprintln!("Binary discovery failed: {e}");
-            panic!("Cannot run benchmarks without br binary");
+            panic!("Cannot run benchmarks without agl binary");
         }
     };
 
@@ -914,7 +914,7 @@ fn benchmark_all_datasets() {
             println!("Datasets benchmarked: {dataset_count}");
             println!("Total operations: {op_count}");
             println!("Overall geomean ratio: {overall_geomean:.2}x");
-            println!("Total br time: {total_br}ms");
+            println!("Total agl time: {total_br}ms");
             println!("Total bd time: {total_bd}ms");
 
             if overall_geomean < 1.0 {
@@ -922,13 +922,13 @@ fn benchmark_all_datasets() {
                 println!("\nbr is {pct:.1}% faster than bd on average");
             } else {
                 let pct = (overall_geomean - 1.0) * 100.0;
-                println!("\nbd is {pct:.1}% faster than br on average");
+                println!("\nbd is {pct:.1}% faster than agl on average");
             }
         }
     }
 }
 
-/// Benchmark only `beads_rust` dataset (faster iteration).
+/// Benchmark only `agent_ledger` dataset (faster iteration).
 #[test]
 #[ignore = "manual benchmark run"]
 fn benchmark_beads_rust_only() {
@@ -940,7 +940,7 @@ fn benchmark_beads_rust_only() {
     }
 
     let benchmark =
-        benchmark_dataset(KnownDataset::BeadsRust, &binaries).expect("Benchmark failed");
+        benchmark_dataset(KnownDataset::AgentLedger, &binaries).expect("Benchmark failed");
 
     print_comparison_table(&benchmark);
 }

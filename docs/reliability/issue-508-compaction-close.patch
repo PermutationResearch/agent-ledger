@@ -1,4 +1,4 @@
-UNAPPLIED SOURCE REPAIR FOR beads_rust #508
+UNAPPLIED SOURCE REPAIR FOR agent_ledger #508
 
 Recorded against main e6faabc73de1af6ce657c285407eb0c63e5c5582.
 Expected input blobs:
@@ -54,7 +54,7 @@ diff --git a/src/storage/sqlite.rs b/src/storage/sqlite.rs
 +    /// implicit retry; committed WAL contents and mutation accounting stay intact.
 +    checkpoint_on_drop: bool,
      /// Shared registration as an opener of the persistent database. Held for
-     /// the lifetime of this handle so any br process can tell whether it is
+     /// the lifetime of this handle so any agl process can tell whether it is
      /// the sole opener before running a WAL checkpoint (see
 @@ -2395,6 +2399,7 @@
              conn,

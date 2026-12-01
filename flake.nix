@@ -1,8 +1,8 @@
-# Nix flake for beads_rust - Agent-first issue tracker
+# Nix flake for agent_ledger - Agent-first issue tracker
 #
 # Usage:
-#   nix build              Build the br binary
-#   nix run                Run br directly
+#   nix build              Build the agl binary
+#   nix run                Run agl directly
 #   nix develop            Enter development shell
 #   nix flake check        Run all checks (build, clippy, fmt, tests)
 #
@@ -15,7 +15,7 @@
 #   - flake-utils: Multi-system support
 #
 {
-  description = "beads_rust - Agent-first issue tracker (SQLite + JSONL)";
+  description = "agent_ledger - Agent-first issue tracker (SQLite + JSONL)";
 
   inputs = {
     # 26.05 supports every advertised system; 26.11 drops Intel macOS.
@@ -66,7 +66,7 @@
         commonArgs = {
           inherit src;
 
-          pname = "beads_rust";
+          pname = "agent_ledger";
           version = "0.7.6";
 
           strictDeps = true;
@@ -90,35 +90,35 @@
         cargoArtifacts = craneLib.buildDepsOnly commonArgs;
 
         # Full package build
-        beads_rust = craneLib.buildPackage (commonArgs // {
+        agent_ledger = craneLib.buildPackage (commonArgs // {
           inherit cargoArtifacts;
 
           doCheck = false;  # Tests run separately in checks
 
           postInstall = ''
-            install -Dm644 LICENSE "$out/share/licenses/beads_rust/LICENSE"
+            install -Dm644 LICENSE "$out/share/licenses/agent_ledger/LICENSE"
           '';
 
           meta = with pkgs.lib; {
             description = "Agent-first issue tracker (SQLite + JSONL)";
-            homepage = "https://github.com/Dicklesworthstone/beads_rust";
+            homepage = "https://github.com/PermutationResearch/agent-ledger";
             license = licenses.unfree;
-            mainProgram = "br";
+            mainProgram = "agl";
             platforms = platforms.unix;
           };
         });
 
       in
       {
-        # nix build / nix build .#beads_rust
+        # nix build / nix build .#agent_ledger
         packages = {
-          default = beads_rust;
-          inherit beads_rust;
+          default = agent_ledger;
+          inherit agent_ledger;
         };
 
         # nix develop
         devShells.default = craneLib.devShell {
-          inputsFrom = [ beads_rust ];
+          inputsFrom = [ agent_ledger ];
 
           packages = with pkgs; [
             # Rust tooling
@@ -146,13 +146,13 @@
           shellHook = ''
             export RUST_BACKTRACE=1
             export RUST_LOG=info
-            echo "beads_rust dev shell - Rust $(rustc --version | cut -d' ' -f2)"
+            echo "agent_ledger dev shell - Rust $(rustc --version | cut -d' ' -f2)"
           '';
         };
 
         # nix flake check
         checks = {
-          inherit beads_rust;
+          inherit agent_ledger;
 
           clippy = craneLib.cargoClippy (commonArgs // {
             inherit cargoArtifacts;
@@ -170,14 +170,14 @@
 
         # nix run
         apps.default = flake-utils.lib.mkApp {
-          drv = beads_rust;
-          name = "br";
+          drv = agent_ledger;
+          name = "agl";
         };
 
         # For use as overlay in other flakes
         overlays.default = final: prev: {
-          beads_rust = beads_rust;
-          br = beads_rust;
+          agent_ledger = agent_ledger;
+          agl = agent_ledger;
         };
       });
 }

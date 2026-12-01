@@ -28,7 +28,7 @@ pub struct HistoryConfig {
     pub max_count: usize,
     pub max_age_days: u32,
     /// Minimum interval, in seconds, between successive `.br_history` snapshots
-    /// of the same target. Under bursty mutation, every `br` edit auto-flushes
+    /// of the same target. Under bursty mutation, every `agl` edit auto-flushes
     /// the JSONL and previously copied the whole file into a fresh timestamped
     /// backup each time — O(repo-size) write amplification per edit (#313).
     /// When the most recent backup is younger than this floor, the snapshot is
@@ -581,7 +581,7 @@ pub(crate) fn backup_before_export_snapshot(
             return Ok(());
         }
 
-        // Time-throttle: under bursty mutation every `br` edit auto-flushes the
+        // Time-throttle: under bursty mutation every `agl` edit auto-flushes the
         // JSONL, and copying the whole file into a fresh backup each time is
         // O(repo-size) write amplification. If the latest snapshot is younger
         // than `min_interval_secs`, skip this one — the export still proceeds,
@@ -709,7 +709,7 @@ fn rotate_history(history_dir: &Path, config: &HistoryConfig, target_key: &str) 
         tracing::debug!("Pruned {} old backup(s) for {}", deleted_count, target_key);
     }
 
-    let max_bytes = std::env::var("BR_HISTORY_MAX_BYTES")
+    let max_bytes = std::env::var("AGL_HISTORY_MAX_BYTES")
         .ok()
         .and_then(|value| value.trim().parse::<u64>().ok())
         .unwrap_or(DEFAULT_HISTORY_MAX_BYTES);

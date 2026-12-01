@@ -3,15 +3,15 @@
 > plan are dormant (see the decision table in
 > [docs/ARCHITECTURE.md](../ARCHITECTURE.md)).
 
-# Rich Rust Integration Plan for beads_rust
+# Rich Rust Integration Plan for agent_ledger
 
-> A comprehensive, granular plan to integrate rich_rust throughout beads_rust for premium, stylish console output that delights humans without interfering with AI agent workflows.
+> A comprehensive, granular plan to integrate rich_rust throughout agent_ledger for premium, stylish console output that delights humans without interfering with AI agent workflows.
 
 ---
 
 ## Executive Summary
 
-**Goal:** Transform `br` from basic colored output to a premium, visually stunning CLI experience using `rich_rust`, while maintaining 100% compatibility with agent/robot modes.
+**Goal:** Transform `agl` from basic colored output to a premium, visually stunning CLI experience using `rich_rust`, while maintaining 100% compatibility with agent/robot modes.
 
 **Key Principle:** Agents using `--json` or `--robot` flags must see zero change. Rich formatting is purely for human observers watching the process.
 
@@ -35,7 +35,7 @@
 
 ## 1. Architecture Overview
 
-### Current State (beads_rust)
+### Current State (agent_ledger)
 
 ```
 User Command → CLI Parser → Command Handler → println!/colored output → stdout
@@ -338,7 +338,7 @@ impl OutputContext {
 ```rust
 use rich_rust::prelude::*;
 
-/// Consistent color theme for beads_rust CLI.
+/// Consistent color theme for agent_ledger CLI.
 ///
 /// Design inspired by premium CLI tools (gh, cargo, rustc).
 #[derive(Debug, Clone)]
@@ -1165,7 +1165,7 @@ pub fn run_list(args: ListArgs, storage: &SqliteStorage, ctx: &OutputContext) ->
 
 ### 4.3 Command-Specific Rich Output Designs
 
-#### `br init`
+#### `agl init`
 
 ```
 ╭────────────────────────────────────────────────────╮
@@ -1176,12 +1176,12 @@ pub fn run_list(args: ListArgs, storage: &SqliteStorage, ctx: &OutputContext) ->
 │  Export:   issues.jsonl                            │
 │                                                    │
 │  Next steps:                                       │
-│    br create "Your first issue" --type task        │
-│    br list                                         │
+│    agl create "Your first issue" --type task        │
+│    agl list                                         │
 ╰────────────────────────────────────────────────────╯
 ```
 
-#### `br list`
+#### `agl list`
 
 ```
 ────────────────────── 12 issues ──────────────────────
@@ -1197,7 +1197,7 @@ pub fn run_list(args: ListArgs, storage: &SqliteStorage, ctx: &OutputContext) ->
 ℹ Showing 12 of 47 total issues
 ```
 
-#### `br show bd-abc123`
+#### `agl show bd-abc123`
 
 ```
 ╭─────────────────────────── bd-a1b2c3 ────────────────────────────╮
@@ -1222,7 +1222,7 @@ pub fn run_list(args: ListArgs, storage: &SqliteStorage, ctx: &OutputContext) ->
 ╰───────────────────────────────────────────────────────────────────╯
 ```
 
-#### `br ready`
+#### `agl ready`
 
 ```
 ────────────────────── Ready to Work ──────────────────────
@@ -1237,10 +1237,10 @@ pub fn run_list(args: ListArgs, storage: &SqliteStorage, ctx: &OutputContext) ->
 │ bd-m4n5o6│ 3 │ Docs    │ Update API documentation               │
 ╰──────────┴───┴─────────┴────────────────────────────────────────╯
 
-💡 Tip: Claim work with: br update bd-d4e5f6 --status in_progress
+💡 Tip: Claim work with: agl update bd-d4e5f6 --status in_progress
 ```
 
-#### `br sync --flush-only`
+#### `agl sync --flush-only`
 
 ```
 ────────────────────── Syncing ──────────────────────
@@ -1261,7 +1261,7 @@ Exporting issues to JSONL...
 💡 Next: git add .beads/ && git commit -m "Sync issues"
 ```
 
-#### `br dep tree bd-abc123`
+#### `agl dep tree bd-abc123`
 
 ```
 ────────────────────── Dependency Tree ──────────────────────
@@ -1274,7 +1274,7 @@ bd-a1b2c3 [I] Fix critical login timeout
 Legend: [O]=Open [I]=InProgress [B]=Blocked [C]=Closed
 ```
 
-#### `br stats`
+#### `agl stats`
 
 ```
 ╭───────────────────── Project Statistics ─────────────────────╮
@@ -1363,7 +1363,7 @@ ctx.error_panel(
     &format!("Could not find issue with ID: {}", id),
     &[
         "Check the ID is correct",
-        "Run `br list` to see available issues",
+        "Run `agl list` to see available issues",
         "The issue may have been deleted",
     ]
 );
@@ -1478,14 +1478,14 @@ fn test_theme_priority_colors() {
 ```rust
 #[test]
 fn test_list_json_unchanged() {
-    let output = run_command(&["br", "list", "--json"]);
+    let output = run_command(&["agl", "list", "--json"]);
     let parsed: Vec<Issue> = serde_json::from_str(&output).unwrap();
     // Verify structure
 }
 
 #[test]
 fn test_list_rich_has_table() {
-    let output = run_command(&["br", "list"]);
+    let output = run_command(&["agl", "list"]);
     assert!(output.contains("╭")); // Table border
 }
 ```
@@ -1495,7 +1495,7 @@ fn test_list_rich_has_table() {
 ```rust
 #[test]
 fn test_show_output_snapshot() {
-    let output = run_command(&["br", "show", "bd-test123"]);
+    let output = run_command(&["agl", "show", "bd-test123"]);
     insta::assert_snapshot!(output);
 }
 ```
@@ -1558,7 +1558,7 @@ fn test_show_output_snapshot() {
 
 ### Phase 6: Polish (Week 6)
 - [ ] Add syntax highlighting for code blocks (deferred, see below)
-- [x] Render Markdown descriptions in Rich `br show` (wired 2026-09-02; see below)
+- [x] Render Markdown descriptions in Rich `agl show` (wired 2026-09-02; see below)
 - [x] Performance optimization (lazy console/width/theme via `OnceLock`)
 - [x] Comprehensive testing (`tests/golden_rich_panels.rs`, `tests/e2e_global_flags.rs`, insta snapshots)
 - [x] Update documentation (README §Design 5, AGENTS.md Output Modes)
@@ -1569,7 +1569,7 @@ fn test_show_output_snapshot() {
 | Item | State in code | Reason | Revisit trigger / owner |
 |---|---|---|---|
 | Syntax highlighting | `src/format/syntax.rs::highlight_rich` discards the language and returns plain indented text; `AVAILABLE_THEMES = ["plain"]` | `Cargo.toml` keeps syntect out of the release build "until the upstream syntect stack drops unmaintained transitive crates" | a maintained highlighter with an acceptable size delta; decision in `beads_rust-suzw.1` |
-| Markdown rendering in `br show` | **wired 2026-09-02**: Rich mode renders a markdown description inside the issue panel via rich_rust's `Markdown` segments when `contains_markdown` is true (`src/output/components/issue_panel.rs`); golden `show_markdown_width_80`. `src/format/markdown.rs::render_markdown` remains the string-returning helper for other callers | — | — |
+| Markdown rendering in `agl show` | **wired 2026-09-02**: Rich mode renders a markdown description inside the issue panel via rich_rust's `Markdown` segments when `contains_markdown` is true (`src/output/components/issue_panel.rs`); golden `show_markdown_width_80`. `src/format/markdown.rs::render_markdown` remains the string-returning helper for other callers | — | — |
 | Update-diff display (§5.5) | not built | never started | operator decision in `beads_rust-suzw.1` |
 | Accessibility (`TERM=dumb`) | **honored 2026-09-02**: `TERM=dumb` selects Plain mode like `NO_COLOR` (`OutputContext::detect_mode_with_env`); PTY test `term_dumb_pty_selects_plain_mode` | — | — |
 | Accessibility (`--ascii`, `COLORTERM`) | not built | never started | `beads_rust-suzw.1`; `NO_COLOR`/`--no-color`/`TERM=dumb` cover the common cases |
@@ -1629,11 +1629,11 @@ Status Closed:      #6272a4
 ### Before (current output)
 
 ```
-$ br ready
+$ agl ready
 bd-d4e5f6  1  Feature  Add OAuth2 support
 bd-j1k2l3  2  Task     Refactor storage layer
 
-$ br show bd-d4e5f6
+$ agl show bd-d4e5f6
 ID: bd-d4e5f6
 Title: Add OAuth2 support
 Status: Open
@@ -1646,7 +1646,7 @@ Created: 2024-01-15T14:30:00Z
 ### After (with rich_rust)
 
 ```
-$ br ready
+$ agl ready
 ────────────────────── Ready to Work ──────────────────────
 
 ╭──────────┬───┬─────────┬────────────────────────────────────────╮
@@ -1656,9 +1656,9 @@ $ br ready
 │ bd-j1k2l3│ 2 │ Task    │ Refactor storage layer                 │
 ╰──────────┴───┴─────────┴────────────────────────────────────────╯
 
-💡 Claim with: br update <id> --status in_progress
+💡 Claim with: agl update <id> --status in_progress
 
-$ br show bd-d4e5f6
+$ agl show bd-d4e5f6
 ╭─────────────────────────── bd-d4e5f6 ────────────────────────────╮
 │                                                                   │
 │  bd-d4e5f6  [P1]  Open  Feature                                   │

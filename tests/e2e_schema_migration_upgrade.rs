@@ -1,4 +1,4 @@
-//! E2E regression tests for issue #398: `br doctor migrate-schema` must be
+//! E2E regression tests for issue #398: `agl doctor migrate-schema` must be
 //! able to upgrade every schema actually shipped since v13 to the current
 //! schema — in particular schema 15 (the #388 gate-history schema from the
 //! v0.2.19-era line) and schema 16 (created by the released v0.2.19 binary),
@@ -7,7 +7,7 @@
 //!
 //! Fixture provenance (NOT synthesized `PRAGMA user_version` stamps):
 //! - `tests/fixtures/schema_migration/schema15_pre384_era.db.gz` was created
-//!   by a br binary built from commit `7c4af2a6~1` (`d1b90640`), the last
+//!   by a agl binary built from commit `7c4af2a6~1` (`d1b90640`), the last
 //!   commit with `CURRENT_SCHEMA_VERSION = 15`, by running real `init` /
 //!   `create` / `dep add` / `label add` / `comment add` / `close` / `sync
 //!   --flush-only` commands.
@@ -21,7 +21,7 @@
 
 mod common;
 
-use beads_rust::franken_sync::{Connection, SqliteValue};
+use agent_ledger::franken_sync::{Connection, SqliteValue};
 use common::cli::{BrWorkspace, extract_json_payload, run_br};
 use flate2::read::GzDecoder;
 use serde_json::Value;
@@ -225,7 +225,7 @@ fn missing_wal_index_live_peer_prevents_recovery() {
     let wal_path = workspace.root.join(".beads/beads.db-wal");
     let main_before = fs::read(&db_path).unwrap();
     let wal_before = fs::read(&wal_path).unwrap();
-    let _peer = beads_rust::sync::DatabaseOpenerLease::register(&db_path).unwrap();
+    let _peer = agent_ledger::sync::DatabaseOpenerLease::register(&db_path).unwrap();
     let list = run_br(&workspace, ["list", "--json"], "peer_refusal");
     assert!(!list.status.success());
     assert!(format!("{}{}", list.stdout, list.stderr).contains("sole opener"));
@@ -374,7 +374,7 @@ fn upgrade_fixture_end_to_end(
     expected_from: u64,
     expected_issue_total: u64,
 ) {
-    let target = u32::try_from(beads_rust::storage::schema::CURRENT_SCHEMA_VERSION).unwrap();
+    let target = u32::try_from(agent_ledger::storage::schema::CURRENT_SCHEMA_VERSION).unwrap();
     let workspace = BrWorkspace::new();
     install_fixture_workspace(&workspace, db_gz, issues, config);
     let db_path = workspace.root.join(".beads").join("beads.db");
@@ -399,7 +399,7 @@ fn upgrade_fixture_end_to_end(
     );
     assert!(
         stats.stderr.contains("migrate-schema heal"),
-        "{label}: the fallback warning must name `br doctor migrate-schema heal`; got: {}",
+        "{label}: the fallback warning must name `agl doctor migrate-schema heal`; got: {}",
         stats.stderr
     );
     serde_json::from_str::<Value>(&extract_json_payload(&stats.stdout))
@@ -789,7 +789,7 @@ fn e2e_migrate_schema_refuses_unsupported_core_shapes_before_issuing_a_token() {
 
 /// mcp_agent_mail's br-2hpuk: after `ALTER TABLE ADD COLUMN` on a table whose
 /// first column aliases the rowid, FrankenSQLite decoded the shorter
-/// pre-existing records shifted by one column. br's migrations append
+/// pre-existing records shifted by one column. agl's migrations append
 /// columns the same way, so pin the engine's reading of such rows.
 #[test]
 fn engine_reads_rows_written_before_add_column() {

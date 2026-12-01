@@ -1132,7 +1132,7 @@ fn ready_cli_priority_p_format() {
 // ============================================================================
 
 /// jsgu AC: full CLI round-trip for the priority-ordering contract. Creates
-/// issues at P0/P1/P2/P3 in REVERSE priority order, runs `br ready --json`,
+/// issues at P0/P1/P2/P3 in REVERSE priority order, runs `agl ready --json`,
 /// asserts hybrid ordering invariant (high-tier P0/P1 before low-tier P2+).
 #[test]
 fn e2e_ready_with_mixed_priority_high_tier_first() {
@@ -1163,7 +1163,7 @@ fn e2e_ready_with_mixed_priority_high_tier_first() {
     }
 
     let out = run_br(&workspace, ["ready", "--json"], "ready");
-    assert!(out.status.success(), "br ready failed: {}", out.stderr);
+    assert!(out.status.success(), "agl ready failed: {}", out.stderr);
     let issues: Vec<Value> =
         serde_json::from_str(out.stdout.trim()).expect("ready json must parse");
 
@@ -1206,7 +1206,7 @@ fn e2e_ready_with_mixed_priority_high_tier_first() {
     eprintln!("  [PASS] hybrid ordering invariant holds via CLI");
 }
 
-/// jsgu AC: invariant — `br ready --json` MUST NEVER return duplicate IDs,
+/// jsgu AC: invariant — `agl ready --json` MUST NEVER return duplicate IDs,
 /// regardless of how many fixtures share priority/created_at.
 #[test]
 fn e2e_ready_returns_no_duplicate_ids() {
@@ -1227,7 +1227,7 @@ fn e2e_ready_returns_no_duplicate_ids() {
     }
 
     let out = run_br(&workspace, ["ready", "--json"], "ready");
-    assert!(out.status.success(), "br ready failed");
+    assert!(out.status.success(), "agl ready failed");
     let issues: Vec<Value> = serde_json::from_str(out.stdout.trim()).expect("must parse");
     assert_eq!(issues.len(), 6, "all 6 should be ready");
 
@@ -1244,7 +1244,7 @@ fn e2e_ready_returns_no_duplicate_ids() {
     eprintln!("  [PASS] all 6 IDs unique");
 }
 
-/// #354: write a `.beads/policy.yaml` ready group and assert `br ready --json`
+/// #354: write a `.beads/policy.yaml` ready group and assert `agl ready --json`
 /// honors it end-to-end (config surface → CLI → query → JSON parity).
 fn write_policy(workspace: &BrWorkspace, yaml: &str) {
     let policy_path = workspace.root.join(".beads").join("policy.yaml");
@@ -1414,9 +1414,9 @@ fn ready_strict_rejects_out_of_vocab_group_e2e() {
 
 #[test]
 fn ready_cli_text_truncation_emits_showing_note() {
-    // #356: when `br ready --limit N` hides ready rows, the text surface must
+    // #356: when `agl ready --limit N` hides ready rows, the text surface must
     // print a "Showing N of M" note (on stderr) instead of silently truncating
-    // — mirroring `br list` and the MCP ready surface (issue #91).
+    // — mirroring `agl list` and the MCP ready surface (issue #91).
     let _log = common::test_log("ready_cli_text_truncation_emits_showing_note");
     let (workspace, _ids) = setup_workspace_with_issues(); // 5 ready issues
 
@@ -1461,7 +1461,7 @@ fn ready_cli_no_note_when_limit_covers_all() {
 
 #[test]
 fn ready_cli_quiet_suppresses_truncation_note() {
-    // `--quiet` must suppress the truncation note, matching `br list`.
+    // `--quiet` must suppress the truncation note, matching `agl list`.
     let _log = common::test_log("ready_cli_quiet_suppresses_truncation_note");
     let (workspace, _ids) = setup_workspace_with_issues(); // 5 ready issues
 

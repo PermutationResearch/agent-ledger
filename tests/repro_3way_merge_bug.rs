@@ -8,7 +8,7 @@
 
 mod common;
 
-use beads_rust::storage::SqliteStorage;
+use agent_ledger::storage::SqliteStorage;
 use common::cli::{BrRun, BrWorkspace, run_br};
 use serde_json::{Value, json};
 use std::fs;
@@ -332,7 +332,7 @@ fn stored_merge_state(workspace: &BrWorkspace) -> (Vec<u8>, Value) {
     let storage = SqliteStorage::open(&workspace.root.join(".beads/beads.db"))
         .expect("open merge fixture database");
     let mut issues = Vec::new();
-    beads_rust::sync::export_to_writer(&storage, &mut issues).expect("snapshot all stored issues");
+    agent_ledger::sync::export_to_writer(&storage, &mut issues).expect("snapshot all stored issues");
     let events = serde_json::to_value(storage.get_all_events(1000).expect("read fixture events"))
         .expect("serialize fixture events");
     (issues, events)

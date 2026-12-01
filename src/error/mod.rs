@@ -1,4 +1,4 @@
-//! Error types and handling for `beads_rust`.
+//! Error types and handling for `agent_ledger`.
 //!
 //! This module provides structured errors that match the classic bd
 //! behavior for JSON error output compatibility.
@@ -24,19 +24,19 @@ use thiserror::Error;
 /// progress)"): a WAL index (`beads.db-shm`) the engine must rebuild before
 /// it reads, which a read-only open cannot do.
 ///
-/// Read-only commands read a private snapshot for the index shapes br
+/// Read-only commands read a private snapshot for the index shapes agl
 /// recognizes (the zero-page index a SQLite reader leaves, #507; an index an
 /// older engine left, #521), and any command that writes rebuilds those in
 /// place. Every other refused index (a torn header, a truncated or garbled
 /// file) is rebuilt only by the explicit recovery command, which is what
 /// this names. The same wording is used wherever the error is re-worded.
 pub const WAL_INDEX_RECOVERY_REMEDIATION: &str = "The WAL index (.beads/beads.db-shm) must be \
-     rebuilt before br can read the database. Run `br doctor migrate-schema recover`: it \
+     rebuilt before agl can read the database. Run `agl doctor migrate-schema recover`: it \
      rebuilds the index, keeps the pre-recovery files under .beads/.br_recovery, and does not \
-     change issue data. If another br process is recovering the database right now, retry \
+     change issue data. If another agl process is recovering the database right now, retry \
      after it finishes.";
 
-/// Primary error type for `beads_rust` operations.
+/// Primary error type for `agent_ledger` operations.
 ///
 /// Design: Structured variants for common cases.
 #[derive(Error, Debug)]
@@ -269,7 +269,7 @@ pub enum BeadsError {
     Internal { message: String },
 
     /// Beads workspace not initialized.
-    #[error("Beads not initialized: run 'br init' first")]
+    #[error("Beads not initialized: run 'agl init' first")]
     NotInitialized,
 
     /// Already initialized.
@@ -361,9 +361,9 @@ impl BeadsError {
     pub fn reviewed_schema_migration_required(self) -> Self {
         Self::WithContext {
             context: "this command does not upgrade the tracker database; run \
-                      `br doctor migrate-schema heal` (backs up the database, then migrates or \
+                      `agl doctor migrate-schema heal` (backs up the database, then migrates or \
                       rebuilds it from issues.jsonl, keeping database-only issues), or review \
-                      `br doctor migrate-schema plan` first"
+                      `agl doctor migrate-schema plan` first"
                 .to_string(),
             source: Box::new(self),
         }
@@ -486,8 +486,8 @@ impl BeadsError {
     #[must_use]
     pub const fn suggestion(&self) -> Option<&'static str> {
         match self {
-            Self::NotInitialized => Some("Run: br init"),
-            Self::DatabaseNotFound { .. } => Some("Check path or run: br init"),
+            Self::NotInitialized => Some("Run: agl init"),
+            Self::DatabaseNotFound { .. } => Some("Check path or run: agl init"),
             Self::WriteLockTimeout {
                 retryable: true, ..
             } => Some(
@@ -524,7 +524,7 @@ impl BeadsError {
             }
             // The bypass flags exist on `close` only, and this variant is
             // raised for planning transitions too (#503): pointing a blocked
-            // `br update` at flags that subcommand does not have sent a
+            // `agl update` at flags that subcommand does not have sent a
             // reporter looking for an escape hatch that was not there, and past
             // the one that was. Name where the flags live, then name the scope
             // that actually resolves a transition gate.
@@ -532,11 +532,11 @@ impl BeadsError {
                 "Fix the violation(s) above. For a transition gate, scope the requirement in .beads/policy.yaml: \
                  workflow.required_fields takes \"from -> to\" and bare target-status keys, and \
                  acceptance_criteria_present requires the field without requiring its checklist to be complete \
-                 (acceptance_criteria requires both). `br close` additionally accepts \
+                 (acceptance_criteria requires both). `agl close` additionally accepts \
                  --bypass-policy --bypass-reason \"<text>\" when the policy allows bypass; those flags are close-only.",
             ),
             Self::WorkflowCapacityExceeded { .. } => Some(
-                "Drain the named queue before admitting fresh work; inspect it with `br list --status <status>`.",
+                "Drain the named queue before admitting fresh work; inspect it with `agl list --status <status>`.",
             ),
             Self::CommittedStateUnwitnessed { .. } => Some(
                 "Do not retry automatically. Reconcile the committed database state and authority first.",
@@ -658,8 +658,8 @@ mod tests {
     }
 
     /// #503: the suggestion on a policy refusal used to point every caller at
-    /// `--bypass-policy --bypass-reason`, which exist only on `br close`. A
-    /// blocked `br update` transition was therefore told to pass flags that
+    /// `--bypass-policy --bypass-reason`, which exist only on `agl close`. A
+    /// blocked `agl update` transition was therefore told to pass flags that
     /// subcommand does not have, and not told about the scoping that actually
     /// resolves a transition gate.
     #[test]
@@ -724,7 +724,7 @@ mod tests {
                 .clone()
                 .expect("BusyRecovery must carry a next step");
             assert_eq!(hint, WAL_INDEX_RECOVERY_REMEDIATION);
-            assert!(hint.contains("br doctor migrate-schema recover"), "{hint}");
+            assert!(hint.contains("agl doctor migrate-schema recover"), "{hint}");
             let human = structured.to_human(false);
             assert!(
                 human.contains("Hint: The WAL index (.beads/beads.db-shm)"),
@@ -751,7 +751,7 @@ mod tests {
     #[test]
     fn test_suggestion() {
         let err = BeadsError::NotInitialized;
-        assert_eq!(err.suggestion(), Some("Run: br init"));
+        assert_eq!(err.suggestion(), Some("Run: agl init"));
 
         let err = BeadsError::AmbiguousId {
             partial: "bd-a".to_string(),

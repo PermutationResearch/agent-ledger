@@ -613,7 +613,7 @@ fn e2e_audit_coordination_records_and_labels_incident() {
             "coordination",
             "--stdin",
             "--command",
-            "br coordination status --json",
+            "agl coordination status --json",
             "--json",
         ],
         &snapshot.to_string(),
@@ -650,7 +650,7 @@ fn e2e_audit_coordination_records_and_labels_incident() {
     assert_eq!(entries[0]["extra"]["suggested_action"], "inspect_mail");
     assert_eq!(
         entries[0]["extra"]["command"],
-        "br coordination status --json"
+        "agl coordination status --json"
     );
 
     let label = run_br(

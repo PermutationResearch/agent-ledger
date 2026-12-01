@@ -294,7 +294,7 @@ struct DoctorRepairSession {
 impl DoctorRepairSession {
     /// Build a fresh session rooted at `repo_root`. Creates
     /// `<repo_root>/.doctor/runs/<run-id>/` (or the
-    /// `BR_DOCTOR_RUNS_DIR` override) and seats a `MutateContext` with the
+    /// `AGL_DOCTOR_RUNS_DIR` override) and seats a `MutateContext` with the
     /// default `.beads/` + `.doctor/` capabilities, plus the explicit root
     /// `.gitignore` path so the gitignore fixer can use the chokepoint
     /// without widening write_scopes to the entire repo root.
@@ -330,7 +330,7 @@ impl DoctorRepairSession {
     /// directly (e.g., VACUUM, REINDEX, blocked-cache rebuild). The
     /// helper snapshots each target verbatim into the run-dir BEFORE
     /// the closure runs and appends a `legacy_op` line to
-    /// `actions.jsonl` per target AFTER, so `br doctor undo` can still
+    /// `actions.jsonl` per target AFTER, so `agl doctor undo` can still
     /// restore the pre-mutation bytes from `<run-dir>/backups/`.
     ///
     /// The legacy closure does whatever in-place SQL or rename work the
@@ -666,7 +666,7 @@ fn emit_concurrency_lost(beads_dir: &Path, err: &BeadsError, ctx: &OutputContext
     } else {
         ctx.error(&format!(
             "Refusing {operation}: workspace write lock at {} is held by another process. \
-             Wait for the other br invocation to finish or pass --lock-timeout to wait longer. \
+             Wait for the other agl invocation to finish or pass --lock-timeout to wait longer. \
              Underlying error: {detail}",
             lock_path.display()
         ));
@@ -743,7 +743,7 @@ fn refuse_doctor_mutation_if_merge_pending(
         Ok(None) if DatabaseAdmissionHint::probe(db_path).is_poisoned_wal_index() => {
             let hint = DatabaseAdmissionHint::PoisonedWalIndex;
             let reason = "the derived WAL index is in the initialized-zero-page state (GH #507); \
-                          doctor mutation fails closed until `br doctor migrate-schema recover` \
+                          doctor mutation fails closed until `agl doctor migrate-schema recover` \
                           rebuilds it. Preserve the WAL"
                 .to_string();
             let mut evidence = serde_json::json!({
@@ -759,7 +759,7 @@ fn refuse_doctor_mutation_if_merge_pending(
         Ok(None) => return,
         Ok(Some(state)) => {
             let reason = format!(
-                "{}; only `br sync --merge` may reconcile this state before generic doctor mutation",
+                "{}; only `agl sync --merge` may reconcile this state before generic doctor mutation",
                 state.diagnostic
             );
             let evidence = serde_json::json!({
@@ -768,7 +768,7 @@ fn refuse_doctor_mutation_if_merge_pending(
                 "pending": true,
                 "state": state,
                 "database_path": db_path.display().to_string(),
-                "remediation": "Run `br sync --merge`, verify that it clears the pending receipt, then rerun the requested doctor operation."
+                "remediation": "Run `agl sync --merge`, verify that it clears the pending receipt, then rerun the requested doctor operation."
             });
             (reason, evidence)
         }
@@ -784,13 +784,13 @@ fn refuse_doctor_mutation_if_merge_pending(
                 format!(
                     "could not prove that no sync merge is pending ({error}); doctor mutation \
                      fails closed because the derived WAL index is poisoned. Preserve the WAL \
-                     and run `br doctor migrate-schema recover`"
+                     and run `agl doctor migrate-schema recover`"
                 )
             } else if hint.is_stale_wal_index() {
                 format!(
                     "could not prove that no sync merge is pending ({error}); doctor mutation \
                      fails closed because the derived WAL index is stale. Preserve the WAL and \
-                     run `br doctor migrate-schema recover`"
+                     run `agl doctor migrate-schema recover`"
                 )
             } else if hint.is_specific() {
                 format!(
@@ -802,7 +802,7 @@ fn refuse_doctor_mutation_if_merge_pending(
                 format!(
                     "could not prove that no sync merge is pending ({error}); doctor mutation \
                      fails closed because the engine will not read through the WAL index. \
-                     Preserve the WAL and run `br doctor migrate-schema recover`"
+                     Preserve the WAL and run `agl doctor migrate-schema recover`"
                 )
             } else {
                 format!(
@@ -818,7 +818,7 @@ fn refuse_doctor_mutation_if_merge_pending(
                 "remediation": remediation.unwrap_or_else(|| if error.is_busy_recovery() {
                     crate::error::WAL_INDEX_RECOVERY_REMEDIATION.to_string()
                 } else {
-                    "Restore read-only access to the database family and rerun `br doctor` before attempting repair.".to_string()
+                    "Restore read-only access to the database family and rerun `agl doctor` before attempting repair.".to_string()
                 }),
             });
             merge_json_object(&mut evidence, hint.json_details());
@@ -905,7 +905,7 @@ fn inject_finding_id(details: Option<serde_json::Value>, fm: &'static str) -> se
 /// to `fm-<subsystem>-<slug>` FM identifiers from the Phase-1
 /// archaeology in `/data/projects/beads_rust__doctor_workspace/analysis/
 /// failure_modes/`. Pass-3 (gap item #3, `diagnostic_specificity`):
-/// agents reading `br doctor --json` get the human check name today,
+/// agents reading `agl doctor --json` get the human check name today,
 /// but no stable cross-pass identifier they can pin tooling to. This
 /// table is the bridge — the capabilities envelope advertises the
 /// mapping so consumers can translate either way.
@@ -1220,7 +1220,7 @@ pub fn inspect_pending_sync_merge_under_authority(
 /// inspection cannot classify the family — so doctor fell into its generic arm
 /// and told operators to "restore read-only access to the database family".
 /// Read access was never the problem, and the one command that recovers the
-/// tracker (`br doctor migrate-schema`) was named nowhere; it had to be found
+/// tracker (`agl doctor migrate-schema`) was named nowhere; it had to be found
 /// by reading `--help`. The checkpointed header still carries the
 /// pre-migration version, because the new one is in the WAL that never got
 /// checkpointed, so a single engine-free header read separates the cases.
@@ -1273,22 +1273,22 @@ impl StalledMigrationHint {
             Self::Migratable(found) => Some(format!(
                 "The checkpointed database header is still at schema {found} while this binary \
                  expects {CURRENT_SCHEMA_VERSION}, so a schema migration is unfinished — read \
-                 access is not the problem. Run `br doctor migrate-schema plan`, then \
-                 `br doctor migrate-schema apply --plan-token <token>` using the token that plan \
+                 access is not the problem. Run `agl doctor migrate-schema plan`, then \
+                 `agl doctor migrate-schema apply --plan-token <token>` using the token that plan \
                  prints; `plan` re-reads the effective version and says so if no migration is \
-                 actually needed. Do not run generic `br doctor --repair` first: it rebuilds from \
+                 actually needed. Do not run generic `agl doctor --repair` first: it rebuilds from \
                  JSONL and cannot finish a migration."
             )),
             Self::TooOld(found) => Some(format!(
                 "The database header is at schema {found}, which predates the reviewed migration \
-                 range ({}), so `br doctor migrate-schema` will refuse it. Recreate the workspace \
-                 from its JSONL export instead: `br init` in a fresh directory, then `br import`.",
+                 range ({}), so `agl doctor migrate-schema` will refuse it. Recreate the workspace \
+                 from its JSONL export instead: `agl init` in a fresh directory, then `agl import`.",
                 reviewed_migration_source_versions_display()
             )),
             Self::NewerThanBinary(found) => Some(format!(
                 "The database header is at schema {found}, newer than the \
                  {CURRENT_SCHEMA_VERSION} this binary supports, so it was written by a newer \
-                 `br`. Upgrade with `br upgrade` rather than repairing — an older binary must not \
+                 `agl`. Upgrade with `agl upgrade` rather than repairing — an older binary must not \
                  migrate a newer database."
             )),
             Self::Indeterminate => None,
@@ -1340,23 +1340,23 @@ impl DatabaseAdmissionHint {
             Self::PoisonedWalIndex => Some(
                 "The database and WAL are present, but the derived WAL index is in the known \
                  initialized-zero-page poison state from GitHub #507. Preserve the complete \
-                 database family and run `br doctor migrate-schema recover`; that command \
+                 database family and run `agl doctor migrate-schema recover`; that command \
                  retains the poisoned index as evidence and requires the main database and WAL \
                  to come out unchanged (when the WAL holds frames it first rehearses on a \
                  private copy of the whole family). If the database also has corrupt indexes, recovery \
-                 says so and `br doctor --repair-indexes` then rebuilds them. Do not run \
-                 generic `br doctor --repair` or delete the WAL: committed records may exist \
+                 says so and `agl doctor --repair-indexes` then rebuilds them. Do not run \
+                 generic `agl doctor --repair` or delete the WAL: committed records may exist \
                  only in WAL."
                     .to_string(),
             ),
             Self::StaleWalIndex => Some(
                 "The database and WAL are intact, but the derived WAL index (`-shm`) was left by \
                  an engine that did not maintain it (br 0.6.0 or earlier) and no read-only open \
-                 can use it. Any ordinary br command that writes or auto-imports rebuilds it \
-                 automatically; to do it explicitly, close other br processes and run \
-                 `br doctor migrate-schema recover`, which keeps the complete pre-recovery family \
+                 can use it. Any ordinary agl command that writes or auto-imports rebuilds it \
+                 automatically; to do it explicitly, close other agl processes and run \
+                 `agl doctor migrate-schema recover`, which keeps the complete pre-recovery family \
                  under .beads/.br_recovery. If the database also has corrupt indexes, recovery \
-                 says so and `br doctor --repair-indexes` then rebuilds them. Do not delete the \
+                 says so and `agl doctor --repair-indexes` then rebuilds them. Do not delete the \
                  WAL."
                     .to_string(),
             ),
@@ -1370,14 +1370,14 @@ impl DatabaseAdmissionHint {
             Self::PoisonedWalIndex => serde_json::json!({
                 "wal_index_state": "initialized_zero_page_poison",
                 "wal_index_recovery": "explicit",
-                "recovery_command": "br doctor migrate-schema recover",
+                "recovery_command": "agl doctor migrate-schema recover",
                 "generic_repair_safe": false,
                 "schema_state": "independent_of_schema_version",
             }),
             Self::StaleWalIndex => serde_json::json!({
                 "wal_index_state": "stale_foreign_engine_index",
                 "wal_index_recovery": "automatic",
-                "recovery_command": "br doctor migrate-schema recover",
+                "recovery_command": "agl doctor migrate-schema recover",
                 "generic_repair_safe": false,
                 "schema_state": "independent_of_schema_version",
             }),
@@ -1434,7 +1434,7 @@ fn check_pending_sync_merge(db_path: &Path, checks: &mut Vec<CheckResult>) {
                 Some(serde_json::json!({
                     "pending": true,
                     "state": state,
-                    "remediation": "Run `br sync --merge` to validate and resume the exact pending merge. Do not run generic repair, import, flush, or tracker mutation commands first."
+                    "remediation": "Run `agl sync --merge` to validate and resume the exact pending merge. Do not run generic repair, import, flush, or tracker mutation commands first."
                 })),
             );
         }
@@ -1447,7 +1447,7 @@ fn check_pending_sync_merge(db_path: &Path, checks: &mut Vec<CheckResult>) {
             let mut details = serde_json::json!({
                 "pending": "unknown",
                 "database_path": db_path.display().to_string(),
-                "remediation": hint.remediation().unwrap_or_else(|| "Restore read-only access to the database family, then rerun `br doctor`. Mutating commands must remain disabled until pending merge state can be inspected.".to_string()),
+                "remediation": hint.remediation().unwrap_or_else(|| "Restore read-only access to the database family, then rerun `agl doctor`. Mutating commands must remain disabled until pending merge state can be inspected.".to_string()),
             });
             merge_json_object(&mut details, hint.json_details());
             let message = if hint.is_poisoned_wal_index() {
@@ -2264,7 +2264,7 @@ fn is_benign_post_rebuild_finding(check: &CheckResult) -> bool {
         return false;
     }
     match check.name.as_str() {
-        // `br_path_dupes` reports the host's $PATH shape (two `br` installs).
+        // `br_path_dupes` reports the host's $PATH shape (two `agl` installs).
         // A database rebuild cannot change $PATH, so treating the warning as
         // a verification failure made `--repair` exit 7 on dual-install
         // hosts even when the rebuilt database was fully healthy
@@ -2540,7 +2540,7 @@ fn repair_outcome_message_from_parts(
 /// they are reported separately rather than both as "appended" (GitHub #501).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum InnerGitignoreFix {
-    /// The file was absent; written from the canonical `br init` template.
+    /// The file was absent; written from the canonical `agl init` template.
     Created,
     /// The file existed but lacked patterns, which were appended.
     Appended,
@@ -2875,7 +2875,7 @@ fn inspect_database_sidecars(db_path: &Path) -> Result<SidecarInspection> {
         // reads through it directly (fsqlite GH#431); its first commit does
         // not, so writing commands still rebuild it first.
         inspection.informational_findings.push(format!(
-            "SHM WAL index at {} is the empty index stock SQLite leaves after reading the tracker (GH #507 shape); read-only commands read through it, the next ordinary br command rebuilds it, or run `br doctor migrate-schema recover`",
+            "SHM WAL index at {} is the empty index stock SQLite leaves after reading the tracker (GH #507 shape); read-only commands read through it, the next ordinary agl command rebuilds it, or run `agl doctor migrate-schema recover`",
             PathBuf::from(format!("{}-shm", db_path.to_string_lossy())).display()
         ));
     } else if shm_kind.is_regular_file()
@@ -2886,7 +2886,7 @@ fn inspect_database_sidecars(db_path: &Path) -> Result<SidecarInspection> {
         // beside a WAL that holds frames). Reads work through a private
         // snapshot; say what rebuilds it.
         inspection.informational_findings.push(format!(
-            "SHM WAL index at {} is in the initialized zero-page state (GH #507); read-only commands read a private snapshot, the next ordinary br command rebuilds it, or run `br doctor migrate-schema recover`",
+            "SHM WAL index at {} is in the initialized zero-page state (GH #507); read-only commands read a private snapshot, the next ordinary agl command rebuilds it, or run `agl doctor migrate-schema recover`",
             PathBuf::from(format!("{}-shm", db_path.to_string_lossy())).display()
         ));
     } else if shm_kind.is_regular_file()
@@ -2899,7 +2899,7 @@ fn inspect_database_sidecars(db_path: &Path) -> Result<SidecarInspection> {
         // writable open rebuilds it (GH #521). Ordinary commands do that on
         // their own; say so instead of calling the file inert.
         inspection.informational_findings.push(format!(
-            "SHM WAL index at {} is stale (left by an engine that did not maintain it, such as br 0.6.0); the next ordinary br command rebuilds it, or run `br doctor migrate-schema recover`",
+            "SHM WAL index at {} is stale (left by an engine that did not maintain it, such as br 0.6.0); the next ordinary agl command rebuilds it, or run `agl doctor migrate-schema recover`",
             PathBuf::from(format!("{}-shm", db_path.to_string_lossy())).display()
         ));
     } else if shm_kind.is_regular_file() && wal_kind.is_regular_file() {
@@ -3059,7 +3059,7 @@ fn check_namespace_identity(db_path: &Path, checks: &mut Vec<CheckResult>) -> bo
                     checks,
                     NAME,
                     if matched { CheckStatus::Ok } else { CheckStatus::Error },
-                    (!matched).then(|| "Database identity differs from its persistent namespace sidecars (foreign sidecar family). Preserve the main database and every sidecar, including WAL and journal files: they may contain committed data for the displaced database. Stop all writers, capture `br doctor --bundle <path> --include-db`, and validate the authoritative family before operator-directed recovery. No automatic repair is offered.".to_string()),
+                    (!matched).then(|| "Database identity differs from its persistent namespace sidecars (foreign sidecar family). Preserve the main database and every sidecar, including WAL and journal files: they may contain committed data for the displaced database. Stop all writers, capture `agl doctor --bundle <path> --include-db`, and validate the authoritative family before operator-directed recovery. No automatic repair is offered.".to_string()),
                     Some(serde_json::json!({
                         "state": if matched { "matched" } else { "mismatch" },
                         "database": db_path, "sidecars": sidecars,
@@ -3326,14 +3326,14 @@ fn recovery_artifacts_for_db_family(beads_dir: &Path, db_path: &Path) -> Result<
 const RECOVERY_AGED_TTL_DAYS: u64 = 30;
 
 /// Upper bound on filesystem entries visited while sizing foreign debris, so a
-/// pathological tree cannot make `br doctor` slow. Reaching it sets
+/// pathological tree cannot make `agl doctor` slow. Reaching it sets
 /// `truncated`, and the reported byte count becomes a lower bound.
 const FOREIGN_DEBRIS_SCAN_LIMIT: usize = 4096;
 
 /// `beads_rust-jwrr`: recovery copies left inside `.beads/` by something other
 /// than br.
 ///
-/// br writes exactly two directories — `.br_recovery/` and `.br_history/` —
+/// agl writes exactly two directories — `.br_recovery/` and `.br_history/` —
 /// and never copies a directory tree. But `.beads/` accumulates manual backups
 /// from other tools and from ad-hoc agent sessions, with names like
 /// `recovery_<TS>`, `recovery_snapshot_<TS>`, `snapshot_<TS>`,
@@ -3342,11 +3342,11 @@ const FOREIGN_DEBRIS_SCAN_LIMIT: usize = 4096;
 /// trees nest and compound; one observed workspace reached gigabytes against a
 /// database of tens of megabytes.
 ///
-/// br cannot safely remove any of it — it did not create it and cannot know
+/// agl cannot safely remove any of it — it did not create it and cannot know
 /// what it is — so this is reported for the operator to act on and is never
 /// auto-repaired.
 fn is_foreign_recovery_debris_dir_name(name: &str) -> bool {
-    // br's own state directories are `.br_recovery` and `.br_history`; never
+    // agl's own state directories are `.br_recovery` and `.br_history`; never
     // report those as foreign.
     if name.starts_with(".br_") {
         return false;
@@ -3438,8 +3438,8 @@ fn scan_foreign_recovery_debris(beads_dir: &Path, db_path: &Path) -> Result<Fore
 
 /// Report foreign recovery debris as an **informational** `Ok` check.
 ///
-/// Deliberately not a warning: br did not create these artifacts, cannot
-/// classify them, and must not make `br doctor` exit non-zero — breaking a CI
+/// Deliberately not a warning: agl did not create these artifacts, cannot
+/// classify them, and must not make `agl doctor` exit non-zero — breaking a CI
 /// gate — over leftovers from a different tool in an otherwise healthy
 /// workspace. The finding still appears in the human report and in `--json`,
 /// which is what the operator needs to reclaim the space themselves.
@@ -3463,7 +3463,7 @@ fn check_foreign_recovery_debris(
     let approx = if found.truncated { "at least " } else { "" };
     let message = format!(
         "{} foreign recovery artifact(s) in .beads/ were not created by br \
-         ({} director{}, {} file(s), {approx}{:.1} MB); br will not remove them",
+         ({} director{}, {} file(s), {approx}{:.1} MB); agl will not remove them",
         found.directories.len() + found.files.len(),
         found.directories.len(),
         if found.directories.len() == 1 {
@@ -3488,7 +3488,7 @@ fn check_foreign_recovery_debris(
             "bytes": found.bytes,
             "bytes_are_lower_bound": found.truncated,
             "remediation": "Inspect with `du -sh .beads/*` and remove what you \
-                            no longer need. br never created these and will \
+                            no longer need. agl never created these and will \
                             not delete them.",
             "finding_id": "fm-state_files-recovery-artifacts-orphaned",
         })),
@@ -3816,7 +3816,7 @@ fn repair_database_from_jsonl_after_preflight(
     // retains every known capture failure for the repair report while
     // allowing this explicit repair to restore readable state. Without this,
     // repair would silently wipe any tombstone the user deleted but had not yet
-    // flushed to JSONL (same hazard that `br sync --import-only
+    // flushed to JSONL (same hazard that `agl sync --import-only
     // --rebuild` preserves via snapshot/restore) and any creation or
     // edit that had not yet been flushed (GitHub #394), since the
     // rebuild only replays what's in the JSONL.
@@ -4115,8 +4115,8 @@ fn jsonl_rebuild_root_error(err: &BeadsError) -> &BeadsError {
 /// or locked — not because anything is wrong with the JSONL.
 ///
 /// The engine surfaces this as `unable to open database file`
-/// ([`FrankenError::CannotOpen`]) when a second `br` process, an editor plugin,
-/// or an MCP `br serve` session already holds the workspace. Matching on the
+/// ([`FrankenError::CannotOpen`]) when a second `agl` process, an editor plugin,
+/// or an MCP `agl serve` session already holds the workspace. Matching on the
 /// variants rather than on message text keeps this stable across engine
 /// wording changes.
 fn is_database_unavailable_failure(err: &BeadsError) -> bool {
@@ -4170,8 +4170,8 @@ fn jsonl_rebuild_failure_message(err: &BeadsError) -> String {
         return format!(
             "Repair import failed: {err}. \
              The database could not be opened for writing — the JSONL is not implicated. \
-             Another process most likely holds this workspace: close other `br` \
-             invocations and any MCP `br serve` session, check `.beads/.write.lock`, \
+             Another process most likely holds this workspace: close other `agl` \
+             invocations and any MCP `agl serve` session, check `.beads/.write.lock`, \
              then retry."
         );
     }
@@ -4184,7 +4184,7 @@ fn jsonl_rebuild_failure_message(err: &BeadsError) -> String {
     }
     format!(
         "Repair import failed: {err}. \
-         Preserve the recovery files and re-run `br doctor --json` to inspect \
+         Preserve the recovery files and re-run `agl doctor --json` to inspect \
          the current state before retrying."
     )
 }
@@ -4744,7 +4744,7 @@ fn print_report(report: &DoctorReport, ctx: &OutputContext) -> Result<()> {
 }
 
 fn print_report_plain(report: &DoctorReport) {
-    println!("br doctor");
+    println!("agl doctor");
     if let Some(health) = &report.workspace_health {
         println!("HEALTH workspace: {health}");
     }
@@ -4970,7 +4970,7 @@ fn required_schema_checks(conn: &Connection, checks: &mut Vec<CheckResult>) -> R
 }
 
 /// Operator guidance appended to an integrity finding that names an index.
-const INDEX_INTEGRITY_REPAIR_HINT: &str = "if the damage is confined to indexes, `br doctor \
+const INDEX_INTEGRITY_REPAIR_HINT: &str = "if the damage is confined to indexes, `agl doctor \
      --repair-indexes` rebuilds them after taking a snapshot and restores it if the rebuild fails";
 
 /// The message for a failed integrity check: the diagnostics, plus the index
@@ -5080,7 +5080,7 @@ fn latest_metadata_value(conn: &Connection, key: &str) -> Option<String> {
 /// Compares the value of `metadata.jsonl_content_hash` (the cached
 /// top-level JSONL fingerprint) against the current
 /// `compute_jsonl_hash(jsonl_path)`. The JSONL on disk is authoritative;
-/// the cache is derived. A mismatch means a `br sync` write completed
+/// the cache is derived. A mismatch means a `agl sync` write completed
 /// but did not finalize the cache update (or an external edit landed
 /// without notifying the cache).
 ///
@@ -5145,8 +5145,8 @@ fn check_export_hash_cache_divergence(
 /// workspace has drifted. When the database and the live JSONL are
 /// verifiably in sync (stored `jsonl_content_hash` matches the computed
 /// hash and no issues are marked dirty) — the exact evidence
-/// `br sync --status` uses to print "In sync" — the anchor is fully
-/// derivable from the live JSONL and the next `br sync --flush-only` (or
+/// `agl sync --status` uses to print "In sync" — the anchor is fully
+/// derivable from the live JSONL and the next `agl sync --flush-only` (or
 /// merge) rewrites it, so this check reports Ok instead of contradicting
 /// sync's healthy verdict. When the workspace is NOT verifiably in sync,
 /// the Warn stays and now names the exact recovery command.
@@ -5173,7 +5173,7 @@ fn check_base_jsonl_missing_post_flush(
     match last_export {
         Some(stamp) if !stamp.is_empty() => {
             if workspace_verifiably_in_sync(conn, jsonl_path) {
-                // DB and JSONL agree (`br sync --status` would say
+                // DB and JSONL agree (`agl sync --status` would say
                 // "In sync"), so nothing is lost: the anchor is derivable
                 // from the live JSONL and the next flush/merge recreates it.
                 push_check(
@@ -5181,7 +5181,7 @@ fn check_base_jsonl_missing_post_flush(
                     "base_jsonl.missing_post_flush",
                     CheckStatus::Ok,
                     Some(
-                        "Merge anchor absent, but database and JSONL are in sync; the next `br sync --flush-only` recreates it"
+                        "Merge anchor absent, but database and JSONL are in sync; the next `agl sync --flush-only` recreates it"
                             .to_string(),
                     ),
                     Some(serde_json::json!({
@@ -5197,7 +5197,7 @@ fn check_base_jsonl_missing_post_flush(
                 "base_jsonl.missing_post_flush",
                 CheckStatus::Warn,
                 Some(format!(
-                    "Merge anchor {} is missing despite metadata.last_export_time={stamp}, and the workspace is not verifiably in sync — run `br sync --flush-only` to reconcile and regenerate it",
+                    "Merge anchor {} is missing despite metadata.last_export_time={stamp}, and the workspace is not verifiably in sync — run `agl sync --flush-only` to reconcile and regenerate it",
                     anchor.display()
                 )),
                 Some(serde_json::json!({
@@ -5221,7 +5221,7 @@ fn check_base_jsonl_missing_post_flush(
 }
 
 /// Whether the workspace passes the same in-sync evidence that
-/// `br sync --status` uses for its "In sync" verdict: the live JSONL exists,
+/// `agl sync --status` uses for its "In sync" verdict: the live JSONL exists,
 /// its computed content hash matches the cached `metadata.jsonl_content_hash`,
 /// and no issues are marked dirty (pending re-export). Conservative on any
 /// read failure: returns `false` so callers keep warning rather than
@@ -5278,7 +5278,7 @@ const CRLF_SCAN_PREFIX_BYTES: usize = 64 * 1024;
 /// ~4MB; a much larger WAL means checkpoint hasn't run (long-running
 /// read snapshot blocking, or a peer process holding the WAL open).
 /// Detect-only — operators can run `PRAGMA wal_checkpoint(TRUNCATE)`
-/// manually, or `br doctor --repair-indexes` (which checkpoints as
+/// manually, or `agl doctor --repair-indexes` (which checkpoints as
 /// a side effect).
 const WAL_OVERSIZED_BYTES: u64 = 32 * 1024 * 1024;
 
@@ -5392,7 +5392,7 @@ fn check_wal_oversized(db_path: &Path, checks: &mut Vec<CheckResult>) {
                 "path": path.display().to_string(),
                 "size_bytes": bytes,
                 "threshold_bytes": WAL_OVERSIZED_BYTES,
-                "remediation": "Run `br doctor --repair --only fm-state_files-wal-oversized` or manually run `PRAGMA wal_checkpoint(TRUNCATE)` against the selected SQLite database",
+                "remediation": "Run `agl doctor --repair --only fm-state_files-wal-oversized` or manually run `PRAGMA wal_checkpoint(TRUNCATE)` against the selected SQLite database",
             })),
         );
     } else {
@@ -5514,7 +5514,7 @@ fn checkpoint_wal_truncate(
             .ok_or_else(|| {
                 BeadsError::SyncConflict {
             message:
-                "WAL truncation requires a verified sole opener; close peer br processes and retry"
+                "WAL truncation requires a verified sole opener; close peer agl processes and retry"
                     .to_string(),
         }
             })?;
@@ -5754,7 +5754,7 @@ fn check_db_bloat_vs_jsonl(
                 "jsonl_bytes": jsonl_bytes,
                 "ratio": db_bytes / jsonl_bytes,
                 "threshold": DB_BLOAT_RATIO_THRESHOLD,
-                "remediation": "Run `VACUUM` against the selected SQLite database or run `br doctor --repair` if integrity warnings are present",
+                "remediation": "Run `VACUUM` against the selected SQLite database or run `agl doctor --repair` if integrity warnings are present",
             })),
         );
     } else {
@@ -5816,7 +5816,7 @@ fn check_jsonl_utf8_bom(jsonl_path: Option<&Path>, checks: &mut Vec<CheckResult>
             )),
             Some(serde_json::json!({
                 "path": path.display().to_string(),
-                "remediation": "`br doctor --repair` strips the BOM when the selected JSONL is inside the workspace; otherwise strip it manually",
+                "remediation": "`agl doctor --repair` strips the BOM when the selected JSONL is inside the workspace; otherwise strip it manually",
             })),
         );
     } else {
@@ -6090,7 +6090,7 @@ fn check_jsonl_trailing_newline(jsonl_path: Option<&Path>, checks: &mut Vec<Chec
             Some(serde_json::json!({
                 "path": path.display().to_string(),
                 "last_byte": last[0],
-                "remediation": "`br doctor --repair` will append a single newline when the selected JSONL is inside the workspace; otherwise append one manually",
+                "remediation": "`agl doctor --repair` will append a single newline when the selected JSONL is inside the workspace; otherwise append one manually",
             })),
         );
     }
@@ -6189,13 +6189,13 @@ fn fix_jsonl_trailing_newline_if_warned(
 /// `fm-state_files-br-history-grows-unbounded`.
 ///
 /// Warns when `.beads/.br_history/` accumulates more than
-/// `BR_HISTORY_SNAPSHOT_THRESHOLD` snapshot files. The history dir
+/// `AGL_HISTORY_SNAPSHOT_THRESHOLD` snapshot files. The history dir
 /// stores point-in-time JSONL snapshots that operators rarely
 /// inspect, but they consume inodes and slow directory listing.
 ///
 /// Detect-only — pruning history risks data loss; operator decides
 /// whether/how to compact.
-const BR_HISTORY_SNAPSHOT_THRESHOLD: usize = 100;
+const AGL_HISTORY_SNAPSHOT_THRESHOLD: usize = 100;
 
 fn check_br_history_size(beads_dir: &Path, checks: &mut Vec<CheckResult>) {
     let history = beads_dir.join(".br_history");
@@ -6220,7 +6220,7 @@ fn check_br_history_size(beads_dir: &Path, checks: &mut Vec<CheckResult>) {
         }
     };
     let snapshot_count = backups.len();
-    if snapshot_count > BR_HISTORY_SNAPSHOT_THRESHOLD {
+    if snapshot_count > AGL_HISTORY_SNAPSHOT_THRESHOLD {
         push_check(
             checks,
             "br_history.size",
@@ -6233,8 +6233,8 @@ fn check_br_history_size(beads_dir: &Path, checks: &mut Vec<CheckResult>) {
             Some(serde_json::json!({
                 "history_dir": history.display().to_string(),
                 "snapshot_count": snapshot_count,
-                "threshold": BR_HISTORY_SNAPSHOT_THRESHOLD,
-                "remediation": "Review and archive old snapshots; `br history` commands manage selectively",
+                "threshold": AGL_HISTORY_SNAPSHOT_THRESHOLD,
+                "remediation": "Review and archive old snapshots; `agl history` commands manage selectively",
             })),
         );
     } else {
@@ -6303,7 +6303,7 @@ fn check_jsonl_oversized(jsonl_path: Option<&Path>, checks: &mut Vec<CheckResult
 /// Detect-only - auto-fix is too risky: deciding which copy is
 /// canonical depends on operator intent (timestamp? content hash?
 /// dependency graph?). If SQLite is authoritative, operators can
-/// regenerate JSONL with `br sync --flush-only`; if JSONL is
+/// regenerate JSONL with `agl sync --flush-only`; if JSONL is
 /// authoritative, they must manually remove stale records before any
 /// import/rebuild.
 ///
@@ -6378,7 +6378,7 @@ fn check_jsonl_duplicate_ids(jsonl_path: Option<&Path>, checks: &mut Vec<CheckRe
             "distinct_duplicate_ids": duplicate_counts.len(),
             "total_duplicate_records": total_dup_records,
             "sample_duplicate_ids": sample_ids,
-            "remediation": "If SQLite is authoritative, run `br sync --flush-only` to regenerate JSONL; if JSONL is authoritative, edit out stale duplicate records before import/rebuild",
+            "remediation": "If SQLite is authoritative, run `agl sync --flush-only` to regenerate JSONL; if JSONL is authoritative, edit out stale duplicate records before import/rebuild",
         })),
     );
 }
@@ -6389,7 +6389,7 @@ fn check_jsonl_duplicate_ids(jsonl_path: Option<&Path>, checks: &mut Vec<CheckRe
 /// Walks `.beads/` for `*.tmp` and `*.tmp.<digits>` files left behind
 /// by interrupted atomic-rename writes. Anything older than 1 hour is
 /// almost certainly orphaned (in-flight tmps live milliseconds). Detect
-/// and repair via quarantine: `br doctor --repair` re-runs this exact
+/// and repair via quarantine: `agl doctor --repair` re-runs this exact
 /// predicate at fix time and renames matching regular files into the
 /// per-run quarantine so no bytes are deleted.
 const ORPHAN_TMP_AGE_THRESHOLD_SECS: u64 = 60 * 60;
@@ -6466,7 +6466,7 @@ fn check_orphan_tmp_files(beads_dir: &Path, checks: &mut Vec<CheckResult>) {
             Some(serde_json::json!({
                 "files": orphans,
                 "age_threshold_secs": ORPHAN_TMP_AGE_THRESHOLD_SECS,
-                "remediation": "Verify no peer process is writing, then run br doctor --repair to quarantine the tmp files",
+                "remediation": "Verify no peer process is writing, then run agl doctor --repair to quarantine the tmp files",
             })),
         );
     }
@@ -6478,8 +6478,8 @@ fn check_orphan_tmp_files(beads_dir: &Path, checks: &mut Vec<CheckResult>) {
 /// Warns when the selected JSONL export has the world-write bit
 /// (`0o002`) set. A world-writable JSONL data file is a real security
 /// concern — any local user could inject malicious issues that
-/// subsequent `br sync --flush-only` reads back into the DB.
-/// Auto-fixable via `br doctor --repair` for selected JSONL paths
+/// subsequent `agl sync --flush-only` reads back into the DB.
+/// Auto-fixable via `agl doctor --repair` for selected JSONL paths
 /// inside the workspace. On non-Unix targets this is a no-op.
 fn check_jsonl_world_writable(jsonl_path: Option<&Path>, checks: &mut Vec<CheckResult>) {
     let Some(path) = jsonl_path else {
@@ -6522,7 +6522,7 @@ fn check_jsonl_world_writable(jsonl_path: Option<&Path>, checks: &mut Vec<CheckR
                 "permissions.jsonl_world_writable",
                 CheckStatus::Warn,
                 Some(format!(
-                    "{} is world-writable (mode {:o}); anyone could inject issues that `br sync` reimports",
+                    "{} is world-writable (mode {:o}); anyone could inject issues that `agl sync` reimports",
                     path.display(),
                     mode & 0o777
                 )),
@@ -6797,7 +6797,7 @@ struct InnerGitignoreExpectation {
 ///
 /// GitHub #427: fsqlite 0.3 grew `-wal-cert`/`-wal-cert-head` durability
 /// certificates, `-fsqlite-ns-gate`/`-fsqlite-ns-use` namespace sidecars,
-/// and `br doctor migrate-schema` leaves `.<db>.schema-migration-<run>.
+/// and `agl doctor migrate-schema` leaves `.<db>.schema-migration-<run>.
 /// vacuum-*` copies. Older repositories whose `.beads/.gitignore` predates
 /// these artifacts would show them as untracked changes; doctor now
 /// actively reconciles coverage instead of only writing rules at init.
@@ -6876,7 +6876,7 @@ const INNER_GITIGNORE_EXPECTATIONS: &[InnerGitignoreExpectation] = &[
     // The whole-command write lock above is only one of the lock sidecars a
     // live workspace keeps. Every open also leaves a per-database opener lease
     // and write lock named after a content hash, so no fixed filename can
-    // cover them — `*.lock` (which the canonical `br init` template already
+    // cover them — `*.lock` (which the canonical `agl init` template already
     // carries) is what actually keeps them out of git. Without this
     // expectation a `.gitignore` holding only the other rules passes the check
     // while both lock families sit in `git status` (GitHub #501).
@@ -7062,7 +7062,7 @@ fn fix_inner_gitignore_if_warned(
     // runtime files — so a repository that had
     // lost the file would start showing those as untracked, which is the very
     // problem this check exists to prevent (GitHub #501). Write the canonical
-    // file `br init` writes instead.
+    // file `agl init` writes instead.
     let Some(existing) = existing else {
         session.set_fixer("doctor.inner_gitignore_create");
         let op = Op::WriteFile {
@@ -7129,7 +7129,7 @@ fn fix_inner_gitignore_if_warned(
 /// `fm-external_artifacts-multiple-br-in-path`.
 ///
 /// Walks `$PATH` and reports a warning when more than one executable
-/// named `br` is found. Operators with multiple installs (cargo
+/// named `agl` is found. Operators with multiple installs (cargo
 /// install, system package manager, vendored fork) can be confused
 /// about which version is actually invoked. Detect-only — resolving
 /// the ambiguity is operator-controlled (PATH ordering, removing
@@ -7183,7 +7183,7 @@ fn check_multiple_br_in_path(checks: &mut Vec<CheckResult>) {
         "br_path_dupes",
         CheckStatus::Warn,
         Some(format!(
-            "Found {} `br` executables on $PATH — operator may be confused which one runs",
+            "Found {} `agl` executables on $PATH — operator may be confused which one runs",
             binaries.len()
         )),
         Some(serde_json::json!({
@@ -7199,7 +7199,7 @@ fn check_multiple_br_in_path(checks: &mut Vec<CheckResult>) {
 /// Warns when `.beads/config.yaml` is world-readable (mode has the
 /// other-readable bit `0o004` set) AND its contents contain
 /// secret-shaped keywords (`token`, `secret`, `password`, `api_key`).
-/// Auto-fixable via `br doctor --repair` by stripping other-read and
+/// Auto-fixable via `agl doctor --repair` by stripping other-read and
 /// other-write bits while preserving owner/group permissions.
 ///
 /// On non-Unix targets the mode check is a no-op (always Ok).
@@ -7718,7 +7718,7 @@ fn check_doctor_runs_creatable(repo_root: &Path, checks: &mut Vec<CheckResult>) 
                 "doctor.runs_creatable",
                 CheckStatus::Warn,
                 Some(format!(
-                    "{} is not writable by owner (mode {:o}); next `br doctor --repair` will fail to create a per-run audit dir",
+                    "{} is not writable by owner (mode {:o}); next `agl doctor --repair` will fail to create a per-run audit dir",
                     doctor_dir.display(),
                     mode & 0o777
                 )),
@@ -7785,7 +7785,7 @@ fn check_recovery_dir_writable(db_path: &Path, beads_dir: &Path, checks: &mut Ve
                 "permissions.recovery_dir",
                 CheckStatus::Warn,
                 Some(format!(
-                    "{} is not writable by owner (mode {:o}); next `br doctor --repair` will fail to quarantine the DB family before rebuild",
+                    "{} is not writable by owner (mode {:o}); next `agl doctor --repair` will fail to quarantine the DB family before rebuild",
                     recovery_dir.display(),
                     mode & 0o777
                 )),
@@ -7811,7 +7811,7 @@ fn check_recovery_dir_writable(db_path: &Path, beads_dir: &Path, checks: &mut Ve
 /// `fm-state_files-orphaned-write-lock`.
 ///
 /// Warns when `.beads/.write.lock` exists but the current process
-/// lacks owner-write permission on it. Every mutating `br`
+/// lacks owner-write permission on it. Every mutating `agl`
 /// invocation (`create`, `update`, `close`, `sync`, `dep add`, …)
 /// must open this file `O_RDWR` and acquire an advisory lock; a
 /// missing owner-write bit makes the open fail outright with a
@@ -7864,7 +7864,7 @@ fn check_write_lock_writable(beads_dir: &Path, checks: &mut Vec<CheckResult>) {
                 "permissions.write_lock",
                 CheckStatus::Warn,
                 Some(format!(
-                    "{} is not writable by owner (mode {:o}); every mutating `br` invocation will fail to acquire the workspace lock",
+                    "{} is not writable by owner (mode {:o}); every mutating `agl` invocation will fail to acquire the workspace lock",
                     lock_path.display(),
                     mode & 0o777
                 )),
@@ -8009,7 +8009,7 @@ fn check_dirty_bitmap_divergence(conn: &Connection, checks: &mut Vec<CheckResult
         Some(serde_json::json!({
             "orphan_count": orphan_count,
             "sample_issue_ids": sample,
-            "remediation": "br doctor --repair surgically prunes orphan dirty_issues rows via chokepointed DELETE (full JSONL rebuild remains the heavy hammer alternative)",
+            "remediation": "agl doctor --repair surgically prunes orphan dirty_issues rows via chokepointed DELETE (full JSONL rebuild remains the heavy hammer alternative)",
         })),
     );
 }
@@ -8195,7 +8195,7 @@ fn check_comments_orphans(conn: &Connection, checks: &mut Vec<CheckResult>) {
         Some(serde_json::json!({
             "orphan_count": orphan_count,
             "sample_issue_ids": sample,
-            "remediation": "br doctor --repair surgically prunes orphan comments rows via chokepointed DELETE",
+            "remediation": "agl doctor --repair surgically prunes orphan comments rows via chokepointed DELETE",
         })),
     );
 }
@@ -8263,7 +8263,7 @@ fn fix_comments_orphans_if_warned(
 /// exist, but if FK enforcement was off when issues were deleted (or
 /// a partial-rebuild path bypassed the FK pragma) orphan label
 /// assignments can linger and cause confusing dangling-reference
-/// exports or `br ready --label` mis-filtering.
+/// exports or `agl ready --label` mis-filtering.
 ///
 /// Auto-fixable via [`fix_labels_orphans_if_warned`] below: mirrors
 /// cycle 29's dirty-bitmap surgical-DELETE pattern through the
@@ -8310,7 +8310,7 @@ fn check_labels_orphans(conn: &Connection, checks: &mut Vec<CheckResult>) {
         Some(serde_json::json!({
             "orphan_count": orphan_count,
             "sample_issue_ids": sample,
-            "remediation": "br doctor --repair surgically prunes orphan labels rows via chokepointed DELETE",
+            "remediation": "agl doctor --repair surgically prunes orphan labels rows via chokepointed DELETE",
         })),
     );
 }
@@ -8438,7 +8438,7 @@ fn check_dependencies_orphans(conn: &Connection, checks: &mut Vec<CheckResult>) 
         Some(serde_json::json!({
             "orphan_count": orphan_count,
             "sample_edges": sample,
-            "remediation": "br doctor --repair surgically prunes orphan dependencies rows via chokepointed DELETE (external depends_on_id refs are preserved)",
+            "remediation": "agl doctor --repair surgically prunes orphan dependencies rows via chokepointed DELETE (external depends_on_id refs are preserved)",
         })),
     );
 }
@@ -8581,7 +8581,7 @@ fn check_suspect_close_reasons(conn: &Connection, checks: &mut Vec<CheckResult>)
     ];
 
     // Query closed beads' id, close_reason, labels (joined as ASCII-unit-
-    // separated, since `br update --add-label` rejects this character so
+    // separated, since `agl update --add-label` rejects this character so
     // it can never appear inside a label and is a safe split delimiter).
     // GROUP_CONCAT separator can't contain commas in case a label ever
     // does — the validator forbids commas today, but we don't want to
@@ -8773,7 +8773,7 @@ fn check_workflow_statuses(conn: &Connection, beads_dir: &Path, checks: &mut Vec
         CheckStatus::Warn,
         Some(format!(
             "{count} issue(s) have a status outside the strict workflow set ({}). \
-             Update each with `br update <id> --status <allowed>`.",
+             Update each with `agl update <id> --status <allowed>`.",
             workflow.allowed_list()
         )),
         Some(serde_json::json!({
@@ -9325,7 +9325,7 @@ fn integrity_check_messages(rows: &[Vec<SqliteValue>]) -> Vec<String> {
 
 /// Classify a stuck merge artifact filename for the `jsonl.merge_artifacts`
 /// details payload (beads_rust#344/#328): `.left.jsonl` / `.right.jsonl`
-/// variants are the local/remote halves of an interrupted `br sync --merge`;
+/// variants are the local/remote halves of an interrupted `agl sync --merge`;
 /// any other `.base.jsonl` variant (the canonical `beads.base.jsonl` anchor
 /// is excluded before this runs) is a stale base snapshot.
 fn merge_artifact_kind(name: &str) -> &'static str {
@@ -9352,7 +9352,7 @@ fn check_merge_artifacts(
             continue;
         };
         // `beads.base.jsonl` is the canonical 3-way merge anchor written
-        // by `br sync --merge` (see sync/mod.rs:5035). It is NOT a stuck
+        // by `agl sync --merge` (see sync/mod.rs:5035). It is NOT a stuck
         // temp artifact — the fixer and detector must both treat it as
         // protected so a clean workspace doesn't get falsely flagged.
         if name == "beads.base.jsonl" {
@@ -9389,8 +9389,8 @@ fn check_merge_artifacts(
                 "artifacts": artifacts,
                 "canonical_jsonl": canonical_jsonl.display().to_string(),
                 "recovery": [
-                    { "kind": "quarantine", "command": "br doctor --repair" },
-                    { "kind": "undo", "command": "br doctor undo <run-id>" },
+                    { "kind": "quarantine", "command": "agl doctor --repair" },
+                    { "kind": "undo", "command": "agl doctor undo <run-id>" },
                 ],
             })),
         );
@@ -9401,7 +9401,7 @@ fn check_merge_artifacts(
 /// Pass-5 cycle 4: detector for `fm-state_files-base-jsonl-missing-or-stale`.
 ///
 /// The `.beads/beads.base.jsonl` file is the canonical 3-way merge anchor
-/// `br sync --merge` reads when reconciling a remote with a local
+/// `agl sync --merge` reads when reconciling a remote with a local
 /// workspace. The pass-1 archaeology covers three failure shapes:
 /// (a) symlinked anchor (security risk — an attacker shape per
 ///     git_sha:401c0495);
@@ -9443,7 +9443,7 @@ fn check_base_jsonl(beads_dir: &Path, checks: &mut Vec<CheckResult>) {
 
     // (a) Symlink → reject outright. Symlinked merge anchors are an
     // attacker shape: a malicious actor could point the anchor at any
-    // file on disk and `br sync --merge` would diff against it.
+    // file on disk and `agl sync --merge` would diff against it.
     if meta.file_type().is_symlink() {
         push_check(
             checks,
@@ -9510,7 +9510,7 @@ fn check_base_jsonl(beads_dir: &Path, checks: &mut Vec<CheckResult>) {
 ///
 /// The detector is intentionally NARROWER than the full pass-1 spec (it
 /// does not surface version/key/witness/semantic drift). Those cases
-/// auto-recover on the next normal br invocation and would be noisy to
+/// auto-recover on the next normal agl invocation and would be noisy to
 /// flag. Corrupt-on-disk is the case the operator can't recover from
 /// without intervention.
 fn check_startup_cache(
@@ -9559,7 +9559,7 @@ fn check_startup_cache(
 }
 
 /// Check whether the project root `.gitignore` contains a pattern that would
-/// hide `.beads/.gitignore`, preventing git from reading br's ignore rules.
+/// hide `.beads/.gitignore`, preventing git from reading agl's ignore rules.
 /// This commonly happens during bd-to-br migration where the old `.gitignore`
 /// included patterns like `.beads/`, `.beads/*`, or `.beads/.gitignore`.
 fn check_root_gitignore(beads_dir: &Path, checks: &mut Vec<CheckResult>) {
@@ -9598,7 +9598,7 @@ fn check_root_gitignore(beads_dir: &Path, checks: &mut Vec<CheckResult>) {
             "gitignore.beads_inner",
             CheckStatus::Warn,
             Some(format!(
-                "Root .gitignore excludes .beads/.gitignore — br's ignore rules are ineffective. \
+                "Root .gitignore excludes .beads/.gitignore — agl's ignore rules are ineffective. \
                  Remove the offending line(s) from .gitignore to fix: {}",
                 offending.join(", ")
             )),
@@ -9613,7 +9613,7 @@ fn check_root_gitignore(beads_dir: &Path, checks: &mut Vec<CheckResult>) {
 /// Explicit informational detector: check whether Git tracks beads runtime files
 /// (databases, WALs, lock files, sidecars).
 ///
-/// Designed per beads_rust-9uavz: shipping as Warn would turn br doctor red
+/// Designed per beads_rust-9uavz: shipping as Warn would turn agl doctor red
 /// in 32 affected repos at once and break agent workflows gating on doctor ok (#292).
 /// It reports as Informational Ok with tracked count and file paths so operators and
 /// agents see the warning in details without failing doctor.
@@ -9637,7 +9637,7 @@ fn check_git_tracked_runtime_files(
                 "git.tracked_runtime_files",
                 CheckStatus::Ok,
                 Some(format!(
-                    "Git tracks {count} beads DB runtime file(s) under .beads/ (run `br vcs-status --runtime-files` for details)"
+                    "Git tracks {count} beads DB runtime file(s) under .beads/ (run `agl vcs-status --runtime-files` for details)"
                 )),
                 Some(serde_json::json!({
                     "inspected": true,
@@ -9665,7 +9665,7 @@ fn check_git_tracked_runtime_files(
                 "git.tracked_runtime_files",
                 CheckStatus::Ok,
                 Some(
-                    "Git runtime-file inventory is unavailable; run `br vcs-status --runtime-files --json` for details"
+                    "Git runtime-file inventory is unavailable; run `agl vcs-status --runtime-files --json` for details"
                         .to_string(),
                 ),
                 Some(serde_json::json!({
@@ -9678,7 +9678,7 @@ fn check_git_tracked_runtime_files(
 
 /// Detector: `.beads/routes.jsonl` parses cleanly and every line carries a
 /// non-empty `prefix` + `path`. Routes are used by route-aware commands
-/// (`br show`, `br update`, `br dep`, etc.) to dispatch cross-workspace
+/// (`agl show`, `agl update`, `agl dep`, etc.) to dispatch cross-workspace
 /// operations; one malformed line silently breaks every routed command.
 ///
 /// This is the FM `fm-routes_external-routes-jsonl-corrupt` (P1) detector
@@ -9810,7 +9810,7 @@ fn check_routes_jsonl(beads_dir: &Path, checks: &mut Vec<CheckResult>) {
 ///
 /// `routes_jsonl` validates the shape of each line. This companion check follows
 /// the same resolution rules as routed commands so stale project paths and broken
-/// redirects show up during `br doctor` instead of only when an agent tries to
+/// redirects show up during `agl doctor` instead of only when an agent tries to
 /// operate on a routed issue.
 fn check_routes_targets_resolve(beads_dir: &Path, checks: &mut Vec<CheckResult>) {
     let route_sources = doctor_route_sources(beads_dir);
@@ -10152,7 +10152,7 @@ fn rust_log_default_volume() -> RustLogVolume {
 ///   on perfectly fine setups.
 /// - No probe-write (a probe write would technically be a side
 ///   effect; the spec calls for a future `Op::ProbeOnly` chokepoint
-///   channel we have not yet shipped — `beads_rust-probe-only` is the
+///   channel we have not yet shipped — `agent_ledger-probe-only` is the
 ///   tracking work).
 #[cfg(unix)]
 fn check_permissions_beads_dir(beads_dir: &Path, checks: &mut Vec<CheckResult>) {
@@ -10264,8 +10264,8 @@ fn flatten_yaml_keys(value: &serde_yml::Value, prefix: &str, out: &mut Vec<Strin
     }
 }
 
-/// `config.unknown_keys`: every leaf key in `.beads/config.yaml` that no br
-/// getter reads. `br config set` accepts any key, so stale docs (`id.prefix`,
+/// `config.unknown_keys`: every leaf key in `.beads/config.yaml` that no agl
+/// getter reads. `agl config set` accepts any key, so stale docs (`id.prefix`,
 /// `defaults.priority`) produce files that look configured and change
 /// nothing; this check names each such key and the nearest real one.
 fn check_config_unknown_keys(beads_dir: &Path, checks: &mut Vec<CheckResult>) {
@@ -10306,7 +10306,7 @@ fn check_config_unknown_keys(beads_dir: &Path, checks: &mut Vec<CheckResult>) {
         NAME,
         CheckStatus::Warn,
         Some(format!(
-            "config.yaml sets {} key(s) br does not read: {listed} (run `br config schema` for the keys it honors)",
+            "config.yaml sets {} key(s) agl does not read: {listed} (run `agl config schema` for the keys it honors)",
             unknown.len()
         )),
         Some(serde_json::json!({
@@ -10354,7 +10354,7 @@ fn check_policy_unknown_keys(beads_dir: &Path, checks: &mut Vec<CheckResult>) {
 
 /// Detector: `.beads/config.yaml` parses cleanly as YAML. Pass-1
 /// archaeology filed `fm-configs-yaml-malformed` (P1): a malformed
-/// project config short-circuits every `br` invocation at startup
+/// project config short-circuits every `agl` invocation at startup
 /// with an opaque error and no localization. The doctor surfaces the
 /// parse error with line/column context so the operator can fix it
 /// without grepping unfamiliar code paths.
@@ -10435,7 +10435,7 @@ fn check_config_yaml(beads_dir: &Path, checks: &mut Vec<CheckResult>) {
         Err(err) => {
             // serde_yml's Display includes line/col when available; the
             // doctor exposes the raw message so operators don't have to
-            // re-run `br` themselves to see it.
+            // re-run `agl` themselves to see it.
             push_check(
                 checks,
                 "config.yaml",
@@ -10461,7 +10461,7 @@ fn check_config_yaml(beads_dir: &Path, checks: &mut Vec<CheckResult>) {
 /// `database` / `jsonl_export` targets exist on disk. Pass-1
 /// archaeology filed `fm-configs-metadata-json-stale` (P1):
 /// `metadata.json` drifts from the on-disk DB+JSONL filenames after
-/// renames / bd-migration tools / direct edits, leaving br's path
+/// renames / bd-migration tools / direct edits, leaving agl's path
 /// resolution and the disk state out of sync.
 ///
 /// Detect-only. The doctor never rewrites `metadata.json` because
@@ -10469,7 +10469,7 @@ fn check_config_yaml(beads_dir: &Path, checks: &mut Vec<CheckResult>) {
 /// the metadata or the on-disk files to be authoritative.
 ///
 /// Status mapping:
-/// - `ok` — file missing (br treats as defaults) OR file parses AND
+/// - `ok` — file missing (agl treats as defaults) OR file parses AND
 ///   every explicitly declared non-empty `database` / `jsonl_export`
 ///   target resolves to an existing file.
 /// - `warn` — file exists but is malformed JSON, has the wrong top-level
@@ -10515,7 +10515,7 @@ fn push_metadata_json_missing(checks: &mut Vec<CheckResult>) {
         "metadata.json",
         CheckStatus::Ok,
         Some(
-            "No .beads/metadata.json present (br uses defaults: beads.db + issues.jsonl)"
+            "No .beads/metadata.json present (agl uses defaults: beads.db + issues.jsonl)"
                 .to_string(),
         ),
         None,
@@ -10576,7 +10576,7 @@ fn push_metadata_json_empty(metadata_path: &Path, checks: &mut Vec<CheckResult>)
             "path": metadata_path.display().to_string(),
             "reason": "empty_file",
             "recommended_fix": format!(
-                "Either delete {} so br uses defaults, or write a valid JSON object.",
+                "Either delete {} so agl uses defaults, or write a valid JSON object.",
                 metadata_path.display(),
             ),
         })),
@@ -10724,18 +10724,18 @@ fn push_metadata_json_drift(
     );
 }
 
-/// Detector: the running `br` binary's compile-time
+/// Detector: the running `agl` binary's compile-time
 /// `CARGO_PKG_VERSION` matches the `version` field of any `Cargo.toml`
-/// whose `[package].name == "beads_rust"` reachable upward from
+/// whose `[package].name == "agent_ledger"` reachable upward from
 /// `beads_dir`. Pass-1 archaeology filed
 /// `fm-external_artifacts-binary-version-mismatch` (P1): an operator
-/// rebuilds br in-tree but a stale older binary remains on PATH,
+/// rebuilds agl in-tree but a stale older binary remains on PATH,
 /// silently producing different output than the source-tree expects.
 ///
 /// Detect-only and conservative. The doctor cannot replace its own
-/// running binary; that is `br upgrade`'s job. We only emit a warn
+/// running binary; that is `agl upgrade`'s job. We only emit a warn
 /// when:
-///   1. A reachable `Cargo.toml` declares `name = "beads_rust"`.
+///   1. A reachable `Cargo.toml` declares `name = "agent_ledger"`.
 ///   2. Its `version` field parses as a valid semver.
 ///   3. The running binary's `CARGO_PKG_VERSION` parses as semver.
 ///   4. The tree-version is STRICTLY GREATER than the binary-version
@@ -10750,12 +10750,12 @@ fn push_metadata_json_drift(
 ///   detector / spec).
 /// - No GitHub-latest-release comparison (offline-by-default skill
 ///   policy; live network calls would be opt-in via `--online`).
-/// - If no `beads_rust` Cargo.toml is reachable, the detector emits
+/// - If no `agent_ledger` Cargo.toml is reachable, the detector emits
 ///   `ok` with `not_in_beads_rust_repo: true` — the common operator
-///   case is running br outside its own source tree.
+///   case is running agl outside its own source tree.
 ///
 /// Status mapping:
-/// - `ok` — versions match, OR no reachable beads_rust Cargo.toml,
+/// - `ok` — versions match, OR no reachable agent_ledger Cargo.toml,
 ///   OR either version is unparseable (silent — the operator's
 ///   tree may be using a non-semver tag).
 /// - `warn` — tree version > binary version. Surfaces both
@@ -10765,14 +10765,14 @@ fn check_binary_version_mismatch(beads_dir: &Path, checks: &mut Vec<CheckResult>
     let binary_version_str = env!("CARGO_PKG_VERSION");
 
     // Walk upward from beads_dir.parent() looking for a Cargo.toml
-    // whose [package].name == "beads_rust".
+    // whose [package].name == "agent_ledger".
     let Some(repo_root) = find_beads_rust_repo_root(beads_dir) else {
         push_check(
             checks,
             "binary_version",
             CheckStatus::Ok,
             Some(format!(
-                "Running br {binary_version_str}; no beads_rust Cargo.toml reachable from .beads/ — not flagging"
+                "Running br {binary_version_str}; no agent_ledger Cargo.toml reachable from .beads/ — not flagging"
             )),
             Some(serde_json::json!({
                 "binary_version": binary_version_str,
@@ -10790,7 +10790,7 @@ fn check_binary_version_mismatch(beads_dir: &Path, checks: &mut Vec<CheckResult>
             "binary_version",
             CheckStatus::Ok,
             Some(format!(
-                "Running br {binary_version_str}; beads_rust Cargo.toml at {} has no readable version",
+                "Running br {binary_version_str}; agent_ledger Cargo.toml at {} has no readable version",
                 cargo_toml_path.display(),
             )),
             Some(serde_json::json!({
@@ -10832,7 +10832,7 @@ fn check_binary_version_mismatch(beads_dir: &Path, checks: &mut Vec<CheckResult>
             "binary_version",
             CheckStatus::Warn,
             Some(format!(
-                "Running br {binary_version_str} but beads_rust Cargo.toml at {} declares {tree_version_str}. \
+                "Running br {binary_version_str} but agent_ledger Cargo.toml at {} declares {tree_version_str}. \
                  Rebuild + reinstall to pick up the newer tree.",
                 cargo_toml_path.display(),
             )),
@@ -10868,12 +10868,12 @@ fn check_binary_version_mismatch(beads_dir: &Path, checks: &mut Vec<CheckResult>
 
 /// Walk upward from `start` looking for the containing Rust package.
 /// Returns its root only when the nearest package-bearing `Cargo.toml`
-/// declares `[package].name == "beads_rust"`.
+/// declares `[package].name == "agent_ledger"`.
 ///
 /// A manifest for another package is a repository boundary, even when that
-/// package happens to live somewhere below a beads_rust checkout (for example,
+/// package happens to live somewhere below a agent_ledger checkout (for example,
 /// a test fixture rooted under `target/`). Continuing beyond that boundary can
-/// misidentify an unrelated workspace as beads_rust and emit a false version
+/// misidentify an unrelated workspace as agent_ledger and emit a false version
 /// mismatch warning. Workspace-only manifests have no package identity, so the
 /// search may continue past them. The walk is bounded at 32 levels to avoid
 /// pathological symlink loops.
@@ -10882,7 +10882,7 @@ fn find_beads_rust_repo_root(start: &Path) -> Option<PathBuf> {
     for _ in 0..32 {
         let candidate = current.join("Cargo.toml");
         if let Some(name) = read_cargo_toml_package_name(&candidate) {
-            return (name == "beads_rust").then_some(current);
+            return (name == "agent_ledger").then_some(current);
         }
         let parent = current.parent()?;
         if parent == current {
@@ -10949,9 +10949,9 @@ fn parse_cargo_toml_package_field(body: &str, field: &str) -> Option<String> {
 }
 
 /// Default staleness threshold for `.beads/.write.lock`. A lock file
-/// whose mtime is older than this with no live `br` process around is
+/// whose mtime is older than this with no live `agl` process around is
 /// almost certainly an orphan from a crashed writer. Operator can
-/// override via `BR_DOCTOR_STALE_LOCK_THRESHOLD_SECS`.
+/// override via `AGL_DOCTOR_STALE_LOCK_THRESHOLD_SECS`.
 ///
 /// 300 seconds is generous: the longest legitimate write transactions
 /// (DB rebuild from JSONL, full VACUUM) complete in well under a
@@ -11117,7 +11117,7 @@ fn push_write_lock_non_file(lock_path: &Path, meta: &fs::Metadata, checks: &mut 
             ".beads/.write.lock is a {kind}, not a regular file; a symlinked or otherwise \
              non-regular lock node silently relocates or breaks workspace mutual exclusion. \
              Verify no live writer is running, then move the node aside manually — \
-             br never modifies the lock node itself; the next mutating call recreates a \
+             agl never modifies the lock node itself; the next mutating call recreates a \
              regular lock file"
         )),
         Some(serde_json::json!({
@@ -11129,7 +11129,7 @@ fn push_write_lock_non_file(lock_path: &Path, meta: &fs::Metadata, checks: &mut 
 }
 
 fn stale_lock_threshold_secs() -> u64 {
-    std::env::var("BR_DOCTOR_STALE_LOCK_THRESHOLD_SECS")
+    std::env::var("AGL_DOCTOR_STALE_LOCK_THRESHOLD_SECS")
         .ok()
         .and_then(|s| s.parse::<u64>().ok())
         .unwrap_or(DEFAULT_STALE_LOCK_THRESHOLD_SECS)
@@ -11260,7 +11260,7 @@ fn push_write_lock_stale_unprobed(
             "reason": "stale_mtime",
             "probe": "failed",
             "investigate_holders": "lsof -- .beads/.write.lock; pgrep -af 'br ' | grep -v doctor | grep -v grep",
-            "env_override": "BR_DOCTOR_STALE_LOCK_THRESHOLD_SECS",
+            "env_override": "AGL_DOCTOR_STALE_LOCK_THRESHOLD_SECS",
         })),
     );
 }
@@ -11812,7 +11812,7 @@ fn fix_export_hash_cache_divergence_if_warned(
 ///
 /// Scope of this cycle: SYMLINK case only. The stale-anchor case stays
 /// detect-only because regenerating the anchor is operationally what
-/// `br sync --flush-only` already does — having the doctor duplicate
+/// `agl sync --flush-only` already does — having the doctor duplicate
 /// that behavior would add a second authoritative path for the same
 /// derivation, complicating the chokepoint's "fix did not eliminate
 /// the finding" verify step under partial filesystems.
@@ -11888,7 +11888,7 @@ fn fix_base_jsonl_symlink_if_warned(
 /// When the doctor's `base_jsonl` check warns with `details.kind ==
 /// "stale"`, regenerate `.beads/beads.base.jsonl` from the current
 /// `.beads/issues.jsonl` bytes via [`chokepoint::mutate(Op::WriteFile)`].
-/// This is exactly what `br sync --flush-only` produces as a side
+/// This is exactly what `agl sync --flush-only` produces as a side
 /// effect of a clean export; the doctor surfaces it as a named repair
 /// so operators don't need to remember which sync command rewrites
 /// the merge anchor.
@@ -12834,11 +12834,11 @@ fn check_sync_metadata(
             // same advisory severity as the pending-export direction so
             // the two drift directions are consistent.
             //
-            // Exception: a *fresh* workspace (`br init`) leaves an empty
+            // Exception: a *fresh* workspace (`agl init`) leaves an empty
             // `issues.jsonl` whose mtime trails the DB's last_export, so
             // `jsonl_newer` reads true even though there is nothing to
             // import (the empty JSONL and an empty DB agree). Flagging
-            // that as Warn would make `br doctor` exit non-zero on a
+            // that as Warn would make `agl doctor` exit non-zero on a
             // brand-new, perfectly healthy workspace. Only Warn when the
             // JSONL actually carries importable content; the benign
             // empty-JSONL case stays Ok with a clarifying message.
@@ -12892,7 +12892,7 @@ fn check_sync_metadata(
     }
 }
 
-/// Recovery handler for `br doctor --repair-indexes` (beads_rust#288).
+/// Recovery handler for `agl doctor --repair-indexes` (beads_rust#288).
 ///
 /// Walks every user index attached to the `issues` table family and
 /// runs `REINDEX "<name>"` inside a single transaction with a verbatim
@@ -12900,7 +12900,7 @@ fn check_sync_metadata(
 /// (which is `--rebuild` in disguise, destructive on the tombstone
 /// preservation contract): this path mutates only the index B-trees,
 /// never issue rows. Operators reach for this when
-/// `PRAGMA integrity_check` returns ok but `br doctor` reports
+/// `PRAGMA integrity_check` returns ok but `agl doctor` reports
 /// "index <name> contains rowid N for a table row that does not
 /// satisfy the partial index predicate" — that's older SQLite not
 /// validating partial predicates on `integrity_check`.
@@ -12980,7 +12980,7 @@ fn execute_repair_indexes(
             .ok_or_else(|| {
                 BeadsError::SyncConflict {
             message:
-                "index repair requires a verified sole opener; close peer br processes and retry"
+                "index repair requires a verified sole opener; close peer agl processes and retry"
                     .to_string(),
         }
             })?;
@@ -13393,7 +13393,7 @@ fn collect_doctor_report_for_cli(
     )
 }
 
-/// What `br doctor explain` observed for one check when it ran the flat
+/// What `agl doctor explain` observed for one check when it ran the flat
 /// doctor checks against the discovered workspace.
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "snake_case")]
@@ -13402,14 +13402,14 @@ pub(crate) enum ExplainObservation {
     NoWorkspace,
     /// The checks ran but none carried this name or finding id.
     NotObserved,
-    /// The check ran; this is its result exactly as `br doctor --json` reports it.
+    /// The check ran; this is its result exactly as `agl doctor --json` reports it.
     Check(serde_json::Value),
 }
 
 /// Run the flat doctor checks (never `--repair`) and return the check whose
 /// name is `check_name` or whose details carry `finding_id`.
 ///
-/// Used by `br doctor explain`, which must describe the workspace as it is
+/// Used by `agl doctor explain`, which must describe the workspace as it is
 /// now: ordinary doctor runs do not persist a report (only `--repair` runs
 /// create a run directory), so the checks are re-executed rather than read
 /// from disk.
@@ -13485,7 +13485,7 @@ fn collect_doctor_report_with_mode_and_db_override(
     check_db_sidecar_modes(&paths.db_path, &mut checks);
     // Pass-5 cycle 11: world-readable config.yaml containing secrets.
     check_config_yaml_secret_mode(beads_dir, &mut checks);
-    // Pass-5 cycle 12: multiple `br` binaries on $PATH (env-based,
+    // Pass-5 cycle 12: multiple `agl` binaries on $PATH (env-based,
     // not workspace-scoped).
     check_multiple_br_in_path(&mut checks);
     // Pass-5 cycle 13: .beads/.gitignore present + expected patterns.
@@ -13508,7 +13508,7 @@ fn collect_doctor_report_with_mode_and_db_override(
     check_startup_cache(beads_dir, db_override, &mut checks);
     // A committed merge is a durable saga, not a generic corruption class.
     // Surface it before any ordinary DB/JSONL consistency findings so
-    // operators know that only `br sync --merge` may advance the state.
+    // operators know that only `agl sync --merge` may advance the state.
     // This check still runs in `--no-db` mode because a JSONL-only rewrite
     // could otherwise overwrite the pending merge's expected artifact.
     if live_database_inspectable {
@@ -13675,14 +13675,14 @@ fn inspect_doctor_jsonl(
 ///   (or a template, which never gates ready work).
 ///   #432: an issue whose blockers all completed is the benign steady state,
 ///   not a defect — it is reported `Ok` with details, split into `ready`
-///   (satisfies every `br ready` condition derivable from the record) and
+///   (satisfies every `agl ready` condition derivable from the record) and
 ///   `excluded` (deliberately kept off the ready queue: claimed, deferred,
 ///   pinned, ephemeral/wisp, template, custom status, parent-child
 ///   hierarchy — with the reason named). The one derivable inconsistency —
 ///   status still `blocked` while nothing gates the issue any more — is
 ///   reported `Warn` (`stale_blocked`).
 ///
-/// Readiness mirrors the blocked cache `br ready` reads once this JSONL is
+/// Readiness mirrors the blocked cache `agl ready` reads once this JSONL is
 /// imported (`SqliteStorage::compute_blocked_issues_map_impl`): template
 /// targets never gate, a blocked parent blocks every descendant, and an epic
 /// is blocked by its open children. A dangling target does not gate, because
@@ -13692,9 +13692,9 @@ fn inspect_doctor_jsonl(
 /// not make it ready.
 ///
 /// "Open" here means non-terminal (not `closed`/`tombstone`) and non-draft —
-/// the same work-surface notion `br ready` uses. Blocking edge types are the
+/// the same work-surface notion `agl ready` uses. Blocking edge types are the
 /// model's canonical blocking set (`DependencyType::is_blocking`). External
-/// targets (`external:` prefix) are not treated as dead, since `br` cannot
+/// targets (`external:` prefix) are not treated as dead, since `agl` cannot
 /// know their state.
 ///
 /// The `Ok`-with-details shape follows the established `db.sidecars` /
@@ -13726,7 +13726,7 @@ fn check_dependency_graph_jsonl(path: &Path, checks: &mut Vec<CheckResult>) {
 
     // A blocker is "live" (still blocking) when it exists AND is non-terminal.
     // A blocker is "dead" when its target is terminal OR absent (and not an
-    // external ref, whose state `br` cannot resolve). #432: the two dead
+    // external ref, whose state `agl` cannot resolve). #432: the two dead
     // states are opposite conditions — a present-but-terminal blocker is a
     // SATISFIED dependency (the normal end of completed work), while an
     // absent one is a DANGLING edge (points at nothing) — so classify rather
@@ -13831,7 +13831,7 @@ fn check_dependency_graph_jsonl(path: &Path, checks: &mut Vec<CheckResult>) {
 /// #432: classification of a dead blocking edge's target.
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum BlockerFate {
-    /// Present and non-terminal (or an `external:` ref br cannot resolve) —
+    /// Present and non-terminal (or an `external:` ref agl cannot resolve) —
     /// still a real blocker.
     Live,
     /// Present and closed/tombstoned — the dependency was satisfied. Benign.
@@ -13846,11 +13846,11 @@ enum BlockerFate {
 
 /// #432: a fully-unblocked open issue plus its readiness classification,
 /// derived purely from fields on the already-deserialized record (the same
-/// conditions `br ready` applies, minus the blocked cache — which is exactly
+/// conditions `agl ready` applies, minus the blocked cache — which is exactly
 /// what the graph audit has just recomputed as empty).
 struct FullyUnblockedIssue {
     id: String,
-    /// Reasons this issue is deliberately excluded from `br ready` despite
+    /// Reasons this issue is deliberately excluded from `agl ready` despite
     /// having no live blockers (claimed, deferred, pinned, ...). Empty =
     /// the issue satisfies every derivable ready condition.
     excluded_reasons: Vec<&'static str>,
@@ -13862,12 +13862,12 @@ struct FullyUnblockedIssue {
 }
 
 /// Issue ids the blocked cache would consider blocked once this JSONL is
-/// imported, so the doctor's readiness verdict cannot drift from `br ready`.
+/// imported, so the doctor's readiness verdict cannot drift from `agl ready`.
 /// Mirrors `SqliteStorage::compute_blocked_issues_map_impl`:
 ///
 /// 1. direct `blocks`/`conditional-blocks`/`waits-for` blockers gate when the
 ///    target is present and neither terminal nor a template, or is an
-///    `external:` ref (unresolved externals block `br ready` — fail closed).
+///    `external:` ref (unresolved externals block `agl ready` — fail closed).
 ///    A missing local target does not gate: import drops dependency rows
 ///    whose target is absent, so the database never sees the edge;
 /// 2. a directly or transitively blocked parent blocks every local
@@ -13990,7 +13990,7 @@ fn classify_fully_unblocked(
     if hierarchy_gated {
         excluded_reasons.push("blocked through the parent-child hierarchy");
     }
-    // A persisted `blocked` status is stale only when nothing `br ready`
+    // A persisted `blocked` status is stale only when nothing `agl ready`
     // honors still gates the issue: an inherited or epic-rollup blocker keeps
     // the status truthful, and a template is never ready-work.
     let stale_blocked = stale_blocked && !hierarchy_gated && !issue.is_template;
@@ -14044,8 +14044,8 @@ fn emit_dead_closed_blocking_edges(
     }
     if dangling_edge_issue_ids.is_empty() {
         // Every dead edge is a satisfied dependency — benign steady state.
-        // Do NOT recommend `br dep remove` here: satisfied edges are project
-        // history (`br dep tree` displays them), and closing work regenerates
+        // Do NOT recommend `agl dep remove` here: satisfied edges are project
+        // history (`agl dep tree` displays them), and closing work regenerates
         // the state (#432, and the #426 bulk-delete incident).
         push_check(
             checks,
@@ -14077,7 +14077,7 @@ fn emit_dead_closed_blocking_edges(
             "count": dead_edge_issues.len(),
             "issues": dead_edge_issues,
             "dangling_count": dangling_edge_issue_ids.len(),
-            "remediation": "Remove or update the dangling `blocks`/dependency edges (e.g. `br dep remove`) so each blocker reflects an existing issue. Edges whose blockers are merely closed (`satisfied_blockers`) are history and should be left alone.",
+            "remediation": "Remove or update the dangling `blocks`/dependency edges (e.g. `agl dep remove`) so each blocker reflects an existing issue. Edges whose blockers are merely closed (`satisfied_blockers`) are history and should be left alone.",
         })),
     );
 }
@@ -14151,7 +14151,7 @@ fn emit_fully_unblocked_open(
         map.insert(
             "remediation".to_string(),
             serde_json::Value::String(
-                "These issues have status `blocked` but no live blocker or parent-child gate remains — update their status (e.g. `br update <id> --status open`) so they surface as ready.".to_string(),
+                "These issues have status `blocked` but no live blocker or parent-child gate remains — update their status (e.g. `agl update <id> --status open`) so they surface as ready.".to_string(),
             ),
         );
     }
@@ -14175,7 +14175,7 @@ fn emit_fully_unblocked_open(
 /// touch the WAL-index only inside the reader-mark array. The unit test that
 /// pins this contract only runs in CI; this check runs it against the engine
 /// and database actually installed, so an engine bump that starts writing on
-/// open shows up in `br doctor` instead of in a user's corrupted workspace.
+/// open shows up in `agl doctor` instead of in a user's corrupted workspace.
 /// Warn-level because the probe runs on a copy and never on the caller's
 /// database.
 fn check_read_only_open_observational(db_path: &Path, checks: &mut Vec<CheckResult>) -> Result<()> {
@@ -14481,7 +14481,7 @@ pub fn execute(args: &DoctorArgs, cli: &config::CliOverrides, ctx: &OutputContex
             &mut checks,
             "beads_dir",
             CheckStatus::Error,
-            Some("Missing .beads directory (run `br init`)".to_string()),
+            Some("Missing .beads directory (run `agl init`)".to_string()),
             None,
         );
         let report = DoctorReport {
@@ -14493,8 +14493,8 @@ pub fn execute(args: &DoctorArgs, cli: &config::CliOverrides, ctx: &OutputContex
         print_report(&report, ctx)?;
         // Phase 10 cold-prober finding (`beads_rust-s7nx`): missing
         // .beads/ is the canonical `no_input` (66) condition per the
-        // documented exit-code dictionary. `br doctor health` already
-        // returns 66 for this case; the flat `br doctor` path used to
+        // documented exit-code dictionary. `agl doctor health` already
+        // returns 66 for this case; the flat `agl doctor` path used to
         // exit 1, which conflicted with the per-`DoctorExitCode` contract
         // and made CI / pre-commit hooks unable to distinguish "no
         // workspace here" from "workspace has findings".
@@ -14543,7 +14543,7 @@ pub fn execute(args: &DoctorArgs, cli: &config::CliOverrides, ctx: &OutputContex
     // chokepointed file/DB ops), but its execute() previously had no
     // explicit guard — it relied entirely on `main.rs`'s startup write lock
     // (see `needs_write_lock()` matching `Commands::Doctor(_)`). That works
-    // when `br doctor` is invoked through the binary, but it offers no
+    // when `agl doctor` is invoked through the binary, but it offers no
     // defense-in-depth for callers that exercise `commands::doctor::execute`
     // directly (e.g., embedded use, future test harnesses) and the failure
     // mode under contention is opaque (generic `BeadsError::Config` →
@@ -14586,7 +14586,7 @@ pub fn execute(args: &DoctorArgs, cli: &config::CliOverrides, ctx: &OutputContex
             // the documented contract is "try-lock or refuse with
             // exit 5 (concurrency_lost)" — NOT "block up to
             // --lock-timeout then refuse". Concurrency between two
-            // `br doctor --repair` invocations is an unrecoverable
+            // `agl doctor --repair` invocations is an unrecoverable
             // operator-level condition: blocking for 30s and then
             // erroring serves nobody. Operators who genuinely want
             // to wait can pass `--lock-timeout 30000` explicitly;
@@ -15235,7 +15235,7 @@ pub fn execute(args: &DoctorArgs, cli: &config::CliOverrides, ctx: &OutputContex
     if !args.repair {
         if args.quick {
             // Phase 8: drop the slow detectors so pre-commit / CI can
-            // gate on a sub-second `br doctor --quick --json`. The
+            // gate on a sub-second `agl doctor --quick --json`. The
             // dropped detectors are: db.recoverable_anomalies,
             // counts.db_vs_jsonl, sync.metadata, sqlite3.integrity_check,
             // db.write_probe. The remaining checks are all O(file
@@ -15246,7 +15246,7 @@ pub fn execute(args: &DoctorArgs, cli: &config::CliOverrides, ctx: &OutputContex
                 .retain(|c| !is_quick_suppressed_doctor_check(&c.name));
         }
         // Per `DoctorExitCode` (and the surface documentation in
-        // `doctor_subsystems/surface.rs`), `br doctor` without `--repair`
+        // `doctor_subsystems/surface.rs`), `agl doctor` without `--repair`
         // should exit `FindingsPresent` (1) whenever any check is not OK
         // — both WARN and Error. Quick mode already recomputed `ok` this
         // way after filtering; the full-mode path used to leave `ok`
@@ -15855,7 +15855,7 @@ pub fn execute(args: &DoctorArgs, cli: &config::CliOverrides, ctx: &OutputContex
         ));
         if repair_result.preserved_dirty_issues > 0 {
             ctx.info(&format!(
-                "Preserved {} unflushed local issue(s) across the rebuild; run `br sync --flush-only` to export them",
+                "Preserved {} unflushed local issue(s) across the rebuild; run `agl sync --flush-only` to export them",
                 repair_result.preserved_dirty_issues
             ));
         }
@@ -16518,7 +16518,7 @@ mod tests {
         assert!(
             details["remediation"]
                 .as_str()
-                .is_some_and(|text| text.contains("br sync --merge")),
+                .is_some_and(|text| text.contains("agl sync --merge")),
             "{details}"
         );
     }
@@ -16731,7 +16731,7 @@ mod tests {
             entry.get("satisfied_blockers").unwrap(),
             &serde_json::json!(["bd-done"])
         );
-        // The benign path must NOT steer operators toward `br dep remove`
+        // The benign path must NOT steer operators toward `agl dep remove`
         // (#432 / the #426 bulk-delete incident).
         assert!(details.get("remediation").is_none(), "{dead:?}");
         assert!(
@@ -16884,7 +16884,7 @@ mod tests {
 
     #[test]
     fn test_dep_graph_jsonl_respects_parent_child_blocking_before_stale_status_warning() {
-        // `br ready` propagates a blocked parent to every descendant and
+        // `agl ready` propagates a blocked parent to every descendant and
         // blocks an epic while any child is open, so neither may be listed as
         // ready or told to reopen.
         let temp = TempDir::new().unwrap();
@@ -16985,7 +16985,7 @@ mod tests {
     fn test_dep_graph_jsonl_dangling_parent_blocker_does_not_gate_children() {
         // Import drops dependency rows whose local target is absent, so a
         // parent whose only blocker is missing is not blocked in the database
-        // `br ready` reads, and neither are its children.
+        // `agl ready` reads, and neither are its children.
         let temp = TempDir::new().unwrap();
         let jsonl = temp.path().join("issues.jsonl");
         let mut child = issue_with_blockers("bd-child", Status::Open, &["bd-closed"]);
@@ -18611,7 +18611,7 @@ mod tests {
     #[test]
     fn test_check_base_jsonl_missing_post_flush_ok_when_verifiably_in_sync() {
         // Issue #378: a flush-only workspace (anchor never produced) whose DB
-        // and JSONL are verifiably in sync must NOT warn — `br sync --status`
+        // and JSONL are verifiably in sync must NOT warn — `agl sync --status`
         // reports "In sync" from the same evidence, and a contradictory
         // doctor warning is exactly the reported inconsistency.
         let temp = TempDir::new().unwrap();
@@ -18684,7 +18684,7 @@ mod tests {
             check
                 .message
                 .as_deref()
-                .is_some_and(|m| m.contains("br sync --flush-only")),
+                .is_some_and(|m| m.contains("agl sync --flush-only")),
             "warning should name the recovery command: {check:?}"
         );
     }
@@ -19789,7 +19789,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn test_br_binaries_in_path_str_finds_multiple() {
-        // Pass-5 cycle 12: pure helper finds duplicate br executables
+        // Pass-5 cycle 12: pure helper finds duplicate agl executables
         // across a synthesized PATH string.
         use std::os::unix::fs::PermissionsExt;
         let temp = TempDir::new().unwrap();
@@ -19814,14 +19814,14 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn test_br_binaries_in_path_str_skips_non_executable() {
-        // Non-executable file shouldn't count as a `br` binary.
+        // Non-executable file shouldn't count as a `agl` binary.
         use std::os::unix::fs::PermissionsExt;
         let temp = TempDir::new().unwrap();
         let dir = temp.path().join("d");
         fs::create_dir_all(&dir).unwrap();
         let br = dir.join("br");
         fs::write(&br, b"not a binary").unwrap();
-        let mut perms = fs::metadata(&br).unwrap().permissions();
+        let mut perms = fs::metadata(&agl).unwrap().permissions();
         perms.set_mode(0o644);
         fs::set_permissions(&br, perms).unwrap();
 
@@ -19833,7 +19833,7 @@ mod tests {
     #[cfg(unix)]
     #[test]
     fn test_br_binaries_in_path_str_dedupes_canonical_path() {
-        // Two PATH entries pointing at the same canonical br via a
+        // Two PATH entries pointing at the same canonical agl via a
         // symlinked directory should count as one binary.
         use std::os::unix::fs::PermissionsExt;
         use std::os::unix::fs::symlink;
@@ -19842,7 +19842,7 @@ mod tests {
         fs::create_dir_all(&real_dir).unwrap();
         let br = real_dir.join("br");
         fs::write(&br, b"#!/bin/sh\n").unwrap();
-        let mut perms = fs::metadata(&br).unwrap().permissions();
+        let mut perms = fs::metadata(&agl).unwrap().permissions();
         perms.set_mode(0o755);
         fs::set_permissions(&br, perms).unwrap();
         let link_dir = temp.path().join("link");
@@ -19878,7 +19878,7 @@ mod tests {
         assert_eq!(hint, StalledMigrationHint::Migratable(17));
         let remediation = hint.remediation().expect("a reviewed source remediates");
         assert!(
-            remediation.contains("br doctor migrate-schema plan"),
+            remediation.contains("agl doctor migrate-schema plan"),
             "{remediation}"
         );
         assert!(
@@ -19912,13 +19912,13 @@ mod tests {
         let hint = StalledMigrationHint::probe(&ancient);
         assert_eq!(hint, StalledMigrationHint::TooOld(4));
         let remediation = hint.remediation().expect("too-old remediates");
-        assert!(remediation.contains("br import"), "{remediation}");
+        assert!(remediation.contains("agl import"), "{remediation}");
         assert!(
             !remediation.contains("migrate-schema plan"),
             "must not send an unsupported schema to the migrator: {remediation}"
         );
 
-        // Newer than this binary: repairing would be an older `br` writing a
+        // Newer than this binary: repairing would be an older `agl` writing a
         // newer database.
         let future = temp.path().join("future.db");
         let newer = u32::try_from(CURRENT_SCHEMA_VERSION).unwrap() + 1;
@@ -19928,7 +19928,7 @@ mod tests {
         assert!(
             hint.remediation()
                 .expect("newer remediates")
-                .contains("br upgrade"),
+                .contains("agl upgrade"),
             "{hint:?}"
         );
     }
@@ -20062,7 +20062,7 @@ mod tests {
         assert!(matches!(check.status, CheckStatus::Ok), "{check:?}");
     }
 
-    /// GitHub #501: `br init` writes the canonical template and doctor judges
+    /// GitHub #501: `agl init` writes the canonical template and doctor judges
     /// `.beads/.gitignore` against the expectation table. If the two ever
     /// disagree, a freshly initialised workspace fails its own doctor check —
     /// so the template must satisfy every expectation, every probe.
@@ -20080,7 +20080,7 @@ mod tests {
         assert!(
             inner_gitignore_missing_patterns(crate::cli::commands::init::BEADS_GITIGNORE)
                 .is_empty(),
-            "the canonical `br init` template must cover every expectation"
+            "the canonical `agl init` template must cover every expectation"
         );
         let mut checks = Vec::new();
         check_inner_gitignore_present(&beads_dir, &mut checks);
@@ -20661,7 +20661,7 @@ mod tests {
         let beads_dir = temp.path().join(".beads");
         let history = beads_dir.join(".br_history");
         fs::create_dir_all(&history).unwrap();
-        for i in 0..(BR_HISTORY_SNAPSHOT_THRESHOLD + 5) {
+        for i in 0..(AGL_HISTORY_SNAPSHOT_THRESHOLD + 5) {
             fs::write(
                 history.join(format!("issues.20250101_000000.{i}.jsonl")),
                 b"{}\n",
@@ -20677,7 +20677,7 @@ mod tests {
             .as_ref()
             .and_then(|d| d.get("snapshot_count"))
             .and_then(serde_json::Value::as_u64);
-        assert_eq!(count, Some((BR_HISTORY_SNAPSHOT_THRESHOLD + 5) as u64));
+        assert_eq!(count, Some((AGL_HISTORY_SNAPSHOT_THRESHOLD + 5) as u64));
     }
 
     #[test]
@@ -20705,7 +20705,7 @@ mod tests {
         let beads_dir = temp.path().join(".beads");
         let history = beads_dir.join(".br_history");
         fs::create_dir_all(&history).unwrap();
-        for i in 0..BR_HISTORY_SNAPSHOT_THRESHOLD {
+        for i in 0..AGL_HISTORY_SNAPSHOT_THRESHOLD {
             let backup = history.join(format!("issues.20250101_000000.{i}.jsonl"));
             fs::write(&backup, b"{}\n").unwrap();
             fs::write(backup.with_extension("jsonl.meta.json"), b"{not-json").unwrap();
@@ -20913,7 +20913,7 @@ mod tests {
     }
 
     /// `beads_rust-jwrr`: `.beads/` accumulates manual backups from other tools
-    /// and ad-hoc agent sessions. br must surface them without claiming them as
+    /// and ad-hoc agent sessions. agl must surface them without claiming them as
     /// its own and without failing an otherwise healthy workspace.
     #[test]
     fn test_foreign_recovery_debris_is_reported_without_failing_the_workspace() {
@@ -20923,7 +20923,7 @@ mod tests {
         let db_path = beads_dir.join("beads.db");
         fs::write(&db_path, b"not a real db, only the name matters here").unwrap();
 
-        // br's own state directories must never be reported as foreign.
+        // agl's own state directories must never be reported as foreign.
         fs::create_dir_all(beads_dir.join(".br_recovery")).unwrap();
         fs::create_dir_all(beads_dir.join(".br_history")).unwrap();
 
@@ -20953,8 +20953,8 @@ mod tests {
         check_foreign_recovery_debris(&beads_dir, &db_path, &mut checks).unwrap();
         let check = find_check(&checks, "db.foreign_recovery_debris").expect("check present");
 
-        // Informational, never a warning: br did not create this and must not
-        // make `br doctor` exit non-zero over another tool's leftovers.
+        // Informational, never a warning: agl did not create this and must not
+        // make `agl doctor` exit non-zero over another tool's leftovers.
         assert!(matches!(check.status, CheckStatus::Ok), "{check:?}");
 
         let details = check.details.as_ref().expect("details");
@@ -20973,7 +20973,7 @@ mod tests {
             !dirs
                 .iter()
                 .any(|d| d.contains(".br_recovery") || d.contains(".br_history")),
-            "br's own directories must not be reported as foreign: {dirs:?}"
+            "agl's own directories must not be reported as foreign: {dirs:?}"
         );
         assert_eq!(details["files"].as_array().unwrap().len(), 1);
         // 2048 bytes inside the debris tree + the 1024-byte rebuild sibling.
@@ -20990,7 +20990,7 @@ mod tests {
         let db_path = beads_dir.join("beads.db");
         fs::write(&db_path, b"db").unwrap();
         fs::write(beads_dir.join("issues.jsonl"), b"").unwrap();
-        // A legitimate br backup sibling belongs to `db.recovery_artifacts`,
+        // A legitimate agl backup sibling belongs to `db.recovery_artifacts`,
         // not to this check.
         fs::write(beads_dir.join("beads.db.bad_20260312T000000Z"), b"x").unwrap();
 
@@ -21021,7 +21021,7 @@ mod tests {
             "snapshot_20260322T032111Z"
         ));
         assert!(is_foreign_recovery_debris_dir_name(".beads_snapshot"));
-        // br's own state, and unrelated entries.
+        // agl's own state, and unrelated entries.
         assert!(!is_foreign_recovery_debris_dir_name(".br_recovery"));
         assert!(!is_foreign_recovery_debris_dir_name(".br_history"));
         assert!(!is_foreign_recovery_debris_dir_name("issues.jsonl"));
@@ -21215,7 +21215,7 @@ mod tests {
         let temp = TempDir::new().unwrap();
         let beads_dir = temp.path().join(".beads");
         fs::create_dir_all(&beads_dir).unwrap();
-        // No .gitignore at all → fixer writes the canonical `br init` file,
+        // No .gitignore at all → fixer writes the canonical `agl init` file,
         // not just the handful of patterns doctor knows how to append
         // (GitHub #501).
 
@@ -22538,9 +22538,9 @@ mod tests {
         let recovery = details["recovery"].as_array().expect("recovery actions");
         assert_eq!(recovery.len(), 2, "{details}");
         assert_eq!(recovery[0]["kind"], "quarantine");
-        assert_eq!(recovery[0]["command"], "br doctor --repair");
+        assert_eq!(recovery[0]["command"], "agl doctor --repair");
         assert_eq!(recovery[1]["kind"], "undo");
-        assert_eq!(recovery[1]["command"], "br doctor undo <run-id>");
+        assert_eq!(recovery[1]["command"], "agl doctor undo <run-id>");
 
         let artifacts = details["artifacts"].as_array().expect("artifact entries");
         assert_eq!(artifacts.len(), 3, "{details}");
@@ -23729,7 +23729,7 @@ mod tests {
             ),
             "{damaged}"
         );
-        assert!(damaged.contains("br doctor --repair-indexes"), "{damaged}");
+        assert!(damaged.contains("agl doctor --repair-indexes"), "{damaged}");
 
         // Damage outside indexes, and the descending-index ordering artifact a
         // rebuild does not change, keep the plain diagnostics.
@@ -23813,10 +23813,10 @@ mod tests {
 
     #[test]
     fn test_check_sync_metadata_empty_jsonl_pending_import_stays_ok() -> Result<()> {
-        // beads_rust#330 regression guard: a fresh `br init` leaves an
+        // beads_rust#330 regression guard: a fresh `agl init` leaves an
         // empty issues.jsonl whose mtime trails the DB, so `jsonl_newer`
         // reads true with nothing to import. That benign state must stay
-        // Ok so `br doctor` keeps exiting 0 on a brand-new workspace.
+        // Ok so `agl doctor` keeps exiting 0 on a brand-new workspace.
         let temp = TempDir::new().unwrap();
         let db_path = temp.path().join("beads.db");
         let jsonl_path = temp.path().join("issues.jsonl");
@@ -24860,7 +24860,7 @@ mod tests {
             "message must clear the export: {message}"
         );
         assert!(
-            message.contains(".beads/.write.lock") && message.contains("br serve"),
+            message.contains(".beads/.write.lock") && message.contains("agl serve"),
             "message must name the real remedy: {message}"
         );
         assert!(
@@ -25219,7 +25219,7 @@ mod tests {
         // Like config's run_compaction_test_in_subprocess, isolate the fixture
         // before opening any leases: a parallel test's child can inherit a
         // lease and keep it alive after drop(peer) (GitHub #506).
-        const CHILD_ENV: &str = "BR_TEST_ISOLATED_DOCTOR_RAW_REPAIRS";
+        const CHILD_ENV: &str = "AGL_TEST_ISOLATED_DOCTOR_RAW_REPAIRS";
         const TEST_NAME: &str = "cli::commands::doctor::tests::doctor_raw_repairs_preserve_peer_wal_and_checkpoint_only_when_alone";
         if std::env::var(CHILD_ENV).as_deref() != Ok(TEST_NAME) {
             let output = std::process::Command::new(std::env::current_exe().expect("test binary"))
@@ -25703,7 +25703,7 @@ mod tests {
                 CheckResult {
                     name: "rust_log".to_string(),
                     status: CheckStatus::Warn,
-                    message: Some("RUST_LOG=beads_rust=debug is verbose".to_string()),
+                    message: Some("RUST_LOG=agent_ledger=debug is verbose".to_string()),
                     details: None,
                 },
                 CheckResult {
@@ -26972,8 +26972,8 @@ mod tests {
     fn rust_log_volume_classifies_per_module_directive_with_info_as_noisy() {
         // Per-module directives that ask for info/debug/trace must
         // still trip the warn — that's the real-world footgun (a
-        // developer leaves `beads_rust=info` set and forgets).
-        let v = rust_log_volume(Some("beads_rust=info"));
+        // developer leaves `agent_ledger=info` set and forgets).
+        let v = rust_log_volume(Some("agent_ledger=info"));
         match v {
             RustLogVolume::Noisy { reason } => assert_eq!(reason, "directive_info"),
             RustLogVolume::Quiet => panic!("expected Noisy, got {v:?}"),
@@ -26982,7 +26982,7 @@ mod tests {
 
     #[test]
     fn rust_log_volume_classifies_target_only_directive_as_noisy() {
-        let v = rust_log_volume(Some("beads_rust"));
+        let v = rust_log_volume(Some("agent_ledger"));
         match v {
             RustLogVolume::Noisy { reason } => assert_eq!(reason, "directive_target_only"),
             RustLogVolume::Quiet => panic!("expected Noisy, got {v:?}"),
@@ -26992,7 +26992,7 @@ mod tests {
     #[test]
     fn rust_log_volume_classifies_composite_with_one_noisy_directive_as_noisy() {
         // First directive is quiet, second is noisy → overall noisy.
-        let v = rust_log_volume(Some("warn,beads_rust=debug"));
+        let v = rust_log_volume(Some("warn,agent_ledger=debug"));
         match v {
             RustLogVolume::Noisy { reason } => assert_eq!(reason, "directive_debug"),
             RustLogVolume::Quiet => panic!("expected Noisy, got {v:?}"),
@@ -27001,7 +27001,7 @@ mod tests {
 
     #[test]
     fn rust_log_volume_classifies_composite_with_target_only_directive_as_noisy() {
-        let v = rust_log_volume(Some("error,beads_rust"));
+        let v = rust_log_volume(Some("error,agent_ledger"));
         match v {
             RustLogVolume::Noisy { reason } => assert_eq!(reason, "directive_target_only"),
             RustLogVolume::Quiet => panic!("expected Noisy, got {v:?}"),
@@ -27019,7 +27019,7 @@ mod tests {
 
     #[test]
     fn rust_log_volume_classifies_composite_all_quiet_as_quiet() {
-        let v = rust_log_volume(Some("error,fsqlite=warn,beads_rust=off"));
+        let v = rust_log_volume(Some("error,fsqlite=warn,agent_ledger=off"));
         assert_eq!(v, RustLogVolume::Quiet);
     }
 
@@ -27242,7 +27242,7 @@ mod tests {
         let check = find_check(&checks, "metadata.json").expect("metadata.json present");
         assert!(
             matches!(check.status, CheckStatus::Ok),
-            "missing metadata.json must be Ok (br uses defaults); got {:?}",
+            "missing metadata.json must be Ok (agl uses defaults); got {:?}",
             check.status
         );
     }
@@ -27258,7 +27258,7 @@ mod tests {
         let check = find_check(&checks, "metadata.json").expect("metadata.json present");
         assert!(
             matches!(check.status, CheckStatus::Warn),
-            "empty metadata.json must be Warn (br loader rejects); got {:?}",
+            "empty metadata.json must be Warn (agl loader rejects); got {:?}",
             check.status
         );
         let details = check.details.as_ref().expect("details present");
@@ -27437,7 +27437,7 @@ mod tests {
     fn parse_cargo_toml_package_field_finds_version() {
         let body = r#"
 [package]
-name = "beads_rust"
+name = "agent_ledger"
 version = "0.2.6"
 edition = "2024"
 "#;
@@ -27447,7 +27447,7 @@ edition = "2024"
         );
         assert_eq!(
             parse_cargo_toml_package_field(body, "name").as_deref(),
-            Some("beads_rust")
+            Some("agent_ledger")
         );
     }
 
@@ -27455,7 +27455,7 @@ edition = "2024"
     fn parse_cargo_toml_package_field_ignores_other_sections() {
         let body = r#"
 [package]
-name = "beads_rust"
+name = "agent_ledger"
 version = "0.2.6"
 
 [dependencies]
@@ -27469,7 +27469,7 @@ name = "other"
         );
         assert_eq!(
             parse_cargo_toml_package_field(body, "name").as_deref(),
-            Some("beads_rust")
+            Some("agent_ledger")
         );
     }
 
@@ -27477,7 +27477,7 @@ name = "other"
     fn parse_cargo_toml_package_field_handles_inline_comments() {
         let body = r#"
 [package]
-name = "beads_rust"
+name = "agent_ledger"
 version = "0.2.6"  # release candidate
 "#;
         assert_eq!(
@@ -27490,7 +27490,7 @@ version = "0.2.6"  # release candidate
     fn parse_cargo_toml_package_field_returns_none_for_missing() {
         let body = r#"
 [package]
-name = "beads_rust"
+name = "agent_ledger"
 "#;
         assert!(parse_cargo_toml_package_field(body, "version").is_none());
     }
@@ -27498,7 +27498,7 @@ name = "beads_rust"
     #[test]
     fn find_beads_rust_repo_root_finds_self() {
         // The .beads_dir we pass is /tmp/<dir>/.beads where
-        // <dir>/Cargo.toml has name = "beads_rust".
+        // <dir>/Cargo.toml has name = "agent_ledger".
         let tmp = TempDir::new().unwrap();
         let beads_dir = tmp.path().join(".beads");
         fs::create_dir_all(&beads_dir).unwrap();
@@ -27506,7 +27506,7 @@ name = "beads_rust"
         fs::write(
             &cargo,
             r#"[package]
-name = "beads_rust"
+name = "agent_ledger"
 version = "0.99.0"
 edition = "2024"
 "#,
@@ -27519,14 +27519,14 @@ edition = "2024"
     #[test]
     fn find_beads_rust_repo_root_returns_none_for_other_repo() {
         let tmp = TempDir::new().unwrap();
-        // Model an unrelated package nested beneath a beads_rust checkout.
+        // Model an unrelated package nested beneath a agent_ledger checkout.
         // This is also what happens when TMPDIR points inside the checkout:
         // the nearest package manifest must stop the search before the outer
-        // beads_rust manifest can produce a false-positive match.
+        // agent_ledger manifest can produce a false-positive match.
         fs::write(
             tmp.path().join("Cargo.toml"),
             r#"[package]
-name = "beads_rust"
+name = "agent_ledger"
 version = "0.99.0"
 "#,
         )
@@ -27553,14 +27553,14 @@ version = "1.0.0"
         let tmp = TempDir::new().unwrap();
         let beads_dir = tmp.path().join(".beads");
         fs::create_dir_all(&beads_dir).unwrap();
-        // No Cargo.toml anywhere upward — common when br runs outside
+        // No Cargo.toml anywhere upward — common when agl runs outside
         // its own source tree.
         let mut checks = Vec::new();
         check_binary_version_mismatch(&beads_dir, &mut checks);
         let check = find_check(&checks, "binary_version").expect("binary_version present");
         assert!(
             matches!(check.status, CheckStatus::Ok),
-            "no beads_rust Cargo.toml reachable should be Ok; got {:?}",
+            "no agent_ledger Cargo.toml reachable should be Ok; got {:?}",
             check.status
         );
     }
@@ -27575,7 +27575,7 @@ version = "1.0.0"
         fs::write(
             tmp.path().join("Cargo.toml"),
             r#"[package]
-name = "beads_rust"
+name = "agent_ledger"
 version = "99.99.99"
 edition = "2024"
 "#,
@@ -27610,7 +27610,7 @@ edition = "2024"
         fs::write(
             tmp.path().join("Cargo.toml"),
             r#"[package]
-name = "beads_rust"
+name = "agent_ledger"
 version = "0.0.1"
 edition = "2024"
 "#,
@@ -27636,7 +27636,7 @@ edition = "2024"
         fs::write(
             tmp.path().join("Cargo.toml"),
             r#"[package]
-name = "beads_rust"
+name = "agent_ledger"
 version = "2026-05-11-abc123"
 "#,
         )
@@ -27909,7 +27909,7 @@ version = "2026-05-11-abc123"
     }
 
     // -----------------------------------------------------------------
-    // br doctor --repair-indexes (beads_rust#288)
+    // agl doctor --repair-indexes (beads_rust#288)
     // -----------------------------------------------------------------
 
     #[test]

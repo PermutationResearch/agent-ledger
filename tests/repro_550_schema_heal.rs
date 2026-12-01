@@ -5,7 +5,7 @@
 
 mod common;
 
-use beads_rust::franken_sync::Connection;
+use agent_ledger::franken_sync::Connection;
 use common::cli::{BrWorkspace, run_br};
 use flate2::read::GzDecoder;
 use serde_json::Value;

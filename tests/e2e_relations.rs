@@ -23,7 +23,7 @@ fn parse_created_id(stdout: &str) -> String {
 /// Every interactive surface (`dep add`, `dep import`) refuses a blocking
 /// cycle at insert time, but a JSONL produced elsewhere can carry one and
 /// `sync --import-only` round-trips it losslessly — that is the graph shape
-/// `br dep cycles` exists to diagnose.
+/// `agl dep cycles` exists to diagnose.
 fn import_blocking_cycle(workspace: &BrWorkspace, issue_a_id: &str, issue_b_id: &str, label: &str) {
     let flush = run_br(
         workspace,
@@ -1554,7 +1554,7 @@ fn e2e_close_honors_env_json_mode() {
     let close = common::cli::run_br_with_env(
         &workspace,
         ["close", issue_id],
-        [("BR_OUTPUT_FORMAT", "json")],
+        [("AGL_OUTPUT_FORMAT", "json")],
         "close_env_json",
     );
     assert!(

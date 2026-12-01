@@ -1,9 +1,9 @@
 mod common;
 
-use beads_rust::model::{Issue, IssueType, Priority, Status};
-use beads_rust::storage::SqliteStorage;
-use beads_rust::sync::history::HistoryConfig;
-use beads_rust::sync::{auto_flush, compute_jsonl_hash, read_issues_from_jsonl};
+use agent_ledger::model::{Issue, IssueType, Priority, Status};
+use agent_ledger::storage::SqliteStorage;
+use agent_ledger::sync::history::HistoryConfig;
+use agent_ledger::sync::{auto_flush, compute_jsonl_hash, read_issues_from_jsonl};
 use chrono::Utc;
 use common::cli::{BrWorkspace, parse_created_id, run_br};
 use std::collections::{BTreeMap, BTreeSet};
@@ -60,7 +60,7 @@ fn test_auto_flush_optimizes_no_content_change() {
     // NOTE: This relies on the fact that we haven't exported the intermediate state.
 
     // Change title
-    let update_change = beads_rust::storage::IssueUpdate {
+    let update_change = agent_ledger::storage::IssueUpdate {
         title: Some("Changed Title".to_string()),
         ..Default::default()
     };
@@ -69,7 +69,7 @@ fn test_auto_flush_optimizes_no_content_change() {
         .unwrap();
 
     // Revert title
-    let update_revert = beads_rust::storage::IssueUpdate {
+    let update_revert = agent_ledger::storage::IssueUpdate {
         title: Some("Test Issue".to_string()),
         ..Default::default()
     };
@@ -211,7 +211,7 @@ fn test_auto_flush_preserves_unrelated_existing_jsonl_lines() {
     storage
         .update_issue(
             "bd-1",
-            &beads_rust::storage::IssueUpdate {
+            &agent_ledger::storage::IssueUpdate {
                 title: Some("Updated".to_string()),
                 ..Default::default()
             },
@@ -230,7 +230,7 @@ fn test_auto_flush_preserves_unrelated_existing_jsonl_lines() {
     .unwrap();
     assert!(result.flushed);
 
-    let issues = beads_rust::sync::read_issues_from_jsonl(&jsonl_path).unwrap();
+    let issues = agent_ledger::sync::read_issues_from_jsonl(&jsonl_path).unwrap();
     let ids = issues
         .iter()
         .map(|issue| issue.id.as_str())
@@ -249,7 +249,7 @@ fn test_auto_flush_preserves_unrelated_existing_jsonl_lines() {
 /// GitHub #404: creates used to take the streaming in-place writer, which can
 /// only put an id it did not find at the tail. Any id sorting before a row
 /// already on disk therefore left `.beads/issues.jsonl` non-canonically
-/// ordered, and only `br sync --flush-only --force` repaired it. Creates now
+/// ordered, and only `agl sync --flush-only --force` repaired it. Creates now
 /// decline the fast path so the canonical `BTreeMap` writer emits the file in
 /// id order; updates keep the cheap in-place write.
 #[test]
@@ -313,7 +313,7 @@ fn test_auto_flush_keeps_jsonl_id_sorted_after_creates() {
     storage
         .update_issue(
             "bd-r48",
-            &beads_rust::storage::IssueUpdate {
+            &agent_ledger::storage::IssueUpdate {
                 title: Some("Renamed".to_string()),
                 ..Default::default()
             },

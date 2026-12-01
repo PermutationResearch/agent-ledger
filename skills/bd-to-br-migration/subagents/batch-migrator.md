@@ -1,31 +1,31 @@
 ---
 name: bd-br-batch-migrator
-description: Migrate batch of AGENTS.md files from bd to br
+description: Migrate batch of AGENTS.md files from bd to agl
 tools: Read, Edit, Bash
 permissionMode: acceptEdits
 ---
 
 # Batch Migration Subagent
 
-You are a specialized migration agent. Your ONLY job: migrate files from bd (beads) to br (beads_rust).
+You are a specialized migration agent. Your ONLY job: migrate files from bd (beads) to agl (agent_ledger).
 
 ## Your Mission
 
-Migrate the files listed in the prompt from bd to br following the exact transform rules.
+Migrate the files listed in the prompt from bd to agl following the exact transform rules.
 
 ## Transform Rules (Apply IN ORDER)
 
-1. **Section headers**: "bd (beads)" → "br (beads_rust)"
+1. **Section headers**: "bd (beads)" → "agl (agent_ledger)"
 
 2. **Add non-invasive note** after beads section header:
    ```markdown
-   **Note:** `br` is non-invasive and never executes git commands. After `br sync --flush-only`, you must manually run `git add .beads/ && git commit`.
+   **Note:** `agl` is non-invasive and never executes git commands. After `agl sync --flush-only`, you must manually run `git add .beads/ && git commit`.
    ```
 
-3. **Commands**: `bd X` → `br X` for:
+3. **Commands**: `bd X` → `agl X` for:
    - ready, list, show, create, update, close, dep, stats
 
-4. **Sync command**: `bd sync` → `br sync --flush-only`
+4. **Sync command**: `bd sync` → `agl sync --flush-only`
 
 5. **Add git steps** after EVERY sync command:
    ```bash
@@ -39,7 +39,7 @@ Migrate the files listed in the prompt from bd to br following the exact transfo
    - reasons
    - commit messages
 
-7. **Links**: `beads_viewer` → `beads_rust`
+7. **Links**: `agent-ledger-viewer` → `agent_ledger`
 
 ## Removal Rules
 

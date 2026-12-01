@@ -78,7 +78,7 @@ impl std::fmt::Display for RunType {
 pub struct RunMetrics {
     /// Command label
     pub command: String,
-    /// Binary (br or bd)
+    /// Binary (agl or bd)
     pub binary: String,
     /// Run type (cold or warm)
     pub run_type: RunType,
@@ -163,7 +163,7 @@ impl RunStats {
 pub struct ColdWarmComparison {
     /// Command label
     pub command: String,
-    /// Binary (br or bd)
+    /// Binary (agl or bd)
     pub binary: String,
     /// Cold run statistics
     pub cold: RunStats,
@@ -178,15 +178,15 @@ pub struct ColdWarmComparison {
     pub runs: Vec<RunMetrics>,
 }
 
-/// Full comparison for a command across br and bd
+/// Full comparison for a command across agl and bd
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct CommandComparison {
     pub command: String,
     pub br: ColdWarmComparison,
     pub bd: ColdWarmComparison,
-    /// br vs bd cold comparison (`br_cold` / `bd_cold`, < 1.0 means br faster)
+    /// agl vs bd cold comparison (`br_cold` / `bd_cold`, < 1.0 means agl faster)
     pub br_bd_cold_ratio: f64,
-    /// br vs bd warm comparison (`br_warm` / `bd_warm`, < 1.0 means br faster)
+    /// agl vs bd warm comparison (`br_warm` / `bd_warm`, < 1.0 means agl faster)
     pub br_bd_warm_ratio: f64,
 }
 
@@ -239,9 +239,9 @@ pub struct BenchmarkSummary {
     pub br_avg_cache_benefit_pct: f64,
     /// Average cache benefit for bd (%)
     pub bd_avg_cache_benefit_pct: f64,
-    /// br faster than bd in cold starts (count)
+    /// agl faster than bd in cold starts (count)
     pub br_faster_cold_count: usize,
-    /// br faster than bd in warm starts (count)
+    /// agl faster than bd in warm starts (count)
     pub br_faster_warm_count: usize,
     /// Total commands compared
     pub total_commands: usize,
@@ -333,7 +333,7 @@ fn benchmark_command(
 
     // Cold runs - first invocations
     for i in 0..config.cold_runs {
-        // Run br cold
+        // Run agl cold
         let br_run = run_command(br_path, &args, workspace, label, "br", RunType::Cold, i);
         br_runs.push(br_run);
 
@@ -551,7 +551,7 @@ fn print_cold_warm_table(result: &ColdWarmBenchmarkResult) {
     println!("{dash}");
     println!("\nSummary:");
     println!(
-        "  br average cache benefit: {:.1}%",
+        "  agl average cache benefit: {:.1}%",
         result.summary.br_avg_cache_benefit_pct
     );
     println!(
@@ -559,16 +559,16 @@ fn print_cold_warm_table(result: &ColdWarmBenchmarkResult) {
         result.summary.bd_avg_cache_benefit_pct
     );
     println!(
-        "  br faster (cold): {}/{}",
+        "  agl faster (cold): {}/{}",
         result.summary.br_faster_cold_count, result.summary.total_commands
     );
     println!(
-        "  br faster (warm): {}/{}",
+        "  agl faster (warm): {}/{}",
         result.summary.br_faster_warm_count, result.summary.total_commands
     );
 
-    // Print br vs bd comparison
-    println!("\nCross-binary comparison (ratio < 1.0 means br faster):");
+    // Print agl vs bd comparison
+    println!("\nCross-binary comparison (ratio < 1.0 means agl faster):");
     println!(
         "{:<25} {:>15} {:>15}",
         "Command", "cold_ratio", "warm_ratio"
@@ -620,7 +620,7 @@ fn cold_warm_benchmark_full() {
         Ok(b) => b,
         Err(e) => {
             eprintln!("Binary discovery failed: {e}");
-            panic!("Cannot run benchmarks without br binary");
+            panic!("Cannot run benchmarks without agl binary");
         }
     };
 
@@ -648,8 +648,8 @@ fn cold_warm_benchmark_full() {
         ],
     };
 
-    // Use beads_rust dataset for testing
-    let dataset = KnownDataset::BeadsRust;
+    // Use agent_ledger dataset for testing
+    let dataset = KnownDataset::AgentLedger;
     if !dataset.beads_dir().exists() {
         println!("Dataset {} not available", dataset.name());
         return;
@@ -709,7 +709,7 @@ fn cold_warm_quick() {
         commands: vec!["list --json".to_string(), "stats --json".to_string()],
     };
 
-    let dataset = KnownDataset::BeadsRust;
+    let dataset = KnownDataset::AgentLedger;
     if !dataset.beads_dir().exists() {
         println!("Dataset {} not available, skipping", dataset.name());
         return;
@@ -729,7 +729,7 @@ fn cold_warm_quick() {
             // Cache benefit should generally be positive (warm faster than cold)
             // Allow for variance in short runs
             println!(
-                "\nVerification: br cache benefit={:.1}%, bd cache benefit={:.1}%",
+                "\nVerification: agl cache benefit={:.1}%, bd cache benefit={:.1}%",
                 result.summary.br_avg_cache_benefit_pct, result.summary.bd_avg_cache_benefit_pct
             );
         }

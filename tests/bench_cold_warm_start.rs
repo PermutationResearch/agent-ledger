@@ -20,7 +20,7 @@
 //! - Cold start time (first execution after workspace setup)
 //! - Warm start times (subsequent executions)
 //! - Cold/warm ratio for each command
-//! - Comparison between br and bd for cold and warm scenarios
+//! - Comparison between agl and bd for cold and warm scenarios
 //!
 //! The legacy "cold" field means the first post-setup observation. Setup has
 //! already executed the CLI; without cache control it cannot qualify cold-cache
@@ -38,7 +38,7 @@
 
 mod common;
 
-use beads_rust::util::hex_encode;
+use agent_ledger::util::hex_encode;
 use common::artifact_validator::{
     ArtifactValidator, PerfEvidenceBinary, PerfEvidenceCommand, PerfEvidenceComparison,
     PerfEvidenceDataset, PerfEvidenceEnvVar, PerfEvidenceEnvironment, PerfEvidenceGit,
@@ -65,7 +65,7 @@ use tempfile::TempDir;
 pub struct ColdWarmMetrics {
     /// Command label
     pub command: String,
-    /// Binary name (br or bd)
+    /// Binary name (agl or bd)
     pub binary: String,
     /// Cold start duration (first run, ms)
     pub cold_start_ms: u128,
@@ -81,15 +81,15 @@ pub struct ColdWarmMetrics {
     pub success: bool,
 }
 
-/// Comparison between br and bd for cold/warm behavior.
+/// Comparison between agl and bd for cold/warm behavior.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ColdWarmComparison {
     pub command: String,
     pub br: ColdWarmMetrics,
     pub bd: ColdWarmMetrics,
-    /// br cold / bd cold ratio (< 1.0 means br cold is faster)
+    /// agl cold / bd cold ratio (< 1.0 means agl cold is faster)
     pub cold_ratio_br_bd: f64,
-    /// br warm / bd warm ratio (< 1.0 means br warm is faster)
+    /// agl warm / bd warm ratio (< 1.0 means agl warm is faster)
     pub warm_ratio_br_bd: f64,
 }
 
@@ -110,13 +110,13 @@ pub struct ColdWarmBenchmark {
 /// Summary of cold/warm benchmark results.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ColdWarmSummary {
-    /// Average cold/warm ratio across all commands for br
+    /// Average cold/warm ratio across all commands for agl
     pub br_avg_cold_warm_ratio: f64,
     /// Average cold/warm ratio across all commands for bd
     pub bd_avg_cold_warm_ratio: f64,
-    /// Commands where br is faster cold
+    /// Commands where agl is faster cold
     pub br_faster_cold_count: usize,
-    /// Commands where br is faster warm
+    /// Commands where agl is faster warm
     pub br_faster_warm_count: usize,
     /// Total commands tested
     pub total_commands: usize,
@@ -151,7 +151,7 @@ fn run_startup_matrix_command(
         "BEADS_DIR",
         "BEADS_JSONL",
         "BEADS_CACHE_DIR",
-        "BR_OUTPUT_FORMAT",
+        "AGL_OUTPUT_FORMAT",
         "TOON_DEFAULT_FORMAT",
         "TOON_STATS",
     ] {
@@ -267,7 +267,7 @@ fn measure_cold_warm(
 // Workspace Setup
 // =============================================================================
 
-/// Create a fresh workspace with br initialized and populated.
+/// Create a fresh workspace with agl initialized and populated.
 fn create_br_workspace(br_path: &Path, issue_count: usize) -> std::io::Result<(TempDir, PathBuf)> {
     let temp_dir = TempDir::new_in(common::cli::isolated_temp_root())?;
     let root = temp_dir.path().to_path_buf();
@@ -297,7 +297,7 @@ fn create_br_workspace(br_path: &Path, issue_count: usize) -> std::io::Result<(T
     Ok((temp_dir, root))
 }
 
-/// Copy a br workspace for bd usage (same JSONL, fresh DB).
+/// Copy a agl workspace for bd usage (same JSONL, fresh DB).
 fn copy_workspace_for_bd(br_root: &Path, bd_path: &Path) -> std::io::Result<(TempDir, PathBuf)> {
     let temp_dir = TempDir::new()?;
     let root = temp_dir.path().to_path_buf();
@@ -305,7 +305,7 @@ fn copy_workspace_for_bd(br_root: &Path, bd_path: &Path) -> std::io::Result<(Tem
     // Copy entire directory structure
     copy_dir_all(br_root, &root)?;
 
-    // Remove br's database so bd creates its own
+    // Remove agl's database so bd creates its own
     let br_db = root.join(".beads").join("beads.db");
     if br_db.exists() {
         fs::remove_file(&br_db)?;
@@ -750,7 +750,7 @@ fn write_perf_evidence_support_artifacts(
     }
     fs::write(
         bundle_dir.join("proof/isomorphism.md"),
-        "## Change: perf evidence smoke ledger\n- Ordering preserved: yes; command output is not transformed.\n- Tie-breaking unchanged: yes; br list decides ordering.\n- Floating-point: N/A for command output; timings are evidence only.\n- RNG seeds: unchanged/N/A.\n- Golden outputs: stdout and stderr SHA-256 hashes recorded in golden/checksums.txt.\n",
+        "## Change: perf evidence smoke ledger\n- Ordering preserved: yes; command output is not transformed.\n- Tie-breaking unchanged: yes; agl list decides ordering.\n- Floating-point: N/A for command output; timings are evidence only.\n- RNG seeds: unchanged/N/A.\n- Golden outputs: stdout and stderr SHA-256 hashes recorded in golden/checksums.txt.\n",
     )?;
 
     Ok(())
@@ -875,9 +875,9 @@ fn benchmark_cold_warm(
 
     eprintln!("Setting up workspace with {issue_count} issues...");
 
-    // Create br workspace
+    // Create agl workspace
     let (_br_temp, br_root) = create_br_workspace(&binaries.br.path, issue_count)
-        .map_err(|e| format!("Failed to create br workspace: {e}"))?;
+        .map_err(|e| format!("Failed to create agl workspace: {e}"))?;
 
     // Copy for bd
     let (_bd_temp, bd_root) = copy_workspace_for_bd(&br_root, &bd.path)
@@ -1048,7 +1048,7 @@ fn print_benchmark(benchmark: &ColdWarmBenchmark) {
     println!("{dash}");
     println!("\nSummary:");
     println!(
-        "  br average cold/warm ratio: {:.2}x",
+        "  agl average cold/warm ratio: {:.2}x",
         benchmark.summary.br_avg_cold_warm_ratio
     );
     println!(
@@ -1056,11 +1056,11 @@ fn print_benchmark(benchmark: &ColdWarmBenchmark) {
         benchmark.summary.bd_avg_cold_warm_ratio
     );
     println!(
-        "  br faster on cold start: {}/{} commands",
+        "  agl faster on cold start: {}/{} commands",
         benchmark.summary.br_faster_cold_count, benchmark.summary.total_commands
     );
     println!(
-        "  br faster on warm start: {}/{} commands",
+        "  agl faster on warm start: {}/{} commands",
         benchmark.summary.br_faster_warm_count, benchmark.summary.total_commands
     );
     println!();
@@ -1080,7 +1080,7 @@ fn write_results_json(benchmarks: &[ColdWarmBenchmark], output_path: &Path) -> s
 
 #[test]
 fn benchmark_setup_populates_and_flushes_requested_issues() {
-    let binary = assert_cmd::cargo::cargo_bin!("br");
+    let binary = assert_cmd::cargo::cargo_bin!("agl");
     let (_temp, root) = create_br_workspace(binary, 2).unwrap();
     let exported = fs::read_to_string(root.join(".beads/issues.jsonl")).unwrap();
     assert_eq!(exported.lines().count(), 2);
@@ -1090,7 +1090,7 @@ fn benchmark_setup_populates_and_flushes_requested_issues() {
 
 #[test]
 fn benchmark_rejects_failed_commands_with_robot_diagnostics() {
-    let binary = assert_cmd::cargo::cargo_bin!("br");
+    let binary = assert_cmd::cargo::cargo_bin!("agl");
     let (_temp, root) = create_br_workspace(binary, 0).unwrap();
     assert!(get_first_issue_id(binary, &root).is_none());
     let error = required_benchmark_command(binary, &["create", "", "--json"], &root)
@@ -1119,7 +1119,7 @@ fn cold_warm_small() {
         Ok(b) => b,
         Err(e) => {
             eprintln!("Binary discovery failed: {e}");
-            panic!("Cannot run benchmarks without br binary");
+            panic!("Cannot run benchmarks without agl binary");
         }
     };
 
@@ -1155,7 +1155,7 @@ fn cold_warm_medium() {
         Ok(b) => b,
         Err(e) => {
             eprintln!("Binary discovery failed: {e}");
-            panic!("Cannot run benchmarks without br binary");
+            panic!("Cannot run benchmarks without agl binary");
         }
     };
 
@@ -1190,7 +1190,7 @@ fn cold_warm_large() {
         Ok(b) => b,
         Err(e) => {
             eprintln!("Binary discovery failed: {e}");
-            panic!("Cannot run benchmarks without br binary");
+            panic!("Cannot run benchmarks without agl binary");
         }
     };
 
@@ -1225,7 +1225,7 @@ fn cold_warm_all() {
         Ok(b) => b,
         Err(e) => {
             eprintln!("Binary discovery failed: {e}");
-            panic!("Cannot run benchmarks without br binary");
+            panic!("Cannot run benchmarks without agl binary");
         }
     };
 
@@ -1280,11 +1280,11 @@ fn cold_warm_all() {
     for b in &all_benchmarks {
         println!("\n{}: {} issues", b.dataset_name, b.issue_count);
         println!(
-            "  br cold/warm ratio: {:.2}x, bd cold/warm ratio: {:.2}x",
+            "  agl cold/warm ratio: {:.2}x, bd cold/warm ratio: {:.2}x",
             b.summary.br_avg_cold_warm_ratio, b.summary.bd_avg_cold_warm_ratio
         );
         println!(
-            "  br faster: cold {}/{}, warm {}/{}",
+            "  agl faster: cold {}/{}, warm {}/{}",
             b.summary.br_faster_cold_count,
             b.summary.total_commands,
             b.summary.br_faster_warm_count,
@@ -1304,7 +1304,7 @@ fn cold_warm_real_datasets() {
         Ok(b) => b,
         Err(e) => {
             eprintln!("Binary discovery failed: {e}");
-            panic!("Cannot run benchmarks without br binary");
+            panic!("Cannot run benchmarks without agl binary");
         }
     };
 
@@ -1337,7 +1337,7 @@ fn cold_warm_real_datasets() {
         let br_isolated = match IsolatedDataset::from_dataset(*dataset) {
             Ok(d) => d,
             Err(e) => {
-                panic!("Failed to create br workspace: {e}");
+                panic!("Failed to create agl workspace: {e}");
             }
         };
 
@@ -1497,7 +1497,7 @@ fn cold_warm_real_datasets() {
 /// Smoke runner for the storage-open startup matrix artifact bundle.
 #[test]
 fn startup_matrix_smoke_bundle_covers_storage_open_states() -> std::io::Result<()> {
-    let br_path = assert_cmd::cargo::cargo_bin!("br");
+    let br_path = assert_cmd::cargo::cargo_bin!("agl");
     let run_id = format!(
         "startup-matrix-smoke-{}-{}",
         chrono::Utc::now().format("%Y%m%dT%H%M%S%fZ"),
@@ -1529,7 +1529,7 @@ fn startup_matrix_smoke_bundle_covers_storage_open_states() -> std::io::Result<(
 /// Smoke runner for the reusable performance evidence ledger bundle.
 #[test]
 fn perf_evidence_smoke_bundle_records_list_json_command() -> std::io::Result<()> {
-    let br_path = assert_cmd::cargo::cargo_bin!("br");
+    let br_path = assert_cmd::cargo::cargo_bin!("agl");
     let run_id = format!(
         "perf-evidence-smoke-{}-{}",
         chrono::Utc::now().format("%Y%m%dT%H%M%S%fZ"),

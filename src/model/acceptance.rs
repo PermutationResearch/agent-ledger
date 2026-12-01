@@ -11,7 +11,7 @@
 //! Every edit is byte-preserving: ticking or unticking an item rewrites only
 //! that item's marker character, and appending adds one line while leaving
 //! the existing bytes (including trailing newlines) untouched. This is what
-//! lets `br update --check-acceptance` bypass the #467 overwrite guard
+//! lets `agl update --check-acceptance` bypass the #467 overwrite guard
 //! without weakening it: the operation cannot destroy content.
 
 use std::ops::Range;
@@ -119,7 +119,7 @@ pub struct AcceptanceRequestError {
 }
 
 /// Resolve raw selector lists against `body` and apply the edit, validating
-/// the whole request before any byte is rewritten. `br update` and the MCP
+/// the whole request before any byte is rewritten. `agl update` and the MCP
 /// `update_issue` tool both go through here so the two surfaces accept,
 /// reject, and rewrite identically.
 ///
@@ -177,7 +177,7 @@ pub fn plan_acceptance_edit(
 }
 
 /// Structured acceptance-checklist state after an in-place edit, reported by
-/// `br update --json` and the MCP `update_issue` tool (GitHub #477).
+/// `agl update --json` and the MCP `update_issue` tool (GitHub #477).
 #[derive(Debug, Clone, Serialize)]
 pub struct AcceptanceCriteriaOutput {
     /// Every checklist item, in document order, with 1-based `index`.

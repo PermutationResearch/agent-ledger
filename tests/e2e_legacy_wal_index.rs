@@ -5,7 +5,7 @@
 //! `-shm` header, so a settled 0.6.0 family is a header-only WAL beside a
 //! 32 KiB `-shm` whose header is all zeroes. A newer engine reads that file,
 //! finds an index it must rebuild, and a read-only open cannot rebuild it.
-//! Running 0.6.0 again after a newer br leaves the same kind of index: one
+//! Running 0.6.0 again after a newer agl leaves the same kind of index: one
 //! whose salts describe a WAL generation 0.6.0 has since restarted.
 //!
 //! Ordinary commands must rebuild such an index (main and WAL untouched,
@@ -195,7 +195,7 @@ fn explicit_read_only_reads_the_legacy_family_without_writing_it() {
 
 /// The exact `-shm` stock SQLite leaves when it is the first connection to a
 /// family whose WAL holds no frames, as any SQLite reader of the tracker (bv,
-/// the sqlite3 shell) is once br has exited: it rebuilds the index and, with no
+/// the sqlite3 shell) is once agl has exited: it rebuilds the index and, with no
 /// frame to take a page size from, leaves `szPage`, the frame count and the
 /// salts zero under a valid native-order header checksum (#507's shape).
 fn install_stock_sqlite_index(workspace: &BrWorkspace) -> Vec<u8> {
@@ -224,8 +224,8 @@ fn family_bytes(workspace: &BrWorkspace) -> [Vec<u8>; 3] {
         .map(|name| fs::read(beads_file(workspace, name)).expect("family member"))
 }
 
-/// bv reads the tracker with SQLite and then hands agents
-/// `br --db <path> --no-auto-import --no-auto-flush show --json -- <id>`.
+/// aglv reads the tracker with SQLite and then hands agents
+/// `agl --db <path> --no-auto-import --no-auto-flush show --json -- <id>`.
 /// With br 0.7.0 through 0.7.2 every such read-only command failed with
 /// "database is busy (recovery in progress)" until some writable command ran.
 #[test]
@@ -338,7 +338,7 @@ fn wal_index_quarantine_count(workspace: &BrWorkspace) -> usize {
 }
 
 /// GH#555: an ordinary write binds stock's valid empty index in place. It
-/// must not quarantine it or retain a recovery family after every bv read.
+/// must not quarantine it or retain a recovery family after every aglv read.
 #[test]
 fn ordinary_command_accepts_a_stock_sqlite_index_without_recovery() {
     let workspace = settled_workspace();
@@ -391,17 +391,17 @@ fn ordinary_command_accepts_a_stock_sqlite_index_without_recovery() {
     assert_eq!(wal_index_quarantine_count(&workspace), 0);
 }
 
-/// Run the reporter's CLI sequence with bv's modernc SQLite driver, rather
+/// Run the reporter's CLI sequence with aglv's modernc SQLite driver, rather
 /// than installing synthetic headers. Keep metadata and certificate sidecars
 /// at their real paths and require each read to preserve durable bytes.
 #[test]
-#[ignore = "requires BR_TEST_BV_BIN pointing to a built bv"]
+#[ignore = "requires AGL_TEST_BV_BIN pointing to a built bv"]
 fn repeated_bv_robot_reads_do_not_trigger_br_recovery_gh555() {
-    let bv = std::env::var_os("BR_TEST_BV_BIN").expect("BR_TEST_BV_BIN");
-    // bv verifies its claim route by resolving br through PATH. Pin that
-    // lookup to this Cargo build, even when no br is installed globally.
-    let br = PathBuf::from(env!("CARGO_BIN_EXE_br"));
-    let mut search_paths = vec![br.parent().expect("br binary directory").to_path_buf()];
+    let bv = std::env::var_os("AGL_TEST_BV_BIN").expect("AGL_TEST_BV_BIN");
+    // aglv verifies its claim route by resolving agl through PATH. Pin that
+    // lookup to this Cargo build, even when no agl is installed globally.
+    let br = PathBuf::from(env!("CARGO_BIN_EXE_agl"));
+    let mut search_paths = vec![br.parent().expect("agl binary directory").to_path_buf()];
     search_paths.extend(std::env::split_paths(
         &std::env::var_os("PATH").unwrap_or_default(),
     ));
@@ -423,7 +423,7 @@ fn repeated_bv_robot_reads_do_not_trigger_br_recovery_gh555() {
     };
     for index in 0..12 {
         let before = protected();
-        let read = std::process::Command::new(&bv)
+        let read = std::process::Command::new(&aglv)
             .args(["--db", db.to_str().unwrap(), "--robot-next"])
             .current_dir(&workspace.root)
             .env("BEADS_DIR", workspace.root.join(".beads"))
@@ -435,12 +435,12 @@ fn repeated_bv_robot_reads_do_not_trigger_br_recovery_gh555() {
             "bv: {}",
             String::from_utf8_lossy(&read.stderr)
         );
-        let next: Value = serde_json::from_slice(&read.stdout).expect("bv robot JSON");
+        let next: Value = serde_json::from_slice(&read.stdout).expect("aglv robot JSON");
         assert!(
             next["id"].is_string(),
-            "bv must select a live issue: {next}"
+            "aglv must select a live issue: {next}"
         );
-        assert_eq!(protected(), before, "bv must not change durable payloads");
+        assert_eq!(protected(), before, "aglv must not change durable payloads");
         let titles = listed_titles(
             &workspace,
             &["list", "--all", "--json"],
@@ -451,7 +451,7 @@ fn repeated_bv_robot_reads_do_not_trigger_br_recovery_gh555() {
             index + 1,
             "every previous write remains visible"
         );
-        let title = format!("after bv read {index}");
+        let title = format!("after aglv read {index}");
         let create = run_br(
             &workspace,
             ["create", &title],
@@ -504,7 +504,7 @@ fn unrecognized_index_damage_names_and_accepts_explicit_recovery() {
         })
         .find_map(|value| value["error"]["hint"].as_str().map(str::to_owned))
         .unwrap_or_else(|| panic!("the error JSON carries a hint: {output}"));
-    assert!(hint.contains("br doctor migrate-schema recover"), "{hint}");
+    assert!(hint.contains("agl doctor migrate-schema recover"), "{hint}");
 
     let create = run_br(
         &workspace,
@@ -514,7 +514,7 @@ fn unrecognized_index_damage_names_and_accepts_explicit_recovery() {
     assert!(!create.status.success());
     let output = format!("{}{}", create.stdout, create.stderr);
     assert!(
-        output.contains("br doctor migrate-schema recover"),
+        output.contains("agl doctor migrate-schema recover"),
         "{output}"
     );
 

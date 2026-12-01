@@ -1,6 +1,6 @@
 //! Upgrade command implementation.
 //!
-//! Enables br to update itself to the latest version using the `self_update` crate.
+//! Enables agl to update itself to the latest version using the `self_update` crate.
 
 use crate::cli::UpgradeArgs;
 use crate::cli::commands::{
@@ -22,7 +22,7 @@ use std::io::{Read, Write};
 use std::path::Path;
 
 /// Binary name.
-const BIN_NAME: &str = "br";
+const BIN_NAME: &str = "agl";
 
 /// Update check result.
 #[derive(Serialize)]
@@ -96,7 +96,7 @@ fn execute_check(current_version: &str, ctx: &OutputContext) -> Result<()> {
         println!("Latest version:  {latest_version}");
 
         if update_available {
-            println!("\n\u{2191} Update available! Run `br upgrade` to install.");
+            println!("\n\u{2191} Update available! Run `agl upgrade` to install.");
         } else {
             println!("\n\u{2713} Already up to date");
         }
@@ -222,7 +222,7 @@ fn execute_upgrade(args: &UpgradeArgs, current_version: &str, ctx: &OutputContex
 
     // Perform the update only after the downloaded archive matches the release
     // checksum asset. This command handles the release asset
-    // download/extract/replace sequence directly because br releases publish a
+    // download/extract/replace sequence directly because agl releases publish a
     // separate `<archive>.sha256` asset.
     let status = update_with_checksum(updater.as_ref(), &release).map_err(|e| {
         let msg = e.to_string();
@@ -251,7 +251,7 @@ fn execute_upgrade(args: &UpgradeArgs, current_version: &str, ctx: &OutputContex
         render_upgrade_result_rich(&result, current_version, ctx);
     } else if status.is_updated() {
         println!(
-            "\n\u{2713} Updated br from {current_version} to {}",
+            "\n\u{2713} Updated agl from {current_version} to {}",
             status.version()
         );
     } else {
@@ -272,7 +272,7 @@ fn archive_support_error_message(msg: &str) -> String {
          curl -fsSL {install_url} | bash\n\n\
          Or by downloading the release from:\n  \
          {releases_url}\n\n\
-         After that, `br upgrade` will work correctly for future updates."
+         After that, `agl upgrade` will work correctly for future updates."
     )
 }
 
@@ -315,7 +315,7 @@ fn resolve_auth_token() -> Option<String> {
 
 /// Map the Rust target triple to the asset name fragment used in GitHub releases.
 ///
-/// Release assets follow the pattern `br-{VERSION}-{platform}_{arch}.tar.gz`
+/// Release assets follow the pattern `agl-{VERSION}-{platform}_{arch}.tar.gz`
 /// (e.g. `darwin_amd64`, `linux_arm64`), which differs from the Rust target
 /// triple that `self_update` uses by default (e.g. `x86_64-apple-darwin`).
 fn asset_target_name() -> &'static str {
@@ -575,7 +575,7 @@ fn build_updater(current_version: &str) -> Result<Box<dyn ReleaseUpdate>> {
 /// The GitHub release tag for a requested version.
 ///
 /// Releases are tagged `v<version>`; operators naturally type the bare
-/// version (`br upgrade --version 0.5.10`), which used to be looked up as the
+/// version (`agl upgrade --version 0.5.10`), which used to be looked up as the
 /// tag `0.5.10` and fail with a 404 on a release that exists.
 fn release_tag_for(version: &str) -> String {
     if version.starts_with('v') {
@@ -675,7 +675,7 @@ fn render_check_rich(result: &UpdateCheckResult, ctx: &OutputContext) {
         content.append_styled("↑ ", theme.success.clone());
         content.append_styled("Update available! ", theme.success.clone());
         content.append("Run ");
-        content.append_styled("`br upgrade`", theme.accent.clone());
+        content.append_styled("`agl upgrade`", theme.accent.clone());
         content.append(" to install.\n");
     } else {
         content.append_styled("✓ ", theme.success.clone());
@@ -773,7 +773,7 @@ fn render_upgrade_result_rich(result: &UpdateResult, current_version: &str, ctx:
 
     if result.updated {
         content.append_styled("Upgraded ", theme.success.clone());
-        content.append("br from ");
+        content.append("agl from ");
         content.append_styled(current_version, theme.dimmed.clone());
         content.append(" to ");
         content.append_styled(&result.new_version, theme.success.clone());
@@ -861,33 +861,33 @@ mod tests {
     #[test]
     fn release_binary_asset_ignores_checksum_and_signature_assets() {
         let release = release_with_assets(&[
-            "br-1.2.3-linux_amd64.tar.gz.sha256",
-            "br-1.2.3-linux_amd64.tar.gz.minisig",
-            "br-1.2.3-linux_amd64.tar.gz",
+            "agl-1.2.3-linux_amd64.tar.gz.sha256",
+            "agl-1.2.3-linux_amd64.tar.gz.minisig",
+            "agl-1.2.3-linux_amd64.tar.gz",
         ]);
 
         let asset = release_binary_asset_for(&release, "linux_amd64", None).unwrap();
-        assert_eq!(asset.name(), "br-1.2.3-linux_amd64.tar.gz");
+        assert_eq!(asset.name(), "agl-1.2.3-linux_amd64.tar.gz");
     }
 
     #[test]
     fn checksum_asset_matches_archive_name_exactly() {
         let release = release_with_assets(&[
-            "br-1.2.3-linux_arm64.tar.gz.sha256",
-            "br-1.2.3-linux_amd64.tar.gz.sha256",
-            "br-1.2.3-linux_amd64.tar.gz",
+            "agl-1.2.3-linux_arm64.tar.gz.sha256",
+            "agl-1.2.3-linux_amd64.tar.gz.sha256",
+            "agl-1.2.3-linux_amd64.tar.gz",
         ]);
 
-        let asset = checksum_asset_for(&release, "br-1.2.3-linux_amd64.tar.gz").unwrap();
-        assert_eq!(asset.name(), "br-1.2.3-linux_amd64.tar.gz.sha256");
+        let asset = checksum_asset_for(&release, "agl-1.2.3-linux_amd64.tar.gz").unwrap();
+        assert_eq!(asset.name(), "agl-1.2.3-linux_amd64.tar.gz.sha256");
     }
 
     #[test]
     fn parse_sha256_checksum_accepts_standard_sha256sum_line() {
         let hash = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
         let checksum = parse_sha256_checksum(
-            &format!("{hash}  br-1.2.3-linux_amd64.tar.gz\n"),
-            "br-1.2.3-linux_amd64.tar.gz",
+            &format!("{hash}  agl-1.2.3-linux_amd64.tar.gz\n"),
+            "agl-1.2.3-linux_amd64.tar.gz",
         )
         .unwrap();
         assert_eq!(checksum, hash);
@@ -897,8 +897,8 @@ mod tests {
     fn parse_sha256_checksum_rejects_wrong_archive_name() {
         let hash = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
         let err = parse_sha256_checksum(
-            &format!("{hash}  br-1.2.3-linux_arm64.tar.gz\n"),
-            "br-1.2.3-linux_amd64.tar.gz",
+            &format!("{hash}  agl-1.2.3-linux_arm64.tar.gz\n"),
+            "agl-1.2.3-linux_amd64.tar.gz",
         )
         .unwrap_err();
         assert!(err.to_string().contains("linux_amd64"));

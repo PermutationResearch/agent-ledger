@@ -1,4 +1,4 @@
-//! The `engine` block `br info --json` and `br doctor --json` report: which
+//! The `engine` block `agl info --json` and `agl doctor --json` report: which
 //! storage engine this binary was built against, and the on-disk state that
 //! incident reports for the August 2026 corruption program had to assemble
 //! by hand (sidecar inventory, the sole-opener lease, recovery artifacts).
@@ -65,7 +65,7 @@ pub struct EngineBlock {
 /// The `fsqlite` version this binary was built with.
 #[must_use]
 pub const fn engine_version() -> &'static str {
-    match option_env!("BR_FSQLITE_VERSION") {
+    match option_env!("AGL_FSQLITE_VERSION") {
         Some(version) => version,
         None => "unknown",
     }

@@ -1,6 +1,6 @@
 //! Schema command implementation.
 //!
-//! Emits two complementary descriptions of br's machine-readable surface:
+//! Emits two complementary descriptions of agl's machine-readable surface:
 //!
 //! 1. **Per-row JSON Schemas** for the data types that show up inside
 //!    command outputs (`Issue`, `IssueWithCounts`, `IssueDetails`, …).
@@ -9,7 +9,7 @@
 //!    `show`, `.issues[]` for `list`, `.[]` for the array commands, …).
 //!
 //! Intended for AI agents and tooling that want stable schemas without
-//! reading source code. The CLI surface marks `br schema` as
+//! reading source code. The CLI surface marks `agl schema` as
 //! not-yet-stable; agents should re-call across release boundaries.
 
 use crate::cli::commands::{
@@ -53,7 +53,7 @@ struct ErrorBody {
     context: Option<serde_json::Value>,
 }
 
-/// Row emitted by `br dep tree --json`.
+/// Row emitted by `agl dep tree --json`.
 ///
 /// Keep this in sync with `cli::commands::dep::TreeNode`. The command emits a
 /// compact traversal node, not the older `format::output::TreeNode` shape that
@@ -76,7 +76,7 @@ struct TreeNode {
     truncated: bool,
 }
 
-/// Row emitted inside `br count --by <field> --json` under `groups[]`.
+/// Row emitted inside `agl count --by <field> --json` under `groups[]`.
 ///
 /// Keep this in sync with `cli::commands::count::CountGroup`.
 #[derive(Debug, Serialize, schemars::JsonSchema)]
@@ -97,7 +97,7 @@ struct SchemaOutput {
     commands: BTreeMap<&'static str, CommandShape>,
 }
 
-/// Per-command output-envelope description for `br schema commands`.
+/// Per-command output-envelope description for `agl schema commands`.
 ///
 /// This describes the *top-level JSON shape* a command emits with `--json`,
 /// not the per-row schema (which lives in `schemas`). Agents can use the
@@ -163,7 +163,7 @@ pub fn execute(
     let schemas = build_schemas(args.target);
     let commands = build_commands(args.target);
     let payload = SchemaOutput {
-        tool: "br",
+        tool: "agl",
         generated_at: Utc::now(),
         schemas,
         commands,
@@ -516,7 +516,7 @@ fn insert_dependency_command_shapes(commands: &mut BTreeMap<&'static str, Comman
 }
 
 fn insert_aggregate_command_shapes(commands: &mut BTreeMap<&'static str, CommandShape>) {
-    // `br status` is documented as an alias for `br stats` and dispatches
+    // `agl status` is documented as an alias for `agl stats` and dispatches
     // through the same handler, so the envelope is identical. We list both
     // keys (with differentiated `notes`) so an agent looking up either name
     // gets the right shape without an indirection step, but can still tell
@@ -543,7 +543,7 @@ fn insert_aggregate_command_shapes(commands: &mut BTreeMap<&'static str, Command
             item_schema: None,
             error_envelope_on_stderr: false,
             notes: Some(
-                "Ungrouped `br count --json`; scalar count under `.count`. \
+                "Ungrouped `agl count --json`; scalar count under `.count`. \
                  Grouped variants use the `count --by` entry.",
             ),
         },
@@ -557,7 +557,7 @@ fn insert_aggregate_command_shapes(commands: &mut BTreeMap<&'static str, Command
             item_schema: Some("CountGroup"),
             error_envelope_on_stderr: false,
             notes: Some(
-                "For `br count --by <status|priority|type|assignee|label> --json`. \
+                "For `agl count --by <status|priority|type|assignee|label> --json`. \
                  The wrapper object also includes `total`.",
             ),
         },
@@ -863,7 +863,7 @@ mod tests {
 
     #[test]
     fn stats_and_status_share_the_same_envelope() {
-        // `br status` is documented as an alias for `br stats`; the schema
+        // `agl status` is documented as an alias for `agl stats`; the schema
         // map should describe identical shapes for both names so agents
         // looking up either name get a consistent answer.
         let commands = build_commands(SchemaTarget::Commands);

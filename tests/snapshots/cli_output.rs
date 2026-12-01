@@ -2,7 +2,7 @@ use super::common::cli::{BrWorkspace, run_br};
 use super::{create_issue, init_workspace, normalize_output};
 use insta::assert_snapshot;
 
-/// `br --help` lists `serve` only when the optional `mcp` feature is compiled
+/// `agl --help` lists `serve` only when the optional `mcp` feature is compiled
 /// in, so the top-level command list is feature-set dependent. CI runs
 /// `cargo test --all-features` (`.github/workflows/ci.yml`) while the default
 /// developer build leaves `mcp` off, so freezing a single golden for both makes

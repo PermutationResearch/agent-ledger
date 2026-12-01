@@ -1,5 +1,5 @@
-use beads_rust::model::{Issue, IssueType, Priority, Status};
-use beads_rust::storage::SqliteStorage;
+use agent_ledger::model::{Issue, IssueType, Priority, Status};
+use agent_ledger::storage::SqliteStorage;
 use chrono::Utc;
 
 fn create_issue(id: &str, title: &str, issue_type: IssueType) -> Issue {

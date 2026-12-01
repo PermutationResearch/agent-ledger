@@ -1,14 +1,14 @@
-//! E2E coverage for `br sync --status --json`:
+//! E2E coverage for `agl sync --status --json`:
 //!
 //! - beads_rust-0v1.2.4: stable `git_export` compatibility slot that never
-//!   probes VCS and points to the explicit `br vcs-status` command.
+//!   probes VCS and points to the explicit `agl vcs-status` command.
 //! - beads_rust#334: `workspace_health` + `reliability_audit` fields in
-//!   the same write-gate vocabulary as `br doctor --json`.
+//!   the same write-gate vocabulary as `agl doctor --json`.
 
 mod common;
 
-use beads_rust::storage::SqliteStorage;
-use beads_rust::sync::{
+use agent_ledger::storage::SqliteStorage;
+use agent_ledger::sync::{
     METADATA_JSONL_CONTENT_HASH, METADATA_JSONL_MTIME, METADATA_JSONL_SIZE,
     METADATA_LAST_EXPORT_TIME, METADATA_LAST_IMPORT_TIME, compute_jsonl_hash,
 };
@@ -164,9 +164,9 @@ fn assert_noop_anchor_certification_failure(run: &BrRun, context: &str) {
     let output = format!("{}\n{}", run.stdout, run.stderr);
     for guidance in [
         "merge anchor was not changed",
-        "br sync --merge",
-        "br sync --import-only --force",
-        "br sync --flush-only --force",
+        "agl sync --merge",
+        "agl sync --import-only --force",
+        "agl sync --flush-only --force",
     ] {
         assert!(
             output.contains(guidance),
@@ -177,7 +177,7 @@ fn assert_noop_anchor_certification_failure(run: &BrRun, context: &str) {
 
 /// Assert the `git_export` compatibility slot proves sync did NOT probe
 /// VCS state: exactly {available:false, reason:"not_probed",
-/// diagnostic_command:"br vcs-status --json"} and nothing else.
+/// diagnostic_command:"agl vcs-status --json"} and nothing else.
 fn assert_vcs_not_probed(status: &Value) {
     let git_export = status["git_export"]
         .as_object()
@@ -196,7 +196,7 @@ fn assert_vcs_not_probed(status: &Value) {
     assert_eq!(git_export["available"], false, "{status}");
     assert_eq!(git_export["reason"], "not_probed", "{status}");
     assert_eq!(
-        git_export["diagnostic_command"], "br vcs-status --json",
+        git_export["diagnostic_command"], "agl vcs-status --json",
         "{status}"
     );
 }
@@ -238,7 +238,7 @@ fn e2e_sync_status_reports_workspace_health_and_reliability_audit() {
     let create = run_br(&workspace, ["create", "Health issue"], "create");
     assert!(create.status.success(), "create failed: {}", create.stderr);
 
-    // Establish a clean, fully-synced baseline. `br create` already
+    // Establish a clean, fully-synced baseline. `agl create` already
     // auto-flushes, but flush again explicitly so the DB and JSONL are
     // unambiguously in sync before we drive a deterministic anomaly.
     let flush = run_br(&workspace, ["sync", "--flush-only"], "flush");
@@ -303,16 +303,16 @@ fn e2e_sync_status_reports_workspace_health_and_reliability_audit() {
     );
 }
 
-/// Issue #378: `br sync --flush-only` maintains the merge anchor
-/// (`beads.base.jsonl`) so `br doctor` and `br sync --status` agree.
+/// Issue #378: `agl sync --flush-only` maintains the merge anchor
+/// (`beads.base.jsonl`) so `agl doctor` and `agl sync --status` agree.
 ///
 /// Historically only the merge path wrote the anchor: flush-only workspaces
 /// (the common agent workflow) accumulated `metadata.last_export_time`
-/// without ever growing an anchor, so `br doctor` warned
-/// `base_jsonl.missing_post_flush` forever while `br sync --status` reported
+/// without ever growing an anchor, so `agl doctor` warned
+/// `base_jsonl.missing_post_flush` forever while `agl sync --status` reported
 /// a fully healthy "In sync". The flush path now (a) refreshes the anchor
 /// from the finalized export and (b) materializes a missing anchor even on a
-/// no-op flush, making `br sync --flush-only` the idempotent recovery
+/// no-op flush, making `agl sync --flush-only` the idempotent recovery
 /// command the doctor warning names.
 #[test]
 fn e2e_flush_only_maintains_merge_anchor_and_doctor_agrees() {
@@ -593,7 +593,7 @@ fn e2e_fresh_empty_workspace_noop_flush_certifies_without_cached_hash() {
 }
 
 /// GitHub #473: the advertised additive dry-run must be reachable and
-/// bounded. `br sync --reconcile-additive --dry-run` (and the bare plan
+/// bounded. `agl sync --reconcile-additive --dry-run` (and the bare plan
 /// form) must emit a plan receipt and exit instead of demanding
 /// `--reconcile` or hanging while holding the database.
 #[test]

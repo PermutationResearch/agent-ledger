@@ -1,6 +1,6 @@
 //! E2E tests for the schema command.
 //!
-//! Validates that `br schema` works without an initialized workspace and
+//! Validates that `agl schema` works without an initialized workspace and
 //! produces machine-parseable output in both JSON and TOON modes.
 
 mod common;
@@ -402,7 +402,7 @@ fn assert_workflow_command_mode(workspace: &BrWorkspace, id: &str, format: &str)
         let run = run_br_with_env(
             workspace,
             args.iter().copied(),
-            [("BR_OUTPUT_FORMAT", format)],
+            [("AGL_OUTPUT_FORMAT", format)],
             &format!("workflow_contract_{format}_{index}"),
         );
         assert!(run.status.success(), "{args:?}: {run:?}");
@@ -484,7 +484,7 @@ fn e2e_capabilities_command_detail_nested_alias_json() {
             .as_array()
             .is_some_and(|examples| examples.iter().any(|example| example
                 .as_str()
-                .is_some_and(|text| text.contains("br comments add")))),
+                .is_some_and(|text| text.contains("agl comments add")))),
         "missing nested command examples: {detail}"
     );
     assert!(
@@ -525,7 +525,7 @@ fn e2e_capabilities_command_detail_group_contracts_json() {
             .as_array()
             .is_some_and(|examples| examples.iter().any(|example| example
                 .as_str()
-                .is_some_and(|text| text.contains("br dep add")))),
+                .is_some_and(|text| text.contains("agl dep add")))),
         "missing dep add examples: {dep_add_detail}"
     );
 
@@ -571,7 +571,7 @@ fn e2e_capabilities_command_detail_group_contracts_json() {
             .as_array()
             .is_some_and(|examples| examples.iter().any(|example| example
                 .as_str()
-                .is_some_and(|text| text.contains("br dep list")))),
+                .is_some_and(|text| text.contains("agl dep list")))),
         "missing dep parent examples: {dep_group_detail}"
     );
 }
@@ -627,7 +627,7 @@ fn assert_toon_command_succeeds<const N: usize>(
     args: [&str; N],
     label: &str,
 ) -> Value {
-    let run = run_br_with_env(workspace, args, [("BR_OUTPUT_FORMAT", "toon")], label);
+    let run = run_br_with_env(workspace, args, [("AGL_OUTPUT_FORMAT", "toon")], label);
     assert!(
         run.status.success(),
         "{label} TOON command failed: {}",
@@ -945,7 +945,7 @@ fn e2e_capabilities_command_detail_dependency_safety_notes_json() {
             "dep cycles",
             "read",
             "examples",
-            "BR_OUTPUT_FORMAT=toon",
+            "AGL_OUTPUT_FORMAT=toon",
             "dependency cycles TOON env recipe",
         ),
         (
@@ -959,7 +959,7 @@ fn e2e_capabilities_command_detail_dependency_safety_notes_json() {
             "dep tree",
             "read",
             "examples",
-            "BR_OUTPUT_FORMAT=toon",
+            "AGL_OUTPUT_FORMAT=toon",
             "dependency tree TOON env recipe",
         ),
         (
@@ -1069,10 +1069,10 @@ fn e2e_robot_docs_guide_text_is_concise() {
 
     let lines = run.stdout.lines().count();
     assert!(lines <= 80, "guide should stay concise, got {lines} lines");
-    assert!(run.stdout.contains("br capabilities --format json"));
-    assert!(run.stdout.contains("br ready --json"));
+    assert!(run.stdout.contains("agl capabilities --format json"));
+    assert!(run.stdout.contains("agl ready --json"));
     // The guide's non-invasiveness promise ("Normal issue and sync paths
-    // never run git. Only an explicit br vcs-status request ...").
+    // never run git. Only an explicit agl vcs-status request ...").
     assert!(run.stdout.contains("never run git"));
 }
 
@@ -1107,7 +1107,7 @@ fn e2e_robot_docs_guide_json_no_workspace() {
             .is_some_and(|commands| {
                 commands
                     .iter()
-                    .any(|command| command["command"] == "br coordination status --json")
+                    .any(|command| command["command"] == "agl coordination status --json")
             }),
         "missing canonical coordination command: {json}"
     );

@@ -55,7 +55,7 @@ impl ConformanceWorkspace {
         let bd_root = root.join("bd_workspace");
         let log_dir = root.join("logs");
 
-        fs::create_dir_all(&br_root).expect("create br workspace");
+        fs::create_dir_all(&br_root).expect("create agl workspace");
         fs::create_dir_all(&bd_root).expect("create bd workspace");
         fs::create_dir_all(&log_dir).expect("create log dir");
 
@@ -67,14 +67,14 @@ impl ConformanceWorkspace {
         }
     }
 
-    /// Initialize both br and bd workspaces
+    /// Initialize both agl and bd workspaces
     pub fn init_both(&self) -> (CmdOutput, CmdOutput) {
         let br_out = self.run_br(["init"], "init");
         let bd_out = self.run_bd(["init"], "init");
         (br_out, bd_out)
     }
 
-    /// Run br command in the br workspace
+    /// Run agl command in the agl workspace
     pub fn run_br<I, S>(&self, args: I, label: &str) -> CmdOutput
     where
         I: IntoIterator<Item = S>,
@@ -364,11 +364,11 @@ where
     I: IntoIterator<Item = S>,
     S: AsRef<OsStr>,
 {
-    let mut cmd = Command::new(assert_cmd::cargo::cargo_bin!("br"));
+    let mut cmd = Command::new(assert_cmd::cargo::cargo_bin!("agl"));
     cmd.current_dir(cwd);
     cmd.args(args);
     cmd.env("NO_COLOR", "1");
-    // `error`, not `debug`: `br doctor` warns (and exits 1) under verbose
+    // `error`, not `debug`: `agl doctor` warns (and exits 1) under verbose
     // RUST_LOG, and debug output buries failure messages under log lines.
     cmd.env("RUST_LOG", "error");
     cmd.env("RUST_BACKTRACE", "1");
@@ -536,14 +536,14 @@ fn conformance_label_add_single() {
     let bd_add = workspace.run_bd(["label", "add", &bd_id, "urgent"], "label_add");
 
     info!(
-        "br label add single: success={}, bd: success={}",
+        "agl label add single: success={}, bd: success={}",
         br_add.status.success(),
         bd_add.status.success()
     );
 
     assert!(
         br_add.status.success(),
-        "br label add failed: {}",
+        "agl label add failed: {}",
         br_add.stderr
     );
     assert!(
@@ -559,12 +559,12 @@ fn conformance_label_add_single() {
     let br_labels = extract_json_payload(&br_list.stdout);
     let bd_labels = extract_json_payload(&bd_list.stdout);
 
-    info!("br labels: {}", br_labels);
+    info!("agl labels: {}", br_labels);
     info!("bd labels: {}", bd_labels);
 
     assert!(
         br_labels.contains("urgent"),
-        "br missing 'urgent' label: {}",
+        "agl missing 'urgent' label: {}",
         br_labels
     );
     assert!(
@@ -608,13 +608,13 @@ fn conformance_label_add_multiple() {
     let br_labels = extract_json_payload(&br_list.stdout);
     let bd_labels = extract_json_payload(&bd_list.stdout);
 
-    info!("br labels: {}", br_labels);
+    info!("agl labels: {}", br_labels);
     info!("bd labels: {}", bd_labels);
 
     for label in &["bug", "priority", "frontend"] {
         assert!(
             br_labels.contains(label),
-            "br missing '{}' label: {}",
+            "agl missing '{}' label: {}",
             label,
             br_labels
         );
@@ -652,14 +652,14 @@ fn conformance_label_remove() {
     let bd_remove = workspace.run_bd(["label", "remove", &bd_id, "toremove"], "label_remove");
 
     info!(
-        "br label remove: success={}, bd: success={}",
+        "agl label remove: success={}, bd: success={}",
         br_remove.status.success(),
         bd_remove.status.success()
     );
 
     assert!(
         br_remove.status.success(),
-        "br label remove failed: {}",
+        "agl label remove failed: {}",
         br_remove.stderr
     );
     assert!(
@@ -675,12 +675,12 @@ fn conformance_label_remove() {
     let br_labels = extract_json_payload(&br_list.stdout);
     let bd_labels = extract_json_payload(&bd_list.stdout);
 
-    info!("br labels after remove: {}", br_labels);
+    info!("agl labels after remove: {}", br_labels);
     info!("bd labels after remove: {}", bd_labels);
 
     assert!(
         !br_labels.contains("toremove"),
-        "br still has 'toremove' label: {}",
+        "agl still has 'toremove' label: {}",
         br_labels
     );
     assert!(
@@ -719,7 +719,7 @@ fn conformance_label_list() {
 
     assert!(
         br_list.status.success(),
-        "br label list failed: {}",
+        "agl label list failed: {}",
         br_list.stderr
     );
     assert!(
@@ -731,12 +731,12 @@ fn conformance_label_list() {
     let br_labels = extract_json_payload(&br_list.stdout);
     let bd_labels = extract_json_payload(&bd_list.stdout);
 
-    info!("br labels: {}", br_labels);
+    info!("agl labels: {}", br_labels);
     info!("bd labels: {}", bd_labels);
 
     // Both should have alpha and beta
-    assert!(br_labels.contains("alpha"), "br missing alpha");
-    assert!(br_labels.contains("beta"), "br missing beta");
+    assert!(br_labels.contains("alpha"), "agl missing alpha");
+    assert!(br_labels.contains("beta"), "agl missing beta");
     assert!(bd_labels.contains("alpha"), "bd missing alpha");
     assert!(bd_labels.contains("beta"), "bd missing beta");
 
@@ -779,7 +779,7 @@ fn conformance_label_list_all() {
 
     assert!(
         br_list_all.status.success(),
-        "br label list-all failed: {}",
+        "agl label list-all failed: {}",
         br_list_all.stderr
     );
     assert!(
@@ -791,13 +791,13 @@ fn conformance_label_list_all() {
     let br_output = extract_json_payload(&br_list_all.stdout);
     let bd_output = extract_json_payload(&bd_list_all.stdout);
 
-    info!("br list-all: {}", br_output);
+    info!("agl list-all: {}", br_output);
     info!("bd list-all: {}", bd_output);
 
     // Should contain all labels
-    assert!(br_output.contains("shared"), "br missing shared label");
-    assert!(br_output.contains("unique1"), "br missing unique1 label");
-    assert!(br_output.contains("unique2"), "br missing unique2 label");
+    assert!(br_output.contains("shared"), "agl missing shared label");
+    assert!(br_output.contains("unique1"), "agl missing unique1 label");
+    assert!(br_output.contains("unique2"), "agl missing unique2 label");
     assert!(bd_output.contains("shared"), "bd missing shared label");
     assert!(bd_output.contains("unique1"), "bd missing unique1 label");
     assert!(bd_output.contains("unique2"), "bd missing unique2 label");
@@ -825,7 +825,7 @@ fn conformance_label_special_chars() {
     let bd_add = workspace.run_bd(["label", "add", &bd_id, "my-label_v2"], "label_add_special");
 
     info!(
-        "br special char add: success={}, bd: success={}",
+        "agl special char add: success={}, bd: success={}",
         br_add.status.success(),
         bd_add.status.success()
     );
@@ -837,7 +837,7 @@ fn conformance_label_special_chars() {
     let br_labels = extract_json_payload(&br_list.stdout);
     let bd_labels = extract_json_payload(&bd_list.stdout);
 
-    info!("br labels: {}", br_labels);
+    info!("agl labels: {}", br_labels);
     info!("bd labels: {}", bd_labels);
 
     // Exit codes should match
@@ -870,12 +870,12 @@ fn conformance_label_unicode() {
     let bd_add = workspace.run_bd(["label", "add", &bd_id, "测试标签"], "label_add_unicode");
 
     info!(
-        "br unicode add: success={}, bd: success={}",
+        "agl unicode add: success={}, bd: success={}",
         br_add.status.success(),
         bd_add.status.success()
     );
 
-    // Log unicode handling behavior (br and bd may differ)
+    // Log unicode handling behavior (agl and bd may differ)
     if br_add.status.success() != bd_add.status.success() {
         info!(
             "NOTE: Unicode label handling differs between br (success={}) and bd (success={})",
@@ -885,12 +885,12 @@ fn conformance_label_unicode() {
         // This is a known conformance difference - document but don't fail
     }
 
-    // If br succeeded, verify the label is there
+    // If agl succeeded, verify the label is there
     if br_add.status.success() {
         let br_list = workspace.run_br(["label", "list", &br_id, "--json"], "label_list");
         let br_labels = extract_json_payload(&br_list.stdout);
-        info!("br unicode labels: {}", br_labels);
-        assert!(br_labels.contains("测试标签"), "br missing unicode label");
+        info!("agl unicode labels: {}", br_labels);
+        assert!(br_labels.contains("测试标签"), "agl missing unicode label");
     }
 
     // If bd succeeded, verify the label is there
@@ -928,7 +928,7 @@ fn conformance_label_duplicate() {
     let bd_dup = workspace.run_bd(["label", "add", &bd_id, "existing"], "label_add_dup");
 
     info!(
-        "br duplicate add: success={}, bd: success={}",
+        "agl duplicate add: success={}, bd: success={}",
         br_dup.status.success(),
         bd_dup.status.success()
     );
@@ -969,7 +969,7 @@ fn conformance_label_remove_nonexistent() {
     );
 
     info!(
-        "br remove nonexistent: success={}, bd: success={}",
+        "agl remove nonexistent: success={}, bd: success={}",
         br_remove.status.success(),
         bd_remove.status.success()
     );
@@ -1005,7 +1005,7 @@ fn conformance_label_json_shape() {
     let br_list = workspace.run_br(["label", "list", &br_id, "--json"], "list");
     let bd_list = workspace.run_bd(["label", "list", &bd_id, "--json"], "list");
 
-    assert!(br_list.status.success(), "br label list --json failed");
+    assert!(br_list.status.success(), "agl label list --json failed");
     assert!(bd_list.status.success(), "bd label list --json failed");
 
     let br_json = extract_json_payload(&br_list.stdout);
@@ -1021,7 +1021,7 @@ fn conformance_label_json_shape() {
     // Both should be arrays or objects containing label data
     assert!(
         br_val.is_array() || br_val.is_object(),
-        "br output not array or object"
+        "agl output not array or object"
     );
     assert!(
         bd_val.is_array() || bd_val.is_object(),
@@ -1063,7 +1063,7 @@ fn conformance_label_filter_issues() {
 
     assert!(
         br_filter.status.success(),
-        "br list --label failed: {}",
+        "agl list --label failed: {}",
         br_filter.stderr
     );
     assert!(
@@ -1075,13 +1075,13 @@ fn conformance_label_filter_issues() {
     let br_output = extract_json_payload(&br_filter.stdout);
     let bd_output = extract_json_payload(&bd_filter.stdout);
 
-    info!("br filtered: {}", br_output);
+    info!("agl filtered: {}", br_output);
     info!("bd filtered: {}", bd_output);
 
     // Should contain the issue with target label
     assert!(
         br_output.contains("Has target label") || br_output.contains(&br_id1),
-        "br missing filtered issue"
+        "agl missing filtered issue"
     );
     assert!(
         bd_output.contains("Has target label") || bd_output.contains(&bd_id1),
@@ -1115,7 +1115,7 @@ fn conformance_label_case_sensitivity() {
     let bd_upper = workspace.run_bd(["label", "add", &bd_id, "MYLABEL"], "add_upper");
 
     info!(
-        "br upper case add: success={}, bd: success={}",
+        "agl upper case add: success={}, bd: success={}",
         br_upper.status.success(),
         bd_upper.status.success()
     );
@@ -1127,7 +1127,7 @@ fn conformance_label_case_sensitivity() {
     let br_labels = extract_json_payload(&br_list.stdout);
     let bd_labels = extract_json_payload(&bd_list.stdout);
 
-    info!("br labels (case test): {}", br_labels);
+    info!("agl labels (case test): {}", br_labels);
     info!("bd labels (case test): {}", bd_labels);
 
     // Both should handle case consistently (either both case-sensitive or both insensitive)
@@ -1170,14 +1170,14 @@ fn conformance_comments_add() {
     );
 
     info!(
-        "br comments add: success={}, bd: success={}",
+        "agl comments add: success={}, bd: success={}",
         br_add.status.success(),
         bd_add.status.success()
     );
 
     assert!(
         br_add.status.success(),
-        "br comments add failed: {}",
+        "agl comments add failed: {}",
         br_add.stderr
     );
     assert!(
@@ -1193,10 +1193,10 @@ fn conformance_comments_add() {
     let br_comments = extract_json_payload(&br_list.stdout);
     let bd_comments = extract_json_payload(&bd_list.stdout);
 
-    info!("br comments: {}", br_comments);
+    info!("agl comments: {}", br_comments);
     info!("bd comments: {}", bd_comments);
 
-    assert!(br_comments.contains("test comment"), "br missing comment");
+    assert!(br_comments.contains("test comment"), "agl missing comment");
     assert!(bd_comments.contains("test comment"), "bd missing comment");
 
     info!("conformance_comments_add passed");
@@ -1227,7 +1227,7 @@ fn conformance_comments_list() {
 
     assert!(
         br_list.status.success(),
-        "br comments list failed: {}",
+        "agl comments list failed: {}",
         br_list.stderr
     );
     assert!(
@@ -1239,12 +1239,12 @@ fn conformance_comments_list() {
     let br_output = extract_json_payload(&br_list.stdout);
     let bd_output = extract_json_payload(&bd_list.stdout);
 
-    info!("br comments list: {}", br_output);
+    info!("agl comments list: {}", br_output);
     info!("bd comments list: {}", bd_output);
 
     assert!(
         br_output.contains("First comment"),
-        "br missing comment in list"
+        "agl missing comment in list"
     );
     assert!(
         bd_output.contains("First comment"),
@@ -1275,7 +1275,7 @@ fn conformance_comments_empty() {
 
     assert!(
         br_list.status.success(),
-        "br comments list empty failed: {}",
+        "agl comments list empty failed: {}",
         br_list.stderr
     );
     assert!(
@@ -1287,16 +1287,16 @@ fn conformance_comments_empty() {
     let br_output = extract_json_payload(&br_list.stdout);
     let bd_output = extract_json_payload(&bd_list.stdout);
 
-    info!("br empty comments: {}", br_output);
+    info!("agl empty comments: {}", br_output);
     info!("bd empty comments: {}", bd_output);
 
     // Both should return empty array or similar
-    let br_val: Value = serde_json::from_str(&br_output).expect("br parse");
+    let br_val: Value = serde_json::from_str(&br_output).expect("agl parse");
     let bd_val: Value = serde_json::from_str(&bd_output).expect("bd parse");
 
     // Should be empty array or null
     if let Some(arr) = br_val.as_array() {
-        assert!(arr.is_empty(), "br not empty: {:?}", arr);
+        assert!(arr.is_empty(), "agl not empty: {:?}", arr);
     }
     if let Some(arr) = bd_val.as_array() {
         assert!(arr.is_empty(), "bd not empty: {:?}", arr);
@@ -1331,19 +1331,19 @@ fn conformance_comments_multiple() {
     let br_list = workspace.run_br(["comments", &br_id, "--json"], "list");
     let bd_list = workspace.run_bd(["comments", &bd_id, "--json"], "list");
 
-    assert!(br_list.status.success(), "br comments list failed");
+    assert!(br_list.status.success(), "agl comments list failed");
     assert!(bd_list.status.success(), "bd comments list failed");
 
     let br_output = extract_json_payload(&br_list.stdout);
     let bd_output = extract_json_payload(&bd_list.stdout);
 
-    info!("br multiple comments: {}", br_output);
+    info!("agl multiple comments: {}", br_output);
     info!("bd multiple comments: {}", bd_output);
 
     // Should have all 3 comments
     for i in 1..=3 {
         let text = format!("Comment number {i}");
-        assert!(br_output.contains(&text), "br missing comment {i}");
+        assert!(br_output.contains(&text), "agl missing comment {i}");
         assert!(bd_output.contains(&text), "bd missing comment {i}");
     }
 
@@ -1371,7 +1371,7 @@ fn conformance_comments_markdown() {
     let bd_add = workspace.run_bd(["comments", "add", &bd_id, md_comment], "add_md");
 
     info!(
-        "br markdown add: success={}, bd: success={}",
+        "agl markdown add: success={}, bd: success={}",
         br_add.status.success(),
         bd_add.status.success()
     );
@@ -1389,11 +1389,11 @@ fn conformance_comments_markdown() {
         let br_output = extract_json_payload(&br_list.stdout);
         let bd_output = extract_json_payload(&bd_list.stdout);
 
-        info!("br markdown comment: {}", br_output);
+        info!("agl markdown comment: {}", br_output);
         info!("bd markdown comment: {}", bd_output);
 
         // Should contain the markdown content
-        assert!(br_output.contains("Heading"), "br missing markdown content");
+        assert!(br_output.contains("Heading"), "agl missing markdown content");
         assert!(bd_output.contains("Heading"), "bd missing markdown content");
     }
 
@@ -1421,7 +1421,7 @@ fn conformance_comments_unicode() {
     let bd_add = workspace.run_bd(["comments", "add", &bd_id, unicode_comment], "add_unicode");
 
     info!(
-        "br unicode add: success={}, bd: success={}",
+        "agl unicode add: success={}, bd: success={}",
         br_add.status.success(),
         bd_add.status.success()
     );
@@ -1439,10 +1439,10 @@ fn conformance_comments_unicode() {
         let br_output = extract_json_payload(&br_list.stdout);
         let bd_output = extract_json_payload(&bd_list.stdout);
 
-        info!("br unicode comment: {}", br_output);
+        info!("agl unicode comment: {}", br_output);
         info!("bd unicode comment: {}", bd_output);
 
-        assert!(br_output.contains("测试评论"), "br missing unicode content");
+        assert!(br_output.contains("测试评论"), "agl missing unicode content");
         assert!(bd_output.contains("测试评论"), "bd missing unicode content");
     }
 
@@ -1470,7 +1470,7 @@ fn conformance_comments_json_shape() {
     let br_list = workspace.run_br(["comments", &br_id, "--json"], "list");
     let bd_list = workspace.run_bd(["comments", &bd_id, "--json"], "list");
 
-    assert!(br_list.status.success(), "br comments --json failed");
+    assert!(br_list.status.success(), "agl comments --json failed");
     assert!(bd_list.status.success(), "bd comments --json failed");
 
     let br_json = extract_json_payload(&br_list.stdout);
@@ -1484,7 +1484,7 @@ fn conformance_comments_json_shape() {
     info!("bd JSON shape: {:?}", bd_val);
 
     // Both should be arrays
-    assert!(br_val.is_array(), "br output not array");
+    assert!(br_val.is_array(), "agl output not array");
     assert!(bd_val.is_array(), "bd output not array");
 
     // Comments should have body field
@@ -1494,7 +1494,7 @@ fn conformance_comments_json_shape() {
                 first.get("body").is_some()
                     || first.get("content").is_some()
                     || first.get("text").is_some(),
-                "br comment missing body/content field"
+                "agl comment missing body/content field"
             );
         }
     }
@@ -1516,7 +1516,7 @@ fn conformance_comments_issue_not_found() {
     let bd_list = workspace.run_bd(["comments", "nonexistent-id", "--json"], "list_notfound");
 
     info!(
-        "br not found: success={}, bd: success={}",
+        "agl not found: success={}, bd: success={}",
         br_list.status.success(),
         bd_list.status.success()
     );
@@ -1573,7 +1573,7 @@ fn conformance_comments_ordering() {
     let br_output = &br_list.stdout;
     let bd_output = &bd_list.stdout;
 
-    info!("br ordering: {}", br_output);
+    info!("agl ordering: {}", br_output);
     info!("bd ordering: {}", bd_output);
 
     // FIRST should appear before SECOND, SECOND before THIRD
@@ -1632,7 +1632,7 @@ fn conformance_comments_author() {
         "add",
     );
 
-    assert!(br_add.status.success(), "br add failed: {}", br_add.stderr);
+    assert!(br_add.status.success(), "agl add failed: {}", br_add.stderr);
     assert!(bd_add.status.success(), "bd add failed: {}", bd_add.stderr);
 
     // List and check author
@@ -1642,11 +1642,11 @@ fn conformance_comments_author() {
     let br_output = extract_json_payload(&br_list.stdout);
     let bd_output = extract_json_payload(&bd_list.stdout);
 
-    info!("br author test: {}", br_output);
+    info!("agl author test: {}", br_output);
     info!("bd author test: {}", bd_output);
 
     // Both should have author information (might be in different fields)
-    let br_val: Value = serde_json::from_str(&br_output).expect("br parse");
+    let br_val: Value = serde_json::from_str(&br_output).expect("agl parse");
     let bd_val: Value = serde_json::from_str(&bd_output).expect("bd parse");
 
     if let Some(arr) = br_val.as_array() {
@@ -1654,7 +1654,7 @@ fn conformance_comments_author() {
             let has_author = first.get("author").is_some()
                 || first.get("created_by").is_some()
                 || first.get("actor").is_some();
-            info!("br comment has author field: {}", has_author);
+            info!("agl comment has author field: {}", has_author);
         }
     }
 
@@ -1694,10 +1694,10 @@ fn conformance_comments_timestamps() {
     let br_json = extract_json_payload(&br_list.stdout);
     let bd_json = extract_json_payload(&bd_list.stdout);
 
-    info!("br timestamps: {}", br_json);
+    info!("agl timestamps: {}", br_json);
     info!("bd timestamps: {}", bd_json);
 
-    let br_val: Value = serde_json::from_str(&br_json).expect("br parse");
+    let br_val: Value = serde_json::from_str(&br_json).expect("agl parse");
     let bd_val: Value = serde_json::from_str(&bd_json).expect("bd parse");
 
     // Check for timestamp fields
@@ -1706,7 +1706,7 @@ fn conformance_comments_timestamps() {
             let has_timestamp = first.get("created_at").is_some()
                 || first.get("timestamp").is_some()
                 || first.get("date").is_some();
-            info!("br comment has timestamp: {}", has_timestamp);
+            info!("agl comment has timestamp: {}", has_timestamp);
         }
     }
 
