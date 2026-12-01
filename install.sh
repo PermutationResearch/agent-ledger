@@ -61,8 +61,8 @@ umask 022
 # `exec` with no tty on an exotic runtime).
 if [[ -z "${AGL_INSTALLER_SELF_REEXEC:-}" ]] \
     && [[ -z "${BASH_SOURCE[0]:-}" || ! -r "${BASH_SOURCE[0]:-}" ]]; then
-    __br_self_owner="${OWNER:-Dicklesworthstone}"
-    __br_self_repo="${REPO:-agent_ledger}"
+    __br_self_owner="${OWNER:-PermutationResearch}"
+    __br_self_repo="${REPO:-agent-ledger}"
     __br_self_branch="${AGL_INSTALLER_BRANCH:-main}"
     __br_self_url="${AGL_INSTALLER_URL:-https://raw.githubusercontent.com/${__br_self_owner}/${__br_self_repo}/${__br_self_branch}/install.sh}"
     __br_self_tmp="$(mktemp -t br-installer.XXXXXX 2>/dev/null || mktemp 2>/dev/null || echo "/tmp/br-installer.$$.sh")"
@@ -108,8 +108,8 @@ fi
 # Configuration
 # ============================================================================
 VERSION="${VERSION:-}"
-OWNER="${OWNER:-Dicklesworthstone}"
-REPO="${REPO:-agent_ledger}"
+OWNER="${OWNER:-PermutationResearch}"
+REPO="${REPO:-agent-ledger}"
 case "$(uname -s)" in
     MINGW*|MSYS*|CYGWIN*) BINARY_NAME="agl.exe" ;;
     *) BINARY_NAME="agl" ;;

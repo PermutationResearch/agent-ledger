@@ -20,6 +20,11 @@ Changes made in this fork are limited to naming:
 The on-disk format is not changed: the `.beads/` directory, its file names,
 schema identifiers and issue-id prefixes are the same as upstream's.
 
+Not published for this fork: the Homebrew, Scoop and AUR manifests under
+packaging/ are carried over from upstream, and there are no release archives
+yet, so install.sh and `agl upgrade` have nothing to download until a release
+is cut here.
+
 scripts/rebrand-agent-ledger.pl applies these changes and lists exactly what
 it rewrites and what it leaves alone.
 

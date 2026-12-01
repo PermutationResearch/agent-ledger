@@ -96,6 +96,9 @@ sub rebrand {
     s{Dicklesworthstone/beads_viewer}{PermutationResearch/agent-ledger-viewer}g;
     s{(GITHUB_REPO_OWNER: &str = )"Dicklesworthstone"}{$1"PermutationResearch"}g;
     s{(GITHUB_REPO_NAME: &str = )"beads_rust"}{$1"agent-ledger"}g;
+    # install.sh keeps the owner and the repository name in separate defaults.
+    s{(\$\{OWNER:-)Dicklesworthstone\}}{$1PermutationResearch\}}g;
+    s{(\$\{REPO:-)beads_rust\}}{$1agent-ledger\}}g;
 
     # --- product and crate names ------------------------------------------
     s{\bbeads_rust\b}{agent_ledger}g;
